@@ -1,0 +1,22 @@
+Date (Asia/Shanghai): 2026-12-01 12:59:42 CST
+Base commit: b2b5503
+Command: python -B tests/benchmark.py --rows 120000 --repeats 30
+
+MySQL / buffer pool bytes / SQL mode: ('8.0.45', 134217728, 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION')
+Dataset: 120,000 requests, 24,000 pending, 8,000 accounts
+Pending by type: [('INFO_CHANGE', 12000), ('RETAKE', 12000)]
+[before / all pending requests] warmed 5 + measured 30; median=13.869 ms, p95=14.761 ms, min=13.618 ms, max=15.734 ms
+-> Limit: 50 row(s)  (cost=5461 rows=50) (actual time=15.1..15.1 rows=50 loops=1)
+    -> Sort: request.requested_at, request.request_id, limit input to 50 row(s) per chunk  (cost=5461 rows=50522) (actual time=15.1..15.1 rows=50 loops=1)
+        -> Index lookup on request using ix_request_queue (state='PENDING'), with index condition: (request.state = 'PENDING')  (cost=5461 rows=50522) (actual time=0.0337..13.4 rows=24000 loops=1)
+[before / retake-only pending requests] warmed 5 + measured 30; median=0.141 ms, p95=0.152 ms, min=0.138 ms, max=0.177 ms
+-> Limit: 50 row(s)  (cost=2527 rows=50) (actual time=0.0352..0.0394 rows=50 loops=1)
+    -> Index lookup on request using ix_request_queue (state='PENDING', request_type='RETAKE'), with index condition: ((request.request_type = 'RETAKE') and (request.state = 'PENDING'))  (cost=2527 rows=21184) (actual time=0.035..0.0376 rows=50 loops=1)
+[after / all pending requests] warmed 5 + measured 30; median=0.133 ms, p95=0.140 ms, min=0.129 ms, max=0.140 ms
+-> Limit: 50 row(s)  (cost=5295 rows=50) (actual time=0.0324..0.037 rows=50 loops=1)
+    -> Index lookup on request using ix_request_queue_time (state='PENDING'), with index condition: (request.state = 'PENDING')  (cost=5295 rows=48864) (actual time=0.0321..0.0348 rows=50 loops=1)
+[after / retake-only pending requests] warmed 5 + measured 30; median=0.141 ms, p95=0.184 ms, min=0.134 ms, max=0.207 ms
+-> Limit: 50 row(s)  (cost=2527 rows=50) (actual time=0.0351..0.0395 rows=50 loops=1)
+    -> Index lookup on request using ix_request_queue (state='PENDING', request_type='RETAKE'), with index condition: ((request.request_type = 'RETAKE') and (request.state = 'PENDING'))  (cost=2527 rows=21184) (actual time=0.0349..0.0375 rows=50 loops=1)
+Both 50-row pages have identical contents and ordering before/after.
+All-pending median speed-up: 104.08x
