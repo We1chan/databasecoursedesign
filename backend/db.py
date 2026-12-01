@@ -31,4 +31,7 @@ def request_db():
         yield cursor
 
 
-DB = Annotated[DictCursor, Depends(request_db, scope="function")]
+DB = Annotated[
+    DictCursor,
+    Depends(request_db, scope="function", max_concurrency=int(os.getenv("DB_MAX_CONCURRENT", "24"))),
+]
