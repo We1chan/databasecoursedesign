@@ -1,0 +1,191 @@
+import os
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from threading import Barrier
+from uuid import uuid4
+
+import pymysql
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.auth import hash_password
+from backend.db import transaction
+from backend.main import app
+
+ROOT = Path(__file__).resolve().parents[1]
+API = "/api/v1"
+TERM = "2026-FALL"
+PASSWORD = "example-test-password"
+
+
+@pytest.fixture
+def database(monkeypatch):
+    if "TEST_DB_USER" not in os.environ:
+        pytest.skip("设置 TEST_DB_USER 后运行真实 MySQL 集成测试")
+    name = "backend_test_" + uuid4().hex
+    for key in ("USER", "PASSWORD", "HOST", "PORT"):
+        if "TEST_DB_" + key in os.environ:
+            monkeypatch.setenv("DB_" + key, os.environ["TEST_DB_" + key])
+        else:
+            monkeypatch.delenv("DB_" + key, raising=False)
+    monkeypatch.setenv("DB_NAME", name)
+    admin = pymysql.connect(host=os.getenv("DB_HOST", "127.0.0.1"), port=int(os.getenv("DB_PORT", "3306")),
+                            user=os.environ["DB_USER"], password=os.getenv("DB_PASSWORD", ""), autocommit=True)
+    try:
+        with admin.cursor() as db:
+            db.execute(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
+        with transaction() as db:
+            for filename in ("sql/02-schema.sql", "sql/03-backend-access.sql", "backend/demo.sql"):
+                lines = (ROOT / filename).read_text(encoding="utf-8").splitlines()
+                for stmt in "\n".join(line for line in lines if not line.lstrip().startswith("--")).split(";"):
+                    if stmt.strip():
+                        db.execute(stmt)
+            for role, identity in [("ADMIN", "admin"), ("STUDENT", "S1"), ("STUDENT", "S2"), ("TEACHER", "T1")]:
+                db.execute("""INSERT INTO user_account(login_name,password_hash,student_no,teacher_no)
+                              VALUES (%s,%s,%s,%s)""", (identity, hash_password(PASSWORD),
+                              identity if role == "STUDENT" else None, identity if role == "TEACHER" else None))
+                db.execute("INSERT INTO user_role VALUES (%s,%s)", (db.lastrowid, role))
+        yield
+    finally:
+        with admin.cursor() as db:
+            db.execute(f"DROP DATABASE IF EXISTS `{name}`")
+        admin.close()
+
+
+def client(identity=None):
+    c = TestClient(app, base_url="https://testserver")
+    if identity:
+        r = c.post(API + "/auth/login", json={"login_name": identity, "password": PASSWORD})
+        assert r.status_code == 200, r.text
+        c.headers["X-CSRF-Token"] = r.json()["data"]["csrf_token"]
+    return c
+
+
+def publish(admin, **changes):
+    now = datetime.now(timezone.utc)
+    payload = dict(term_code=TERM, round_name="正选", round_kind="MAIN", section_ids=[1],
+                   starts_at=(now - timedelta(days=1)).isoformat(), ends_at=(now + timedelta(days=1)).isoformat())
+    return admin.post(API + "/admin/selection-rounds", json=payload | changes)
+
+
+def change(c, action="SELECT", rid=1, sid=1):
+    return c.put(f"{API}/selection/rounds/{rid}/sections/{sid}/enrollment", json={"action": action})
+
+
+def test_auth_and_role_scope(database):
+    c = client()
+    assert c.get(API + "/health").json()["data"]["connected"] == 1
+    assert c.get(API + "/auth/me").status_code == 401
+    assert c.post(API + "/auth/login", json={"login_name": "S1", "password": "wrong"}).status_code == 401
+    c = client("S1")
+    assert c.get(API + "/auth/me").json()["data"]["student_no"] == "S1"
+    assert publish(c).status_code == 403
+    assert c.get(API + "/teacher/sections/1/roster").status_code == 403
+    assert client("T1").get(API + "/teacher/sections/2/roster").status_code == 404
+    csrf = c.headers.pop("X-CSRF-Token")
+    assert change(c).status_code == 403
+    token = c.cookies.get("course_session")
+    assert c.delete(API + "/auth/session", headers={"X-CSRF-Token": csrf}).status_code == 200
+    c.cookies.set("course_session", token)
+    assert c.get(API + "/auth/me").status_code == 401
+
+
+def test_last_seat_and_add_drop(database):
+    admin = client("admin")
+    assert publish(admin).status_code == 201
+    first, second = client("S1"), client("S2")
+    assert first.get(API + "/selection/rounds", params={"term": TERM}).json()["data"][0]["is_open"]
+    assert len(first.get(API + "/selection/rounds/1/sections").json()["data"]) == 1
+    gate = Barrier(2)
+
+    def race(c):
+        gate.wait(timeout=5)
+        return change(c)
+
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(race, [first, second]))
+    assert sorted(r.status_code for r in results) == [200, 409]
+    i = next(i for i, r in enumerate(results) if r.status_code == 200)
+    assert results[1-i].json()["error"]["code"] == "SECTION_FULL"
+    winner, other = [first, second][i], [first, second][1-i]
+    eid = results[i].json()["data"]["enrollment_id"]
+    assert change(winner).json()["data"]["enrollment_id"] == eid
+    teacher = client("T1")
+    assert len(teacher.get(API + "/teacher/sections", params={"term": TERM}).json()["data"]) == 1
+    assert len(teacher.get(API + "/teacher/sections/1/roster").json()["data"]) == 1
+    assert other.get(API + "/me/selections", params={"term": TERM}).json()["data"] == []
+    assert winner.get(API + "/me/timetable", params={"term": TERM, "week": 1}).json()["data"][0]["room_name"] == "101"
+    assert publish(admin, round_name="退补选", round_kind="ADD_DROP").status_code == 201
+    assert change(winner, "DROP", 2).status_code == 200
+    assert change(winner, "DROP", 2).status_code == 200
+    assert change(winner, rid=2).json()["data"]["enrollment_id"] == eid
+    with transaction() as db:
+        db.execute("SELECT enrolled_count FROM section WHERE section_id=1")
+        assert db.fetchone()["enrolled_count"] == 1
+        db.execute("SELECT action_type,round_id FROM enroll_log ORDER BY log_id")
+        assert [(r["action_type"], r["round_id"]) for r in db.fetchall()] == [("SELECT", 1), ("DROP", 2), ("SELECT", 2)]
+
+
+def test_round_guards_and_rollback(database):
+    admin, student = client("admin"), client("S1")
+    assert publish(admin, class_nos=["UNKNOWN"]).status_code == 409
+    with transaction() as db:
+        db.execute("SELECT COUNT(*) AS n FROM selection_round")
+        assert db.fetchone()["n"] == 0
+    for idx, (opts, expected) in enumerate([
+        ({"class_nos": ["C2"]}, "SELECTION_UNAVAILABLE"),
+        ({"ends_at": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()}, "SELECTION_UNAVAILABLE"),
+        ({"credit_limit": 2}, "CREDIT_LIMIT"),
+    ]):
+        r = publish(admin, round_name=f"轮次{idx}", **opts)
+        assert r.status_code == 201, r.text
+        rid = r.json()["data"]["round_id"]
+        assert change(student, rid=rid).json()["error"]["code"] == expected
+    with transaction() as db:
+        db.execute("SELECT enrolled_count FROM section WHERE section_id=1")
+        assert db.fetchone()["enrolled_count"] == 0
+        db.execute("SELECT COUNT(*) AS n FROM enroll_log")
+        assert db.fetchone()["n"] == 0
+
+
+def test_password_change_revokes_all_sessions(database):
+    first, second = client("S1"), client("S1")
+    body = {"old_password": PASSWORD, "new_password": "replacement-password"}
+    assert first.patch(API + "/auth/password", json=body | {"old_password": "wrong"}).status_code == 403
+    assert first.patch(API + "/auth/password", json=body).status_code == 200
+    assert second.get(API + "/auth/me").status_code == 401
+    assert first.post(API + "/auth/login", json={"login_name": "S1", "password": PASSWORD}).status_code == 401
+    assert first.post(API + "/auth/login", json={"login_name": "S1", "password": body["new_password"]}).status_code == 200
+
+
+def test_same_student_concurrent_sections_and_campus_times(database):
+    with transaction() as db:
+        db.execute("INSERT INTO campus VALUES ('B','第二校区')")
+        db.execute("INSERT INTO period_time VALUES ('B',3,'09:00','09:45')")
+        db.execute("INSERT INTO classroom VALUES ('B01','B','教学楼','B01',30,15,1,'DEMO',UTC_TIMESTAMP())")
+        db.execute("""INSERT INTO course(course_code,course_name,department_code,credits,assessment,course_nature)
+                      VALUES ('OS','操作系统','CS',3,'EXAM','专业必修')""")
+        db.execute("""INSERT INTO section(offering_no,course_code,term_code,section_no,campus_code,offered_credits,
+                          offered_hours,offered_nature,offered_assessment,capacity,state)
+                      VALUES ('DB-02','DB','2026-FALL','02','A',3,48,'专业必修','EXAM',2,'OPEN'),
+                             ('OS-01','OS','2026-FALL','01','B',3,48,'专业必修','EXAM',2,'OPEN')""")
+        db.execute("""INSERT INTO schedule(section_id,room_code,day_of_week,first_period,last_period)
+                      VALUES (2,'101',1,1,2),(3,'B01',1,3,3)""")
+        db.execute("INSERT INTO schedule_week VALUES (2,1),(3,1)")
+    assert publish(client("admin"), section_ids=[1,2,3]).status_code == 201
+    students = [client("S1"), client("S1")]
+    gate = Barrier(2)
+
+    def select_parallel(sid):
+        gate.wait(timeout=5)
+        return change(students[sid-1], sid=sid)
+
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(select_parallel, [1,2]))
+    assert sorted(r.status_code for r in results) == [200, 409]
+    assert next(r for r in results if r.status_code == 409).json()["error"]["code"] == "DUPLICATE_COURSE"
+    assert change(students[0], sid=3).json()["error"]["code"] == "TIMETABLE_CONFLICT"
+    with transaction() as db:
+        db.execute("UPDATE schedule_week SET week_no=3 WHERE schedule_id=3")
+    assert change(students[0], sid=3).status_code == 200
