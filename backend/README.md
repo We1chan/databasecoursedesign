@@ -19,6 +19,7 @@ CREATE DATABASE teaching_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE teaching_dev;
 source sql/02-schema.sql
 source sql/03-backend-access.sql
+source sql/04-schedule-break.sql
 source backend/demo.sql
 ```
 
@@ -78,6 +79,18 @@ Invoke-RestMethod "$api/teacher/sections/1/roster" -WebSession $teacher
 ```
 
 再次发送相同的选课请求会返回原选课记录。将 `SELECT` 换为 `DROP` 后，教师名单和学生课表随事务提交更新。遇到名额用尽、同课程重复选、跨校区上课时间重叠或超过学分上限时，接口返回 HTTP 409，`error.code` 标明原因。轮次时间要求带时区，服务端按 UTC 校验。
+
+## 午休与排课
+
+已有数据库在升级后端前执行一次 `source sql/04-schedule-break.sql`。脚本在 `timetable_break` 中登记全校互斥的两个时刻（上午课结束于 12:15，下午课开始于 13:00），并用教室所在校区的实际节次时间匹配。已有排课记录保留。
+
+管理员通过 `POST /api/v1/admin/sections/{section_id}/meetings` 新增上课安排，通过 `PUT /api/v1/admin/sections/{section_id}/meetings/{schedule_id}` 完整替换该安排的教室、节次、周次和教师。两者使用同一请求体，例如：
+
+```json
+{"room_code":"101","day_of_week":1,"first_period":4,"last_period":4,"weeks":[1,2,3],"teacher_nos":["T1"]}
+```
+
+在同一学期、星期和相交教学周内，同一教学班、行政班、实际授课教师或已选课的学生只能占用午休两侧中的一侧。学生跨班选课时也检查个人课表。违反约束返回 HTTP 409，修改失败时整笔事务回滚。不同人员可在午休两侧先后使用同一间教室。
 
 ## 数据库连接与抢课并发
 

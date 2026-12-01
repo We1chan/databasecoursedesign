@@ -36,7 +36,7 @@ def database(monkeypatch):
         with admin.cursor() as db:
             db.execute(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
         with transaction() as db:
-            for filename in ("sql/02-schema.sql", "sql/03-backend-access.sql", "backend/demo.sql"):
+            for filename in ("sql/02-schema.sql", "sql/03-backend-access.sql", "sql/04-schedule-break.sql", "backend/demo.sql"):
                 lines = (ROOT / filename).read_text(encoding="utf-8").splitlines()
                 for stmt in "\n".join(line for line in lines if not line.lstrip().startswith("--")).split(";"):
                     if stmt.strip():
@@ -189,3 +189,73 @@ def test_same_student_concurrent_sections_and_campus_times(database):
     with transaction() as db:
         db.execute("UPDATE schedule_week SET week_no=3 WHERE schedule_id=3")
     assert change(students[0], sid=3).status_code == 200
+
+
+def lunch_fixture(db):
+    db.execute("INSERT INTO period_time VALUES ('A',4,'11:30','12:15'),('A',5,'13:00','13:45')")
+    db.execute("""INSERT INTO teacher(teacher_no,teacher_name,department_code,source_system,synced_at)
+                  VALUES ('T2','教师乙','CS','DEMO',UTC_TIMESTAMP())""")
+    db.execute("""INSERT INTO course(course_code,course_name,department_code,credits,assessment,course_nature)
+                  VALUES ('OS','操作系统','CS',3,'EXAM','专业必修')""")
+    db.execute("""INSERT INTO section(offering_no,course_code,term_code,section_no,campus_code,offered_credits,
+                      offered_hours,offered_nature,offered_assessment,capacity,state)
+                  VALUES ('OS-01','OS','2026-FALL','01','A',3,48,'专业必修','EXAM',2,'OPEN')""")
+    db.execute("INSERT INTO section_teacher(section_id,teacher_no,duty) VALUES (2,'T2','LEAD'),(2,'T1','CO_LEAD')")
+
+
+def meeting(period, teacher, weeks):
+    return dict(room_code="101", day_of_week=3, first_period=period, last_period=period,
+                weeks=weeks, teacher_nos=[teacher])
+
+
+def test_schedule_lunch_concurrent_and_reschedule(database):
+    with transaction() as db:
+        lunch_fixture(db)
+        db.execute("INSERT INTO section_class VALUES (2,'C1')")
+    admins = [client("admin"), client("admin")]
+    gate = Barrier(2)
+    bodies = [meeting(4, "T1", [1,2]), meeting(5, "T2", [2,3])]
+
+    def submit(i):
+        gate.wait(timeout=5)
+        return admins[i].post(f"{API}/admin/sections/{i+1}/meetings", json=bodies[i])
+
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(submit, [0,1]))
+    assert sorted(r.status_code for r in results) == [201,409], [r.text for r in results]
+    loser = next(i for i,r in enumerate(results) if r.status_code == 409)
+    url = f"{API}/admin/sections/{loser+1}/meetings"
+    admin = admins[loser]
+    new = admin.post(url, json=bodies[loser] | {"weeks":[4]})
+    assert new.status_code == 201
+    mid = new.json()["data"]["schedule_id"]
+    assert admin.put(f"{url}/{mid}", json=bodies[loser]).status_code == 409
+    with transaction() as db:
+        db.execute("SELECT week_no FROM schedule_week WHERE schedule_id=%s", (mid,))
+        assert db.fetchall() == [{"week_no":4}]
+
+
+@pytest.mark.parametrize("first,second", [(4,5),(5,4)])
+def test_lunch_teacher_and_student_either_order(database, first, second):
+    with transaction() as db:
+        lunch_fixture(db)
+    admin, student = client("admin"), client("S1")
+    url = f"{API}/admin/sections"
+    assert admin.post(url+"/1/meetings", json=meeting(first,"T1",[1])).status_code == 201
+    assert admin.post(url+"/2/meetings", json=meeting(second,"T1",[1])).status_code == 409
+    assert admin.post(url+"/2/meetings", json=meeting(4,"T2",[2]) | {"last_period":5}).status_code == 409
+    # Unrelated people can use the same room on opposite sides of lunch.
+    assert admin.post(url+"/2/meetings", json=meeting(second,"T2",[1])).status_code == 201
+    assert publish(admin, section_ids=[1,2]).status_code == 201
+    assert change(student).status_code == 200
+    assert change(student, sid=2).json()["error"]["code"] == "TIMETABLE_CONFLICT"
+    assert change(student, "DROP").status_code == 200
+    assert change(student, sid=2).status_code == 200
+    with transaction() as db:
+        db.execute("SELECT schedule_id FROM schedule WHERE section_id=1 AND day_of_week=3")
+        mid = db.fetchone()["schedule_id"]
+    move = f"{url}/1/meetings/{mid}"
+    assert admin.put(move, json=meeting(first,"T1",[2])).status_code == 200
+    assert change(student).status_code == 200
+    # The two sections now share a student, but have different classes and teachers.
+    assert admin.put(move, json=meeting(first,"T1",[1])).status_code == 409

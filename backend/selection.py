@@ -7,6 +7,7 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from .auth import require
 from .db import DB
+from .scheduling import PERSON_CONFLICT, SAME_DAY, lock_term, lunch_pair
 
 router = APIRouter()
 Student = Annotated[dict, Depends(require("selection.self"))]
@@ -92,16 +93,14 @@ def available(round_id: int, student: Student, db: DB):
 
 
 # 以教室所在校区的节次时间比较，跨校区的相同节号可能对应不同时间。
-CONFLICT = """WITH slots AS (
-    SELECT m.section_id,m.day_of_week,w.week_no,p.starts_at,q.ends_at
-    FROM schedule m JOIN schedule_week w USING(schedule_id) JOIN classroom c USING(room_code)
-    JOIN period_time p ON p.campus_code=c.campus_code AND p.period_no=m.first_period
-    JOIN period_time q ON q.campus_code=c.campus_code AND q.period_no=m.last_period WHERE m.active
-)
-SELECT 1 FROM slots a JOIN slots b ON a.week_no=b.week_no AND a.day_of_week=b.day_of_week
- AND a.starts_at<b.ends_at AND b.starts_at<a.ends_at
-JOIN enrollment e ON e.section_id=b.section_id JOIN section s ON s.section_id=e.section_id
-WHERE a.section_id=%s AND e.student_no=%s AND s.term_code=%s AND e.state='ENROLLED' LIMIT 1"""
+CONFLICT = f"""SELECT 1 FROM v_schedule_slot a JOIN v_schedule_slot b ON {SAME_DAY}
+    JOIN enrollment e ON e.section_id=b.section_id
+    WHERE a.section_id=%s AND e.student_no=%s AND e.state='ENROLLED'
+      AND NOT e.is_exempt AND {PERSON_CONFLICT} LIMIT 1"""
+
+# Existing timetables may already contain the forbidden pair within one section.
+INTERNAL_LUNCH = f"""SELECT 1 FROM v_schedule_slot a JOIN v_schedule_slot b ON {SAME_DAY}
+    AND a.section_id=b.section_id WHERE a.section_id=%s AND {lunch_pair("a","b")} LIMIT 1"""
 
 
 class Change(BaseModel):
@@ -111,6 +110,7 @@ class Change(BaseModel):
 @router.put("/selection/rounds/{round_id}/sections/{section_id}/enrollment")
 def change(round_id: int, section_id: int, body: Change, student: Student, db: DB):
     sno = student["student_no"]
+    lock_term(db, section_id, exclusive=False)
     profile = student_record(db, student, lock=True)
     if profile["academic_state"] != "ACTIVE":
         raise HTTPException(409, "STUDENT_INACTIVE")
@@ -145,7 +145,10 @@ def change(round_id: int, section_id: int, body: Change, student: Student, db: D
             raise HTTPException(409, "DUPLICATE_COURSE")
         if rules["credit_limit"] is not None and (load["credits"] or 0) + rules["offered_credits"] > rules["credit_limit"]:
             raise HTTPException(409, "CREDIT_LIMIT")
-        db.execute(CONFLICT, (section_id, sno, rules["term_code"]))
+        db.execute(INTERNAL_LUNCH, (section_id,))
+        if db.fetchone():
+            raise HTTPException(409, "LUNCH_BREAK_CONFLICT")
+        db.execute(CONFLICT, (section_id, sno))
         if db.fetchone():
             raise HTTPException(409, "TIMETABLE_CONFLICT")
         db.execute("""UPDATE section SET enrolled_count=enrolled_count+1

@@ -3,7 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pymysql import IntegrityError, OperationalError
 
-from . import auth, selection
+from . import auth, scheduling, selection
 from .db import DB
 
 app = FastAPI(title="教务系统 API", version="0.1.0")
@@ -52,4 +52,5 @@ def terms(account: auth.Account, db: DB):
 
 api.include_router(auth.router)
 api.include_router(selection.router)
+api.include_router(scheduling.router)
 app.include_router(api)
