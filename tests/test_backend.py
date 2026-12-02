@@ -159,6 +159,25 @@ def test_password_change_revokes_all_sessions(database):
     assert first.post(API + "/auth/login", json={"login_name": "S1", "password": body["new_password"]}).status_code == 200
 
 
+def test_timetable_card_uses_student_program_and_meeting_weeks(database):
+    with transaction() as db:
+        db.execute("INSERT INTO program(major_code,entry_year,required_credits) VALUES ('SE',2026,120)")
+        db.execute("""INSERT INTO program_course(program_id,course_code,curriculum_group,course_attribute,suggested_term)
+                      VALUES (%s,'DB','专业核心','REQUIRED',1)""", (db.lastrowid,))
+        db.execute("INSERT INTO section_class VALUES (1,'C2')")
+        db.execute("UPDATE schedule_week SET week_no=14 WHERE week_no=2")
+    assert publish(client("admin")).status_code == 201
+    student = client("S1")
+    assert change(student).status_code == 200
+    card, = student.get(API + "/me/timetable", params={"term": TERM, "week": 14}).json()["data"]
+    assert card["campus_name"] == "主校区"
+    assert float(card["offered_credits"]) == 3
+    assert card["course_attribute"] == "REQUIRED"
+    assert card["class_nos"] == ["C1", "C2"]
+    assert card["weeks"] == [1, 14]
+    assert student.get(API + "/me/timetable", params={"term": TERM, "week": 2}).json()["data"] == []
+
+
 def test_same_student_concurrent_sections_and_campus_times(database):
     with transaction() as db:
         db.execute("INSERT INTO campus VALUES ('B','第二校区')")

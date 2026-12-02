@@ -20,6 +20,7 @@ USE teaching_dev;
 source sql/02-schema.sql
 source sql/03-backend-access.sql
 source sql/04-schedule-break.sql
+source sql/05-campus-periods.sql
 source backend/demo.sql
 ```
 

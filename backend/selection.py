@@ -1,3 +1,4 @@
+import json
 from datetime import timezone
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -189,14 +190,28 @@ def selections(term: str, student: Student, db: DB):
 @router.get("/me/timetable")
 def timetable(term: str, week: Annotated[int, Query(ge=1, le=30)], student: Student, db: DB):
     db.execute("""SELECT s.section_id,s.course_code,c.course_name,m.day_of_week,m.first_period,m.last_period,
-                         r.campus_code,r.building,r.room_name
+                         r.campus_code,cp.campus_name,r.building,r.room_name,s.offered_credits,
+                         COALESCE(pc.course_attribute,IF(s.offering_kind='PUBLIC_ELECTIVE','FREE_ELECTIVE',NULL))
+                             AS course_attribute,
+                         (SELECT JSON_ARRAYAGG(sc.class_no) FROM section_class sc
+                          WHERE sc.section_id=s.section_id) AS class_nos,
+                         (SELECT JSON_ARRAYAGG(sw.week_no) FROM schedule_week sw
+                          WHERE sw.schedule_id=m.schedule_id) AS weeks
                   FROM enrollment e JOIN section s USING(section_id) JOIN course c USING(course_code)
                   JOIN schedule m ON m.section_id=s.section_id AND m.active JOIN schedule_week w USING(schedule_id)
                   JOIN classroom r ON r.room_code=m.room_code
+                  JOIN campus cp ON cp.campus_code=r.campus_code
+                  JOIN student st ON st.student_no=e.student_no JOIN admin_class ac ON ac.class_no=st.class_no
+                  LEFT JOIN program pr ON pr.major_code=ac.major_code AND pr.entry_year=ac.entry_year
+                  LEFT JOIN program_course pc ON pc.program_id=pr.program_id AND pc.course_code=s.course_code
                   WHERE e.student_no=%s AND e.state IN ('ENROLLED','COMPLETED') AND NOT e.is_exempt
                     AND s.term_code=%s AND w.week_no=%s
                   ORDER BY m.day_of_week,m.first_period,s.section_id""", (student["student_no"], term, week))
-    return {"data": db.fetchall()}
+    meetings = db.fetchall()
+    for meeting in meetings:
+        meeting["class_nos"] = sorted(json.loads(meeting["class_nos"] or "[]"))
+        meeting["weeks"] = sorted(json.loads(meeting["weeks"]))
+    return {"data": meetings}
 
 
 @router.get("/teacher/sections")
