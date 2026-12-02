@@ -46,6 +46,10 @@ $env:COOKIE_SECURE = '0'
 .venv/Scripts/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
+用学生账号登录[学生工作台](http://127.0.0.1:8000/)即可查看周课表、课程详情和个人学籍，或进入选课中心办理选退课。前端由同一服务提供。
+
+学生页面从 `frontend/index.html` 加载 `portal.js` 与样式表，通过同源的 `/api/v1` 读取本人数据。课表按学期和教学周查询，校区节次来自 `/catalog/periods`。选退课由后端校验当前轮次、名额与课表冲突，并在同一事务内更新名单、人数和操作日志。页面联调步骤及实测结果见[学生工作台与教务接口测试](../tests/README.md)。
+
 打开 [交互接口文档](http://127.0.0.1:8000/docs) 或 [数据库连通检查](http://127.0.0.1:8000/api/v1/health)。本地 HTTP 使用上面的 `COOKIE_SECURE=0`，HTTPS 使用默认值。账号登录后会话有效期为 8 小时。数据库仅保存会话摘要。登录后的写请求携带 Cookie 及登录响应中的 `X-CSRF-Token` 值（响应字段为 `data.csrf_token`）。
 
 ## 验证一次选课
