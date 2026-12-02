@@ -187,6 +187,16 @@ def selections(term: str, student: Student, db: DB):
     return {"data": db.fetchall()}
 
 
+@router.get("/me/study-profile")
+def study_profile(student: Student, db: DB):
+    db.execute("""SELECT st.student_no,st.student_name,st.academic_state,ac.class_name,
+                         ac.entry_year,m.major_name,d.department_name
+                  FROM student st JOIN admin_class ac USING(class_no)
+                  JOIN major m USING(major_code) JOIN department d USING(department_code)
+                  WHERE st.student_no=%s""", (student["student_no"],))
+    return {"data": db.fetchone()}
+
+
 @router.get("/me/timetable")
 def timetable(term: str, week: Annotated[int, Query(ge=1, le=30)], student: Student, db: DB):
     db.execute("""SELECT s.section_id,s.course_code,c.course_name,m.day_of_week,m.first_period,m.last_period,

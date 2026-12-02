@@ -1,6 +1,9 @@
+from pathlib import Path
+
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pymysql import IntegrityError, OperationalError
 
 from . import auth, scheduling, selection
@@ -50,7 +53,18 @@ def terms(account: auth.Account, db: DB):
     return {"data": db.fetchall()}
 
 
+@api.get("/catalog/periods")
+def periods(account: auth.Account, db: DB):
+    db.execute("""SELECT c.campus_code,c.campus_name,p.period_no,
+                         TIME_FORMAT(p.starts_at,'%H:%i') AS starts_at,
+                         TIME_FORMAT(p.ends_at,'%H:%i') AS ends_at
+                  FROM campus c JOIN period_time p USING(campus_code)
+                  ORDER BY c.campus_code,p.period_no""")
+    return {"data": db.fetchall()}
+
+
 api.include_router(auth.router)
 api.include_router(selection.router)
 api.include_router(scheduling.router)
 app.include_router(api)
+app.mount("/", StaticFiles(directory=Path(__file__).resolve().parents[1] / "frontend", html=True), name="portal")

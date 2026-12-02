@@ -14,6 +14,8 @@ from .db import DB, transaction
 router = APIRouter()
 COOKIE = "course_session"
 TTL = 8 * 3600
+MIN_NEW_PASSWORD = 8
+MAX_NEW_PASSWORD = 64
 
 
 def digest(value):
@@ -43,7 +45,8 @@ def csrf(token):
 
 def describe(db, account, token):
     db.execute("SELECT role_code FROM user_role WHERE account_id=%s ORDER BY role_code", (account["account_id"],))
-    return {**account, "roles": [r["role_code"] for r in db.fetchall()], "csrf_token": csrf(token)}
+    return {**account, "roles": [r["role_code"] for r in db.fetchall()], "csrf_token": csrf(token),
+            "password_policy": {"min_length": MIN_NEW_PASSWORD, "max_length": MAX_NEW_PASSWORD}}
 
 
 ACCOUNT = """SELECT a.account_id, a.login_name, a.student_no, a.teacher_no,
@@ -118,7 +121,7 @@ def logout(account: Account, request: Request, response: Response, db: DB):
 
 class PasswordChange(BaseModel):
     old_password: str = Field(min_length=1, max_length=256)
-    new_password: str = Field(min_length=12, max_length=256)
+    new_password: str = Field(min_length=MIN_NEW_PASSWORD, max_length=MAX_NEW_PASSWORD)
 
 
 @router.patch("/auth/password")
@@ -143,9 +146,10 @@ def create_account():
     args = parser.parse_args()
     if (args.role != "ADMIN") != bool(args.identity):
         parser.error("学生和教师须提供 --identity，管理员无需此项")
-    password = getpass("初始密码（12 至 256 字符）：")
-    if not 12 <= len(password) <= 256:
-        parser.error("密码长度应为 12 至 256 字符")
+    length_hint = f"{MIN_NEW_PASSWORD} 至 {MAX_NEW_PASSWORD} 个字符"
+    password = getpass(f"初始密码（{length_hint}）：")
+    if not MIN_NEW_PASSWORD <= len(password) <= MAX_NEW_PASSWORD:
+        parser.error(f"密码长度应为 {length_hint}")
     with transaction() as db:
         db.execute("""INSERT INTO user_account(login_name,password_hash,student_no,teacher_no)
                       VALUES (%s,%s,%s,%s)""", (args.login_name, hash_password(password),
