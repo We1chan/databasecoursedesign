@@ -11,7 +11,8 @@ VALUES ('S1','C1',1,'学生甲','2026-09-01'),('S2','C1',1,'学生乙','2026-09-
 INSERT INTO term(term_code,starts_on,week_count,is_current) VALUES ('2026-FALL','2026-09-07',18,1);
 INSERT INTO campus VALUES ('A','主校区');
 INSERT INTO period_time VALUES ('A',1,'08:00','08:45'),('A',2,'08:55','09:40');
-INSERT INTO classroom VALUES ('101','A','教学楼','101',30,15,1,'DEMO',UTC_TIMESTAMP());
+INSERT INTO classroom(room_code,campus_code,building,room_name,seat_count,exam_capacity,is_active,source_system,synced_at)
+VALUES ('101','A','教学楼','101',30,15,1,'DEMO',UTC_TIMESTAMP());
 INSERT INTO teacher(teacher_no,teacher_name,department_code,source_system,synced_at)
 VALUES ('T1','教师甲','CS','DEMO',UTC_TIMESTAMP());
 INSERT INTO course(course_code,course_name,department_code,credits,assessment,course_nature)
