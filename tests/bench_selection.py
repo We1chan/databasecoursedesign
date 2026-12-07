@@ -33,7 +33,8 @@ def benchmark_database():
         try:
             db.select_db(name)
             with db.cursor() as cursor:
-                for filename in ("sql/02-schema.sql", "sql/03-backend-access.sql", "sql/04-schedule-break.sql", "backend/demo.sql"):
+                for filename in ("sql/02-schema.sql", "sql/03-backend-access.sql", "sql/04-schedule-break.sql",
+                                 "sql/05-campus-periods.sql", "sql/07-campus-lunch-break.sql", "backend/demo.sql"):
                     lines = (ROOT / filename).read_text(encoding="utf-8").splitlines()
                     for stmt in "\n".join(line for line in lines if not line.lstrip().startswith("--")).split(";"):
                         if stmt.strip():

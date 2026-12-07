@@ -12,15 +12,15 @@ Scheduler = Annotated[dict, Depends(require("schedule.manage"))]
 # Compare the actual periods covered by each meeting, including periods inside a block.
 def occupies(slot, boundary):
     column = {"morning_end": "ends_at", "afternoon_start": "starts_at"}[boundary]
-    return f"""EXISTS (SELECT 1 FROM period_time pt WHERE pt.campus_code={slot}.campus_code
+    return f"""EXISTS (SELECT 1 FROM period_time pt JOIN timetable_break br USING(campus_code)
+               WHERE pt.campus_code={slot}.campus_code
                AND pt.period_no BETWEEN {slot}.first_period AND {slot}.last_period
                AND pt.{column}=br.{boundary})"""
 
 
 def lunch_pair(first, second):
-    return f"""EXISTS (SELECT 1 FROM timetable_break br
-               WHERE ({occupies(first, "morning_end")} AND {occupies(second, "afternoon_start")})
-                  OR ({occupies(second, "morning_end")} AND {occupies(first, "afternoon_start")}))"""
+    return f"""(({occupies(first, "morning_end")} AND {occupies(second, "afternoon_start")})
+               OR ({occupies(second, "morning_end")} AND {occupies(first, "afternoon_start")}))"""
 
 
 SAME_DAY = "a.term_code=b.term_code AND a.week_no=b.week_no AND a.day_of_week=b.day_of_week"
