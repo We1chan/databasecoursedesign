@@ -15,7 +15,7 @@
       "2025-2026-2",
       "2026-2027-1"
     ],
-    "file": "sql/06-seed-data.sql",
+    "file": "sql/07-seed-data.sql",
     "bytes": 406095,
     "sha256": "e20045a1d7c0ee6bcc1123058f841cf733ce3cd1c1cc79d86d2725cc466835ac",
     "repeat_dump_byte_identical": true
@@ -26,7 +26,8 @@
       "sql/03-backend-access.sql",
       "sql/04-schedule-break.sql",
       "sql/05-campus-periods.sql",
-      "sql/06-seed-data.sql"
+      "sql/06-request-queue-index.sql",
+      "sql/07-seed-data.sql"
     ],
     "mysql_client_exit_code": 0,
     "errors": 0,
@@ -442,7 +443,7 @@
     ]
   },
   "sql_demo": {
-    "file": "sql/07-business-tests.sql",
+    "file": "sql/08-business-tests.sql",
     "mysql_client_exit_code": 0,
     "rollback_cases": [
       "G-10",

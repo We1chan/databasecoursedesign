@@ -2,7 +2,7 @@
 
 11 月 17 日检查点排除毕设管理 4 项和教室借用 2 项。
 课表、排课和选课复用现有服务函数。成绩审批、排考及评教写入通过
-本文件内的 SQL 事务验证，查询复用 07-business-tests.sql。
+本文件内的 SQL 事务验证，查询复用 08-business-tests.sql。
 连接沿用 TEST_DB_USER 等环境变量，每项业务使用独立样例库。
 """
 
@@ -37,7 +37,7 @@ def statements(source):
 
 
 def business_sql():
-    source = (ROOT / "sql/07-business-tests.sql").read_text(encoding="utf-8")
+    source = (ROOT / "sql/08-business-tests.sql").read_text(encoding="utf-8")
     header, *sections = re.split(r"^-- ([GKEP]-\d{2}) [^\n]*\n", source, flags=re.M)
     return statements(header), {case: statements(body) for case, body in zip(sections[::2], sections[1::2])}
 
@@ -92,7 +92,8 @@ def business_db(monkeypatch, seed_batches):
         try:
             with pymysql.connect(**options, database=name) as connection:
                 with connection.cursor() as db:
-                    for filename in ("02-schema.sql", "03-backend-access.sql", "04-schedule-break.sql", "05-campus-periods.sql"):
+                    for filename in ("02-schema.sql", "03-backend-access.sql", "04-schedule-break.sql",
+                                     "05-campus-periods.sql", "06-request-queue-index.sql"):
                         for statement in statements((ROOT / "sql" / filename).read_text(encoding="utf-8")):
                             db.execute(statement)
                 load_data(connection, seed_batches)

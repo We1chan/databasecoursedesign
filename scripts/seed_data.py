@@ -1,4 +1,4 @@
-"""生成虚构的教务样例。目标库须先运行 sql/02 至 sql/05。"""
+"""生成虚构的教务样例。目标库须先运行 sql/02 至 sql/06。"""
 
 import argparse
 from collections import Counter, defaultdict

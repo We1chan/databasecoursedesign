@@ -786,7 +786,8 @@ SELECT e.student_no, c.course_code, c.course_name,
        g.grade_id, g.total_score, g.level_code, g.grade_flag, g.gpa_snapshot,
        g.credits_snapshot, g.hours_snapshot, g.nature_snapshot,
        COALESCE(r.passed, 0) AS passed,
-       COALESCE(g.total_score, r.comparable_score) AS comparison_score
+       COALESCE(g.total_score, r.comparable_score) AS comparison_score,
+       sh.published_at
 FROM grade AS g
 JOIN grade_sheet AS sh ON sh.sheet_id = g.sheet_id
 JOIN grade_input_window AS w ON w.window_id = sh.window_id
@@ -808,7 +809,7 @@ WHERE sh.state = 'PUBLISHED'
 
 CREATE VIEW v_teacher_roster AS
 SELECT t.teacher_no, e.section_id, e.student_no, s.student_name,
-       s.class_no, e.study_type
+       s.class_no, e.study_type, e.is_exempt
 FROM section_teacher AS t
 JOIN enrollment AS e ON e.section_id = t.section_id
 JOIN student AS s ON s.student_no = e.student_no
