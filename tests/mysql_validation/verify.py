@@ -39,7 +39,7 @@ try:
     sql('CREATE DATABASE validation CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci',False)
     sql(ddl)
     check('tables/views',"select sum(table_type='BASE TABLE'), sum(table_type='VIEW') from information_schema.tables where table_schema=database()", '63\t3')
-    check('foreign keys/check constraints',"select sum(constraint_type='FOREIGN KEY'),sum(constraint_type='CHECK') from information_schema.table_constraints where constraint_schema=database()", '103\t60')
+    check('foreign keys/check constraints',"select sum(constraint_type='FOREIGN KEY'),sum(constraint_type='CHECK') from information_schema.table_constraints where constraint_schema=database()", '103\t63')
     sql((here/'seed.sql').read_text(encoding='utf-8-sig'))
     check('teacher roster',"select student_name from v_teacher_roster where teacher_no='T1' order by student_no",'学生甲\n学生乙')
     sql("update enrollment set state='DROPPED' where enrollment_id=2")

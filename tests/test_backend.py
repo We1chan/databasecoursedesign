@@ -182,7 +182,9 @@ def test_same_student_concurrent_sections_and_campus_times(database):
     with transaction() as db:
         db.execute("INSERT INTO campus VALUES ('B','第二校区')")
         db.execute("INSERT INTO period_time VALUES ('B',3,'09:00','09:45')")
-        db.execute("INSERT INTO classroom VALUES ('B01','B','教学楼','B01',30,15,1,'DEMO',UTC_TIMESTAMP())")
+        db.execute("""INSERT INTO classroom(room_code,campus_code,building,room_name,seat_count,exam_capacity,
+                          is_active,source_system,synced_at)
+                      VALUES ('B01','B','教学楼','B01',30,15,1,'DEMO',UTC_TIMESTAMP())""")
         db.execute("""INSERT INTO course(course_code,course_name,department_code,credits,assessment,course_nature)
                       VALUES ('OS','操作系统','CS',3,'EXAM','专业必修')""")
         db.execute("""INSERT INTO section(offering_no,course_code,term_code,section_no,campus_code,offered_credits,
@@ -225,6 +227,32 @@ def lunch_fixture(db):
 def meeting(period, teacher, weeks):
     return dict(room_code="101", day_of_week=3, first_period=period, last_period=period,
                 weeks=weeks, teacher_nos=[teacher])
+
+
+def test_schedule_requires_multimedia(database):
+    with transaction() as db:
+        db.execute("UPDATE section SET requires_multimedia=1 WHERE section_id=1")
+        db.execute("""INSERT INTO classroom(room_code,campus_code,building,room_name,seat_count,exam_capacity,
+                          room_type,has_multimedia,source_system,synced_at)
+                      VALUES ('102','A','教学楼','102',30,15,'GENERAL',0,'DEMO',UTC_TIMESTAMP())""")
+    admin = client("admin")
+    url = f"{API}/admin/sections/1/meetings"
+    body = meeting(1, "T1", [1])
+    general_room = body | {"room_code": "102"}
+    rejected = admin.post(url, json=general_room)
+    assert rejected.status_code == 409, rejected.text
+    assert rejected.json()["error"]["code"] == "INVALID_ROOM_OR_PERIOD"
+    created = admin.post(url, json=body)
+    assert created.status_code == 201, created.text
+    mid = created.json()["data"]["schedule_id"]
+    rejected = admin.put(f"{url}/{mid}", json=general_room)
+    assert rejected.status_code == 409, rejected.text
+    assert rejected.json()["error"]["code"] == "INVALID_ROOM_OR_PERIOD"
+    with transaction() as db:
+        db.execute("SELECT room_code FROM schedule WHERE schedule_id=%s", (mid,))
+        assert db.fetchone()["room_code"] == "101"
+        db.execute("UPDATE section SET requires_multimedia=0 WHERE section_id=1")
+    assert admin.put(f"{url}/{mid}", json=general_room).status_code == 200
 
 
 def test_schedule_lunch_concurrent_and_reschedule(database):

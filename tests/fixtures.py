@@ -46,7 +46,8 @@ def seed_reference(cn):
           ('N',1,'08:00','08:45'),('N',2,'08:55','09:40'),('N',3,'10:00','10:45'),
           ('N',4,'10:55','11:40'),('S',1,'07:00','07:45'),('S',2,'08:15','09:00'),
           ('S',3,'09:10','09:55'),('S',4,'10:00','10:45');
-        INSERT INTO classroom VALUES
+        INSERT INTO classroom
+          (room_code,campus_code,building,room_name,seat_count,exam_capacity,is_active,source_system,synced_at) VALUES
           ('R1','N','测试楼','一号教室',50,12,1,'FIXTURE','2026-08-31'),
           ('R2','N','测试楼','二号教室',50,12,1,'FIXTURE','2026-08-31'),
           ('R3','S','测试楼','三号教室',50,12,1,'FIXTURE','2026-08-31'),
