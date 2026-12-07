@@ -10,7 +10,7 @@ import mysql.connector
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "sql" / "02-schema.sql"
-QUEUE_INDEX = ROOT / "sql" / "03-request-queue-index.sql"
+QUEUE_INDEX = ROOT / "sql" / "06-request-queue-index.sql"
 
 
 class Rejected(Exception):
