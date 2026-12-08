@@ -11,6 +11,7 @@ from pymysql.cursors import DictCursor
 def transaction():
     connection = pymysql.connect(
         host=os.getenv("DB_HOST", "127.0.0.1"), port=int(os.getenv("DB_PORT", "3306")),
+        unix_socket=os.getenv("DB_SOCKET") or None,
         user=os.environ["DB_USER"], password=os.getenv("DB_PASSWORD", ""),
         database=os.environ["DB_NAME"], charset="utf8mb4", cursorclass=DictCursor,
         connect_timeout=4, init_command="SET time_zone = '+00:00', SESSION transaction_isolation = 'READ-COMMITTED'",

@@ -115,11 +115,11 @@ Invoke-RestMethod "$api/teacher/sections/1/roster" -WebSession $teacher
 
 ## MySQL 集成测试
 
-测试使用 `TEST_DB_USER`、`TEST_DB_PASSWORD`、`TEST_DB_HOST` 和 `TEST_DB_PORT`。测试账号需要创建和删除测试库的权限。每个用例单独创建随机命名的 `backend_test_*` 数据库，载入正式 DDL，结束时删除该库。
+数据库回归、后端接口、业务用例和压测共用 `DB_TEST_*`。设置 `DB_TEST_USER` 和测试实例需要的 `DB_TEST_PASSWORD`。TCP 默认使用 `127.0.0.1:3306`，可用 `DB_TEST_HOST`、`DB_TEST_PORT` 修改；使用 Unix socket 时设置 `DB_TEST_SOCKET`。旧版 `TEST_DB_*` 仍可整组使用。设置任一上述 `DB_TEST_*` 变量后，连接参数全部从新前缀读取。测试账号需要创建和删除测试库的权限，各用例使用独立的随机库名并在结束时清理。
 
 ```powershell
 .venv/Scripts/python -m pip install -r tests/requirements.txt
-$env:TEST_DB_USER = 'root'
-$env:TEST_DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host '测试库口令' -AsSecureString)).Password
+$env:DB_TEST_USER = 'root'
+$env:DB_TEST_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host '测试库口令' -AsSecureString)).Password
 .venv/Scripts/python -m pytest -q tests
 ```

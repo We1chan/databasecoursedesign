@@ -18,14 +18,18 @@ import pymysql
 
 from backend.auth import csrf, digest
 
+if __package__:
+    from .db_settings import backend_environment, connection_options
+else:
+    from db_settings import backend_environment, connection_options
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 @contextmanager
 def benchmark_database():
-    db = pymysql.connect(host=os.getenv("TEST_DB_HOST", "127.0.0.1"), port=int(os.getenv("TEST_DB_PORT", "3306")),
-                         user=os.environ["TEST_DB_USER"], password=os.getenv("TEST_DB_PASSWORD", ""), autocommit=True)
+    db = pymysql.connect(**connection_options(), autocommit=True)
     name = "backend_bench_" + uuid4().hex
     try:
         with db.cursor() as cursor:
@@ -67,8 +71,7 @@ def prepare(cursor, n):
 @contextmanager
 def serve(name):
     env = os.environ.copy()
-    for key, default in (("HOST","127.0.0.1"), ("PORT","3306"), ("PASSWORD",""), ("USER","")):
-        env["DB_" + key] = os.environ.get("TEST_DB_" + key, default)
+    env.update(backend_environment(connection_options()))
     env.update(DB_NAME=name, COOKIE_SECURE="0")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

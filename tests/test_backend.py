@@ -1,4 +1,3 @@
-import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -20,18 +19,10 @@ PASSWORD = "example-test-password"
 
 
 @pytest.fixture
-def database(monkeypatch):
-    if "TEST_DB_USER" not in os.environ:
-        pytest.skip("设置 TEST_DB_USER 后运行真实 MySQL 集成测试")
+def database(monkeypatch, backend_db_options):
     name = "backend_test_" + uuid4().hex
-    for key in ("USER", "PASSWORD", "HOST", "PORT"):
-        if "TEST_DB_" + key in os.environ:
-            monkeypatch.setenv("DB_" + key, os.environ["TEST_DB_" + key])
-        else:
-            monkeypatch.delenv("DB_" + key, raising=False)
     monkeypatch.setenv("DB_NAME", name)
-    admin = pymysql.connect(host=os.getenv("DB_HOST", "127.0.0.1"), port=int(os.getenv("DB_PORT", "3306")),
-                            user=os.environ["DB_USER"], password=os.getenv("DB_PASSWORD", ""), autocommit=True)
+    admin = pymysql.connect(**backend_db_options, autocommit=True)
     try:
         with admin.cursor() as db:
             db.execute(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")

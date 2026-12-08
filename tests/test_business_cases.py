@@ -3,14 +3,13 @@
 11 月 17 日检查点排除毕设管理 4 项和教室借用 2 项。
 课表、排课和选课复用现有服务函数。成绩审批、排考及评教写入通过
 本文件内的 SQL 事务验证，查询复用 08-business-tests.sql。
-连接沿用 TEST_DB_USER 等环境变量，每项业务使用独立样例库。
+连接沿用 DB_TEST_USER 等环境变量，每项业务使用独立样例库。
 """
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 import json
-import os
 from pathlib import Path
 import re
 from threading import Barrier
@@ -74,19 +73,10 @@ def seed_batches():
 
 
 @pytest.fixture
-def business_db(monkeypatch, seed_batches):
-    if "TEST_DB_USER" not in os.environ:
-        pytest.skip("设置 TEST_DB_USER 后运行真实 MySQL 业务测试")
+def business_db(monkeypatch, seed_batches, backend_db_options):
     name = "business_test_" + uuid4().hex
-    for key in ("USER", "PASSWORD", "HOST", "PORT"):
-        value = os.getenv("TEST_DB_" + key)
-        if value is None:
-            monkeypatch.delenv("DB_" + key, raising=False)
-        else:
-            monkeypatch.setenv("DB_" + key, value)
     monkeypatch.setenv("DB_NAME", name)
-    options = dict(host=os.getenv("DB_HOST", "127.0.0.1"), port=int(os.getenv("DB_PORT", "3306")),
-                   user=os.environ["DB_USER"], password=os.getenv("DB_PASSWORD", ""), charset="utf8mb4")
+    options = dict(backend_db_options, charset="utf8mb4")
     with pymysql.connect(**options, autocommit=True) as admin, admin.cursor() as cursor:
         cursor.execute(f"CREATE DATABASE {name} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
         try:
