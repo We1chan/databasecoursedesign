@@ -6,3 +6,8 @@ docs/diagrams/er-overview-v0.1.*
 .venv/
 __pycache__/
 .pytest_cache/
+
+# 课堂录音体积大（约 75M），只留本地，不入版本库；转写稿见 out/
+*.m4a
+*.mp3
+*.wav
