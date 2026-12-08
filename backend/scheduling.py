@@ -55,7 +55,8 @@ def save(db, section_id, mid, body, actor):
         raise HTTPException(422, "INVALID_MEETING_RANGE")
     db.execute("""SELECT COUNT(*) AS periods FROM classroom c JOIN period_time p USING(campus_code)
                   JOIN section s ON s.section_id=%s WHERE c.room_code=%s AND c.is_active
-                  AND c.seat_count>=s.capacity AND p.period_no BETWEEN %s AND %s""",
+                  AND c.seat_count>=s.capacity AND (NOT s.requires_multimedia OR c.has_multimedia)
+                  AND p.period_no BETWEEN %s AND %s""",
                (section_id, body.room_code, body.first_period, body.last_period))
     if db.fetchone()["periods"] != body.last_period - body.first_period + 1:
         raise HTTPException(409, "INVALID_ROOM_OR_PERIOD")

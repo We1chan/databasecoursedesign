@@ -69,11 +69,14 @@ CREATE TABLE classroom (
     room_name VARCHAR(40) NOT NULL,
     seat_count SMALLINT UNSIGNED NOT NULL,
     exam_capacity SMALLINT UNSIGNED NOT NULL,
+    room_type ENUM('GENERAL','MULTIMEDIA','LAB','SMART') NOT NULL DEFAULT 'MULTIMEDIA',
+    has_multimedia BOOLEAN NOT NULL DEFAULT TRUE CHECK (has_multimedia IN (0, 1)),
     is_active BOOLEAN NOT NULL DEFAULT TRUE CHECK (is_active IN (0, 1)),
     source_system VARCHAR(32) NOT NULL,
     synced_at DATETIME(3) NOT NULL,
     FOREIGN KEY (campus_code) REFERENCES campus (campus_code),
-    CHECK (seat_count > 0 AND exam_capacity <= seat_count)
+    CHECK (seat_count > 0 AND exam_capacity <= seat_count),
+    CONSTRAINT ck_classroom_multimedia_type CHECK (room_type NOT IN ('MULTIMEDIA','SMART') OR has_multimedia = 1)
 ) ENGINE=InnoDB;
 
 CREATE TABLE import_batch (
@@ -251,6 +254,7 @@ CREATE TABLE section (
     offering_kind ENUM('PLANNED','PUBLIC_ELECTIVE') NOT NULL DEFAULT 'PLANNED',
     min_enrollment SMALLINT UNSIGNED,
     capacity SMALLINT UNSIGNED NOT NULL CHECK (capacity > 0),
+    requires_multimedia BOOLEAN NOT NULL DEFAULT FALSE CHECK (requires_multimedia IN (0, 1)),
     enrolled_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     state ENUM('DRAFT','SCHEDULED','OPEN','LOCKED','COMPLETED','CANCELLED')
         NOT NULL DEFAULT 'DRAFT',

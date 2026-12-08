@@ -22,7 +22,7 @@ source sql/03-backend-access.sql
 source sql/04-schedule-break.sql
 source sql/05-campus-periods.sql
 source sql/06-request-queue-index.sql
-source sql/07-campus-lunch-break.sql
+source sql/09-campus-lunch-break.sql
 source backend/demo.sql
 ```
 
@@ -85,7 +85,9 @@ Invoke-RestMethod "$api/teacher/sections/1/roster" -WebSession $teacher
 
 ## 午休与排课
 
-已执行 04、05 的数据库在升级后端前执行一次 `source sql/07-campus-lunch-break.sql`。迁移保留已有排课，为每个现有校区建立一条午休配置。海南使用 11:25–14:00（第 4、5 节之间），其他校区继承原先的配置。按仓库默认数据，校本部和沙河使用 12:15–13:00（第 5、6 节之间）。新增校区默认使用 12:15–13:00，可在 `timetable_break` 按 `campus_code` 更新这两个时刻。
+已执行 04、05 的数据库在升级后端前执行一次 `source sql/09-campus-lunch-break.sql`。迁移保留已有排课，为每个现有校区建立一条午休配置。海南使用 11:25–14:00（第 4、5 节之间），其他校区继承原先的配置。按仓库默认数据，校本部和沙河使用 12:15–13:00（第 5、6 节之间）。新增校区默认使用 12:15–13:00，可在 `timetable_break` 按 `campus_code` 更新这两个时刻。
+
+如果开发库已执行过原草稿的 `07-campus-lunch-break.sql`，且 `timetable_break` 已以 `campus_code` 为主键、`campus_default_lunch` 触发器已存在，不要重复执行 09。
 
 排课、调课、选课都按教室所在校区的实际节次判断。跨校区时，每条安排分别匹配本校区的上午末节或下午首节。例如，同一教师同日同周已排海南第 4 节，再排校本部第 6 节会触发午休冲突。
 
