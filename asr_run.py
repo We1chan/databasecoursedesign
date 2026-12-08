@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""wrapper around transcribe.py that allows cpu_threads tuning + timing"""
+"""wrapper around transcribe.py that allows cpu_threads tuning + timing
+
+必须用 ASR 专用解释器运行，系统 python3 没有 faster_whisper：
+    /home/mr/.local/share/wsl-tools/asr/bin/python asr_run.py <音频> <输出目录> [线程数] [设备] [精度] [语种]
+输出目录是调用者自己给的；clamp.py 默认只认 out/<文件名>/，两边约定要对上。
+"""
 import sys, time, json
 from pathlib import Path
 

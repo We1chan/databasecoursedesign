@@ -7,7 +7,9 @@
     "compute_type": "float16",
     "cpu_threads": 8,
     "real_duration_s": 1344.1,
-    "dropped_tail_segments": 7
+    "dropped_tail_segments": 7,
+    "manual_trim_from_s": 1335.35,
+    "manual_trimmed_segments": 7
   },
   "segments": [
     {
@@ -4964,41 +4966,6 @@
       "start": 1334.35,
       "end": 1335.35,
       "text": "谢谢老师"
-    },
-    {
-      "start": 1335.35,
-      "end": 1335.91,
-      "text": "谁的电脑"
-    },
-    {
-      "start": 1335.91,
-      "end": 1341.03,
-      "text": "对对对对对对对对对 ax"
-    },
-    {
-      "start": 1341.03,
-      "end": 1341.23,
-      "text": "合照叫站"
-    },
-    {
-      "start": 1341.23,
-      "end": 1341.49,
-      "text": "所以这�点"
-    },
-    {
-      "start": 1341.49,
-      "end": 1342.65,
-      "text": "听话"
-    },
-    {
-      "start": 1342.65,
-      "end": 1343.57,
-      "text": "所以如写的竽子"
-    },
-    {
-      "start": 1343.57,
-      "end": 1344.05,
-      "text": "所以 sacrificed"
     }
   ]
 }

@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""裁掉 whisper 在音频结尾之后继续生成的时间戳与幻觉段，并重写输出。"""
+"""裁掉 whisper 在音频结尾之后继续生成的时间戳与幻觉段，并重写输出。
+
+必须用 ASR 专用解释器运行，系统 python3 没有 ctranslate2：
+    /home/mr/.local/share/wsl-tools/asr/bin/python clamp.py <音频> [<音频> ...] [--outdir 目录]
+
+默认约定：录音放 <项目>/src/<stem>.m4a，转写放 <项目>/out/<stem>/。
+不在 src/ 下的录音（如 work/clip90.m4a）必须用 --outdir 指明转写目录。
+注意：本脚本只裁「完全落在音频时长之后」的段，时长之内的散场杂音要另作处理。
+"""
 import json
 import subprocess
 import sys
@@ -17,10 +25,16 @@ def real_duration(path: Path) -> float:
     return float(out)
 
 
-def main(media: Path):
+def main(media: Path, outdir: Path | None = None):
     stem = media.stem
-    outdir = media.parent.parent / "out" / stem
+    outdir = outdir or (media.parent.parent / "out" / stem)
     js = outdir / f"{stem}.json"
+    if not js.exists():
+        raise SystemExit(
+            f"找不到转写稿：{js}\n"
+            f"clamp.py 默认只认 src/<stem>.m4a 配 out/<stem>/ 的布局；"
+            f"这份录音不在 src/ 下，请加 --outdir 指明它实际的转写目录。"
+        )
     data = json.loads(js.read_text(encoding="utf-8"))
     dur = real_duration(media)
     segs = data["segments"]
@@ -45,5 +59,16 @@ def main(media: Path):
 
 
 if __name__ == "__main__":
-    for arg in sys.argv[1:]:
-        main(Path(arg))
+    args = sys.argv[1:]
+    outdir = None
+    if "--outdir" in args:
+        i = args.index("--outdir")
+        if i + 1 >= len(args):
+            raise SystemExit("--outdir 后面要跟一个目录")
+        outdir = Path(args[i + 1])
+        del args[i:i + 2]
+    if not args:
+        print(__doc__)
+        raise SystemExit(2)
+    for arg in args:
+        main(Path(arg), outdir)
