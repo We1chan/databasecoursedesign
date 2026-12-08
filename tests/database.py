@@ -1,11 +1,12 @@
 """Disposable schemas and parameterized helpers for the MySQL integration tests."""
 
-import os
 from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
 import mysql.connector
+
+from db_settings import connection_options
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,14 +24,8 @@ def require(condition, code):
 
 
 def connect(database=None):
-    socket = os.environ.get("DB_TEST_SOCKET")
-    endpoint = {"unix_socket": socket} if socket else {
-        "host": os.environ["DB_TEST_HOST"], "port": int(os.environ["DB_TEST_PORT"]),
-    }
     return mysql.connector.connect(
-        **endpoint,
-        user=os.environ["DB_TEST_USER"],
-        password=os.environ.get("DB_TEST_PASSWORD", ""),
+        **connection_options(),
         database=database,
         charset="utf8mb4",
         time_zone="+00:00",

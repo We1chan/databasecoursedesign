@@ -21,6 +21,8 @@ source sql/02-schema.sql
 source sql/03-backend-access.sql
 source sql/04-schedule-break.sql
 source sql/05-campus-periods.sql
+source sql/06-request-queue-index.sql
+source sql/09-campus-lunch-break.sql
 source backend/demo.sql
 ```
 
@@ -83,7 +85,11 @@ Invoke-RestMethod "$api/teacher/sections/1/roster" -WebSession $teacher
 
 ## 午休与排课
 
-已有数据库在升级后端前执行一次 `source sql/04-schedule-break.sql`。脚本在 `timetable_break` 中登记全校互斥的两个时刻（上午课结束于 12:15，下午课开始于 13:00），并用教室所在校区的实际节次时间匹配。已有排课记录保留。
+已执行 04、05 的数据库在升级后端前执行一次 `source sql/09-campus-lunch-break.sql`。迁移保留已有排课，为每个现有校区建立一条午休配置。海南使用 11:25–14:00（第 4、5 节之间），其他校区继承原先的配置。按仓库默认数据，校本部和沙河使用 12:15–13:00（第 5、6 节之间）。新增校区默认使用 12:15–13:00，可在 `timetable_break` 按 `campus_code` 更新这两个时刻。
+
+如果开发库已执行过原草稿的 `07-campus-lunch-break.sql`，且 `timetable_break` 已以 `campus_code` 为主键、`campus_default_lunch` 触发器已存在，不要重复执行 09。
+
+排课、调课、选课都按教室所在校区的实际节次判断。跨校区时，每条安排分别匹配本校区的上午末节或下午首节。例如，同一教师同日同周已排海南第 4 节，再排校本部第 6 节会触发午休冲突。
 
 管理员通过 `POST /api/v1/admin/sections/{section_id}/meetings` 新增上课安排，通过 `PUT /api/v1/admin/sections/{section_id}/meetings/{schedule_id}` 完整替换该安排的教室、节次、周次和教师。两者使用同一请求体，例如：
 
@@ -109,11 +115,11 @@ Invoke-RestMethod "$api/teacher/sections/1/roster" -WebSession $teacher
 
 ## MySQL 集成测试
 
-测试使用 `TEST_DB_USER`、`TEST_DB_PASSWORD`、`TEST_DB_HOST` 和 `TEST_DB_PORT`。测试账号需要创建和删除测试库的权限。每个用例单独创建随机命名的 `backend_test_*` 数据库，载入正式 DDL，结束时删除该库。
+数据库回归、后端接口、业务用例和压测共用 `DB_TEST_*`。设置 `DB_TEST_USER` 和测试实例需要的 `DB_TEST_PASSWORD`。TCP 默认使用 `127.0.0.1:3306`，可用 `DB_TEST_HOST`、`DB_TEST_PORT` 修改；使用 Unix socket 时设置 `DB_TEST_SOCKET`。旧版 `TEST_DB_*` 仍可整组使用。设置任一上述 `DB_TEST_*` 变量后，连接参数全部从新前缀读取。测试账号需要创建和删除测试库的权限，各用例使用独立的随机库名并在结束时清理。
 
 ```powershell
 .venv/Scripts/python -m pip install -r tests/requirements.txt
-$env:TEST_DB_USER = 'root'
-$env:TEST_DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host '测试库口令' -AsSecureString)).Password
+$env:DB_TEST_USER = 'root'
+$env:DB_TEST_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host '测试库口令' -AsSecureString)).Password
 .venv/Scripts/python -m pytest -q tests
 ```

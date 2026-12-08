@@ -3,14 +3,13 @@
 11 月 17 日检查点排除毕设管理 4 项和教室借用 2 项。
 课表、排课和选课复用现有服务函数。成绩审批、排考及评教写入通过
 本文件内的 SQL 事务验证，查询复用 08-business-tests.sql。
-连接沿用 TEST_DB_USER 等环境变量，每项业务使用独立样例库。
+连接沿用 DB_TEST_USER 等环境变量，每项业务使用独立样例库。
 """
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 import json
-import os
 from pathlib import Path
 import re
 from threading import Barrier
@@ -74,26 +73,18 @@ def seed_batches():
 
 
 @pytest.fixture
-def business_db(monkeypatch, seed_batches):
-    if "TEST_DB_USER" not in os.environ:
-        pytest.skip("设置 TEST_DB_USER 后运行真实 MySQL 业务测试")
+def business_db(monkeypatch, seed_batches, backend_db_options):
     name = "business_test_" + uuid4().hex
-    for key in ("USER", "PASSWORD", "HOST", "PORT"):
-        value = os.getenv("TEST_DB_" + key)
-        if value is None:
-            monkeypatch.delenv("DB_" + key, raising=False)
-        else:
-            monkeypatch.setenv("DB_" + key, value)
     monkeypatch.setenv("DB_NAME", name)
-    options = dict(host=os.getenv("DB_HOST", "127.0.0.1"), port=int(os.getenv("DB_PORT", "3306")),
-                   user=os.environ["DB_USER"], password=os.getenv("DB_PASSWORD", ""), charset="utf8mb4")
+    options = dict(backend_db_options, charset="utf8mb4")
     with pymysql.connect(**options, autocommit=True) as admin, admin.cursor() as cursor:
         cursor.execute(f"CREATE DATABASE {name} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
         try:
             with pymysql.connect(**options, database=name) as connection:
                 with connection.cursor() as db:
                     for filename in ("02-schema.sql", "03-backend-access.sql", "04-schedule-break.sql",
-                                     "05-campus-periods.sql", "06-request-queue-index.sql"):
+                                     "05-campus-periods.sql", "06-request-queue-index.sql",
+                                     "09-campus-lunch-break.sql"):
                         for statement in statements((ROOT / "sql" / filename).read_text(encoding="utf-8")):
                             db.execute(statement)
                 load_data(connection, seed_batches)
@@ -479,10 +470,12 @@ def test_K_07_validate_room_resources_and_lunch(business_db):
     reject_meeting(2, meeting(room="SHAHE-002", first=6, teachers=("T00002",)), "TIMETABLE_CONFLICT")
     reject_meeting(4, meeting(room="MAIN-004", first=5, last=6, weeks=(18,)), "LUNCH_BREAK_CONFLICT")
     reject_meeting(2, meeting(weeks=(18,), teachers=("T00002",)), "INVALID_ROOM_OR_PERIOD")
+    # MAIN period 5 and HAINAN period 5 lie on opposite sides of their own lunch breaks.
+    reject_meeting(4, meeting(room="HAINAN-003", first=5), "TIMETABLE_CONFLICT")
     with transaction() as db:
         rooms = query(db, "K-07", section=2)
         assert rooms and all(item["has_multimedia"] and item["seat_count"] >= 80 for item in rooms)
-        save(db, 4, None, meeting(room="HAINAN-003", first=5), ADMIN)
+        save(db, 4, None, meeting(room="HAINAN-003", first=6), ADMIN)
         db.execute("UPDATE classroom SET seat_count = 79 WHERE room_code = 'SHAHE-002'")
         db.execute("DELETE FROM section_class WHERE section_id IN (37, 38)")
         assert row(db, """SELECT 1 FROM enrollment a JOIN enrollment b USING (student_no)

@@ -1,4 +1,3 @@
-import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -20,23 +19,16 @@ PASSWORD = "example-test-password"
 
 
 @pytest.fixture
-def database(monkeypatch):
-    if "TEST_DB_USER" not in os.environ:
-        pytest.skip("设置 TEST_DB_USER 后运行真实 MySQL 集成测试")
+def database(monkeypatch, backend_db_options):
     name = "backend_test_" + uuid4().hex
-    for key in ("USER", "PASSWORD", "HOST", "PORT"):
-        if "TEST_DB_" + key in os.environ:
-            monkeypatch.setenv("DB_" + key, os.environ["TEST_DB_" + key])
-        else:
-            monkeypatch.delenv("DB_" + key, raising=False)
     monkeypatch.setenv("DB_NAME", name)
-    admin = pymysql.connect(host=os.getenv("DB_HOST", "127.0.0.1"), port=int(os.getenv("DB_PORT", "3306")),
-                            user=os.environ["DB_USER"], password=os.getenv("DB_PASSWORD", ""), autocommit=True)
+    admin = pymysql.connect(**backend_db_options, autocommit=True)
     try:
         with admin.cursor() as db:
             db.execute(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
         with transaction() as db:
-            for filename in ("sql/02-schema.sql", "sql/03-backend-access.sql", "sql/04-schedule-break.sql", "backend/demo.sql"):
+            for filename in ("sql/02-schema.sql", "sql/03-backend-access.sql", "sql/04-schedule-break.sql",
+                             "sql/05-campus-periods.sql", "sql/09-campus-lunch-break.sql", "backend/demo.sql"):
                 lines = (ROOT / filename).read_text(encoding="utf-8").splitlines()
                 for stmt in "\n".join(line for line in lines if not line.lstrip().startswith("--")).split(";"):
                     if stmt.strip():
@@ -253,6 +245,67 @@ def test_schedule_requires_multimedia(database):
         assert db.fetchone()["room_code"] == "101"
         db.execute("UPDATE section SET requires_multimedia=0 WHERE section_id=1")
     assert admin.put(f"{url}/{mid}", json=general_room).status_code == 200
+
+
+@pytest.mark.parametrize("campus,morning,allowed_start", [
+    ("HAINAN", 4, 5), ("MAIN", 5, 4), ("SHAHE", 5, 4),
+])
+def test_campus_lunch_block_create_move_and_select(database, campus, morning, allowed_start):
+    with transaction() as db:
+        db.execute("UPDATE classroom SET campus_code=%s WHERE room_code='101'", (campus,))
+    admin, student = client("admin"), client("S1")
+    url = f"{API}/admin/sections/1/meetings"
+    crossing = meeting(morning, "T1", [1]) | {"last_period": morning + 1}
+    allowed = meeting(allowed_start, "T1", [1]) | {"last_period": allowed_start + 1}
+    refused = admin.post(url, json=crossing)
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["error"]["code"] == "LUNCH_BREAK_CONFLICT"
+    created = admin.post(url, json=allowed)
+    assert created.status_code == 201, created.text
+    mid = created.json()["data"]["schedule_id"]
+    moved = admin.put(f"{url}/{mid}", json=crossing)
+    assert moved.status_code == 409
+    assert moved.json()["error"]["code"] == "LUNCH_BREAK_CONFLICT"
+    with transaction() as db:
+        db.execute("SELECT first_period,last_period FROM schedule WHERE schedule_id=%s", (mid,))
+        assert db.fetchone() == {"first_period": allowed_start, "last_period": allowed_start + 1}
+        # Simulate an existing schedule imported before the campus rule was added.
+        db.execute("UPDATE schedule SET first_period=%s,last_period=%s WHERE schedule_id=%s",
+                   (morning, morning + 1, mid))
+    assert publish(admin).status_code == 201
+    selected = change(student)
+    assert selected.status_code == 409
+    assert selected.json()["error"]["code"] == "LUNCH_BREAK_CONFLICT"
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_cross_campus_lunch_uses_each_meetings_room(database, reverse):
+    with transaction() as db:
+        lunch_fixture(db)
+        db.execute("""INSERT INTO classroom
+                      (room_code,campus_code,building,room_name,seat_count,exam_capacity,
+                       is_active,source_system,synced_at)
+                      VALUES ('HN01','HAINAN','楼','HN01',30,15,1,'DEMO',UTC_TIMESTAMP()),
+                      ('BJ01','MAIN','楼','BJ01',30,15,1,'DEMO',UTC_TIMESTAMP())""")
+    admin, student = client("admin"), client("S1")
+    hainan = meeting(4, "T1", [1]) | {"room_code": "HN01"}
+    beijing = meeting(6, "T1", [1]) | {"room_code": "BJ01"}
+    first, second = (beijing, hainan) if reverse else (hainan, beijing)
+    url = f"{API}/admin/sections"
+    assert admin.post(f"{url}/1/meetings", json=first).status_code == 201
+    refused = admin.post(f"{url}/2/meetings", json=second)
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "TIMETABLE_CONFLICT"
+    assert admin.post(f"{url}/2/meetings", json=second | {"teacher_nos": ["T2"]}).status_code == 201
+    assert publish(admin, section_ids=[1, 2]).status_code == 201
+    assert change(student).status_code == 200
+    assert change(student, sid=2).json()["error"]["code"] == "TIMETABLE_CONFLICT"
+
+    # In Beijing period 4 ends at 11:25 too, but only Hainan treats that as its lunch boundary.
+    before_lunch = meeting(4, "T1", [2]) | {"room_code": "BJ01"}
+    after_lunch = meeting(5, "T1", [2]) | {"room_code": "HN01"}
+    assert admin.post(f"{url}/1/meetings", json=before_lunch).status_code == 201
+    assert admin.post(f"{url}/2/meetings", json=after_lunch).status_code == 201
 
 
 def test_schedule_lunch_concurrent_and_reschedule(database):
