@@ -4,8 +4,8 @@
 必须用 ASR 专用解释器运行，系统 python3 没有 ctranslate2：
     /home/mr/.local/share/wsl-tools/asr/bin/python clamp.py <音频> [<音频> ...] [--outdir 目录]
 
-默认约定：录音放 <项目>/src/<stem>.m4a，转写放 <项目>/out/<stem>/。
-不在 src/ 下的录音（如 work/clip90.m4a）必须用 --outdir 指明转写目录。
+默认约定：录音放 录音转写/src/<stem>.m4a，转写放 录音转写/out/<stem>/。
+不在 src/ 下的录音（如 录音转写/work/clip90.m4a）必须用 --outdir 指明转写目录。
 注意：本脚本只裁「完全落在音频时长之后」的段，时长之内的散场杂音要另作处理。
 """
 import json
