@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from threading import Barrier
 import time
@@ -15,10 +16,12 @@ from uuid import uuid4
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+sys.path.insert(0, str(REPO))
+from backend.exam_schema import compose_exam_tables as compose_schema
+
 BASE_REF = "8fe4961190cc6f609b4c89d9d2ed83786f284545"
 TEST_DATABASE = "exam_module_test"
 PREFLIGHT_DATABASE = "exam_preflight"
-OLD_TABLES = ("exam_room", "exam_seat", "invigilation", "deferral_req", "exam")
 INIT_FILES = ("sql/03-backend-access.sql", "sql/04-schedule-break.sql", "sql/05-campus-periods.sql")
 GRADE_SHEET_SOURCE_DDL = """
 ALTER TABLE grade_sheet MODIFY section_id BIGINT UNSIGNED NULL,
@@ -30,17 +33,6 @@ MYSQL_OPTIONS = {"encoding": "utf-8", "capture_output": True, "timeout": 40,
 
 def read_at(repo, ref, path):
     return subprocess.check_output(["git", "-C", repo, "show", f"{ref}:{path}"]).decode("utf-8")
-
-
-def compose_schema(base, draft):
-    base = base.replace("\r\n", "\n")
-    for table in OLD_TABLES:
-        pattern = rf"^CREATE TABLE {table} \(\n.*?^\) ENGINE=InnoDB;\n"
-        replacement = draft + "\n" if table == "exam" else ""
-        base, count = re.subn(pattern, lambda _: replacement, base, flags=re.M | re.S)
-        if count != 1:
-            raise ValueError(f"Expected one legacy definition for {table}, found {count}")
-    return base
 
 
 def run_mysql_script(client, statement, **options):

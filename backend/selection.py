@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from .auth import require
 from .db import DB
+from .exam_resources import guard_new_enrollment
 from .scheduling import PERSON_CONFLICT, SAME_DAY, lock_term, lunch_pair
 
 router = APIRouter()
@@ -156,6 +157,7 @@ def change(round_id: int, section_id: int, body: Change, student: Student, db: D
                       WHERE section_id=%s AND enrolled_count<capacity""", (section_id,))
         if db.rowcount != 1:
             raise HTTPException(409, "SECTION_FULL")
+        guard_new_enrollment(db, section_id, sno)
     else:
         db.execute("UPDATE section SET enrolled_count=enrolled_count-1 WHERE section_id=%s AND enrolled_count>0", (section_id,))
         if db.rowcount != 1:

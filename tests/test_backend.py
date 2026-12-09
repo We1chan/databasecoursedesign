@@ -83,6 +83,13 @@ def test_auth_and_role_scope(database):
     assert c.get(API + "/auth/me").status_code == 401
 
 
+def test_exam_queries_require_the_new_schema(database):
+    for login, path in (("S1", "/me/exams"), ("T1", "/teacher/invigilations")):
+        response = client(login).get(API + path)
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "EXAM_SCHEMA_UNAVAILABLE"
+
+
 def test_last_seat_and_add_drop(database):
     admin = client("admin")
     assert publish(admin).status_code == 201

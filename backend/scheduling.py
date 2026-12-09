@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from .auth import require
 from .db import DB
+from .exam_resources import guard_meeting_change
 
 router = APIRouter()
 Scheduler = Annotated[dict, Depends(require("schedule.manage"))]
@@ -96,6 +97,7 @@ def save(db, section_id, mid, body, actor):
                                   AND NOT x.is_exempt AND NOT y.is_exempt)))) LIMIT 1""", (mid,))
     if db.fetchone():
         raise HTTPException(409, "TIMETABLE_CONFLICT")
+    guard_meeting_change(db, mid)
     db.execute("""INSERT INTO operation_log(actor_id,action_code,target_kind,target_ref,result_code)
                   VALUES (%s,'SAVE_MEETING','schedule',%s,'OK')""", (actor["account_id"], str(mid)))
     return {"data": {"schedule_id": mid}}

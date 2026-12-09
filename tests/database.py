@@ -45,7 +45,7 @@ def script(cn, sql):
 
 
 @contextmanager
-def sandbox(*, optimized=False):
+def sandbox(*, optimized=False, schema=SCHEMA):
     """Create an unused, randomly named schema and drop only that schema."""
     database = "course_test_" + uuid4().hex
     with connect() as server:
@@ -56,7 +56,7 @@ def sandbox(*, optimized=False):
             )
         try:
             with connect(database) as cn:
-                script(cn, SCHEMA.read_text(encoding="utf8"))
+                script(cn, schema.read_text(encoding="utf8"))
                 if optimized:
                     script(cn, QUEUE_INDEX.read_text(encoding="utf8"))
                 yield cn
