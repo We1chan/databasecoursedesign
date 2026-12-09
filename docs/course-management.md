@@ -10,7 +10,7 @@
 
 ## 一、模块定位与总体架构（4 层 10 张核心表）
 
-本模块采用**独立自包含目录结构**，通过 `01_external_stubs.sql`（上游依赖桩表）与 `02_downstream_stub.sql`（下游最小选课桩表）实现独立一键建库与完整测试；全组联调合库时，仅需将桩表替换为对应模块的正式表，本模块的 `02_schema.sql`、`03_triggers_and_procedures.sql`、`04_views.sql` 可直接接入。
+本模块直接部署于仓库正式主干 `sql/`，作为全组教务数据库 v2 的上游核心底座。`sql/00-base-schema.sql` 维护全组共享的基础实体表，`sql/01-course-schema.sql`～`sql/04-course-views.sql` 落地完整的课程管理与排课体系；选课、排考、成绩、评教与毕设模块顺着 `sql/` 编号向后接入即可完成全组总装。
 
 ```mermaid
 flowchart TB
@@ -47,19 +47,19 @@ flowchart TB
 
 ---
 
-## 二、目录清单与执行顺序
+## 二、正式部署文件清单与执行顺序
 
 | 顺序 | 文件 | 职责说明 |
 |---:|---|---|
-| 1 | `01_external_stubs.sql` | 7 张上游外部桩表（`department`、`major`、`admin_class`、`student`、`teacher`、`classroom`、`user_account`），全组总装时替换 |
-| 2 | `02_schema.sql` | **核心 4 层 10 张表 DDL**、30 条外键、33 条 `CHECK` 约束、生成列与 3 组复合索引 |
-| 3 | `02_downstream_stub.sql` | 1 张下游最小 `enrollment` 桩表，仅供验证第 5 关“已选学生冲突”与学生课表视图，总装时换回选课模块正式表 |
-| 4 | `03_triggers_and_procedures.sql` | 2 个位图工具函数 + 7 个底层防线触发器 + 7 个存储过程（含 5 个业务入口与 2 个共享校验/同步过程） |
-| 5 | `04_views.sql` | 4 张视图：`v_admin_schedule_overview`、`v_teacher_timetable`、`v_student_timetable`、`v_section_hours_audit` |
-| 6 | `05_seed_real_bupt.sql` | 基于 2026 秋大三上真实软工课表的完整仿真数据（5 个行政班 150 名学生、11 门课程、多类典型排课） |
-| 7 | `run_verify.py` | 零第三方依赖一键自动化验收脚本（16 项全流程与 MySQL 原生中文报错拦截测试） |
-| 8 | `run_benchmark.py` | 10,000 条仿真排课数据（对比 140,000 行传统周次展开子表）`EXPLAIN ANALYZE` 实测脚本 |
-| 9 | `benchmark_result.txt` | MySQL 8.0.46 实测对比结果与原始执行计划留档 |
+| 1 | `sql/00-base-schema.sql` | 7 张全组公共基础表（`department`、`major`、`admin_class`、`student`、`teacher`、`classroom`、`user_account`） |
+| 2 | `sql/01-course-schema.sql` | **核心 4 层 10 张表 DDL**、30 条外键、33 条 `CHECK` 约束、生成列与 3 组复合索引 |
+| 3 | `sql/02-selection-placeholder.sql` | 1 张选课模块最小 `enrollment` 占位表（待选课 PR 合入时替换为正式表） |
+| 4 | `sql/03-course-routines.sql` | 2 个位图工具函数 + 7 个底层防线触发器 + 7 个存储过程（含 5 个业务入口与 2 个共享校验/同步过程） |
+| 5 | `sql/04-course-views.sql` | 4 张视图：`v_admin_schedule_overview`、`v_teacher_timetable`、`v_student_timetable`、`v_section_hours_audit` |
+| 6 | `sql/seed/01-bupt-2026-autumn.sql` | 基于 2026 秋大三上真实软工课表的正式仿真数据（5 个行政班 150 名学生、11 门课程、多类典型排课） |
+| 7 | `tests/course_management/run_verify.py` | 零第三方依赖一键自动化验收脚本（16 项全流程与 MySQL 原生中文报错拦截测试） |
+| 8 | `tests/course_management/run_benchmark.py` | 10,000 条仿真排课数据（对比 140,000 行传统周次展开子表）`EXPLAIN ANALYZE` 实测脚本 |
+| 9 | `tests/course_management/benchmark_result.txt` | MySQL 8.0.46 实测对比结果与原始执行计划留档 |
 
 ---
 
@@ -123,21 +123,21 @@ flowchart TB
 - **运行结果**：**16 / 16 项全量通过**（覆盖方案 A 同名不同学分、培养方案幂等开班、必修座位数底线拦截、分段教室类型拦截、木桶联动与换小教室拦截、双复合外键拦截、5 道冲突安检关、单双周错峰放行、`BIT_COUNT` 学时未排齐拦截与发布、4 类调停课与冲突回滚、空教室推荐与 4 张视图校验）。
 
 ### 2. 万级排课数据 `EXPLAIN ANALYZE` 实测对比（`run_benchmark.py`）
-测试规模：`course_schedule = 10,000` 行 vs 传统展开子表 `legacy_schedule_week = 140,000` 行，每项查询预热 3 次、连续实测 30 次，3 组实验优化前后返回记录集 **100% 一致**（完整执行计划见 [benchmark_result.txt](benchmark_result.txt)）：
+测试规模：`course_schedule = 10,000` 行 vs 传统展开子表 `legacy_schedule_week = 140,000` 行，每项查询预热 3 次、连续实测 30 次，3 组实验优化前后返回记录集 **100% 一致**（完整执行计划见 [benchmark_result.txt](../tests/course_management/benchmark_result.txt)）：
 
 | 对比实验 | 中位耗时 | P95 耗时 | 引擎扫描行数 | 相对提速 |
 |---|---:|---:|---:|---:|
-| 实验1A · 教室冲突（传统拆表 `schedule_week` + 3NF JOIN） | `0.158 ms` | `0.350 ms` | `100` | `1.0x` |
-| 实验1B · 教室冲突（位图合表 + 3NF JOIN，无复合索引） | `0.165 ms` | `0.272 ms` | `100` | `1.0x` |
-| **实验1C · 教室冲突（受控冗余 `term_code` + 覆盖复合索引 + 位图）** | **`0.011 ms`** | **`0.026 ms`** | **`0`** | **`13.9x`** |
-| 实验2A · 教师冲突（传统拆表，违背最左前缀触发全表扫描） | `4.410 ms` | `4.530 ms` | `10000` | `1.0x` |
-| **实验2B · 教师冲突（受控冗余 `term_code` + `ix_cs_teacher_lookup`）** | **`0.014 ms`** | **`0.029 ms`** | **`0`** | **`325.5x`** |
-| 实验3A · 空闲教室推荐（传统拆表 + 3NF JOIN） | `6.940 ms` | `7.540 ms` | `4631` | `1.0x` |
-| **实验3B · 空闲教室推荐（受控冗余 + 覆盖复合索引 + 位图）** | **`0.456 ms`** | **`0.526 ms`** | **`219`** | **`15.2x`** |
+| 实验1A · 教室冲突（传统拆表 `schedule_week` + 3NF JOIN） | `0.152 ms` | `0.328 ms` | `100` | `1.0x` |
+| 实验1B · 教室冲突（位图合表 + 3NF JOIN，无复合索引） | `0.142 ms` | `0.185 ms` | `100` | `1.1x` |
+| **实验1C · 教室冲突（受控冗余 `term_code` + 覆盖复合索引 + 位图）** | **`0.010 ms`** | **`0.015 ms`** | **`0`** | **`16.0x`** |
+| 实验2A · 教师冲突（传统拆表，违背最左前缀触发全表扫描） | `4.300 ms` | `4.330 ms` | `10000` | `1.0x` |
+| **实验2B · 教师冲突（受控冗余 `term_code` + `ix_cs_teacher_lookup`）** | **`0.011 ms`** | **`0.022 ms`** | **`0`** | **`400.0x`** |
+| 实验3A · 空闲教室推荐（传统拆表 + 3NF JOIN） | `6.460 ms` | `6.630 ms` | `4631` | `1.0x` |
+| **实验3B · 空闲教室推荐（受控冗余 + 覆盖复合索引 + 位图）** | **`0.452 ms`** | **`0.479 ms`** | **`219`** | **`14.3x`** |
 
 **优化分析结论**：
-- **实验 2（325.5× 提速）**：复合外键 `(section_id, teacher_no)` 无法满足以 `teacher_no` 为筛选条件的**最左前缀原则**，导致 `Index scan on cs using PRIMARY` 全扫 10,000 行；建立 `ix_cs_teacher_lookup(term_code, status, teacher_no, day_of_week, start_period, end_period, week_mask)` 后直接定位范围，耗时由 `4.410 ms` 降至 `0.014 ms`。
-- **实验 3（15.2× 提速）**：空闲教室推荐的内外层循环均命中 `Covering index`（`ix_classroom_type_seats` 与 `ix_cs_room_lookup`），全程免回表，扫描行数从 `4,631` 行降至 `219` 行。
+- **实验 2（400.0× 提速）**：复合外键 `(section_id, teacher_no)` 无法满足以 `teacher_no` 为筛选条件的**最左前缀原则**，导致 `Index scan on cs using PRIMARY` 全扫 10,000 行；建立 `ix_cs_teacher_lookup(term_code, status, teacher_no, day_of_week, start_period, end_period, week_mask)` 后直接定位范围，耗时由 `4.300 ms` 降至 `0.011 ms`。
+- **实验 3（14.3× 提速）**：空闲教室推荐的内外层循环均命中 `Covering index`（`ix_classroom_type_seats` 与 `ix_cs_room_lookup`），全程免回表，扫描行数从 `4,631` 行降至 `219` 行。
 
 ---
 
@@ -168,13 +168,13 @@ docker run -d --name dbcd-mysql8 \
 ### 2. 运行 16 项真实课表全流程与原生报错验收
 ```bash
 # 默认跑完自动清理验收库
-python3 course_management/run_verify.py
+python3 tests/course_management/run_verify.py
 
 # 答辩演示推荐：保留验收库 course_mgmt_verify 供现场直连查询
-python3 course_management/run_verify.py --keep-db
+python3 tests/course_management/run_verify.py --keep-db
 ```
 
 ### 3. 复跑 10,000 条仿真数据 `EXPLAIN ANALYZE` 实测
 ```bash
-python3 course_management/run_benchmark.py --rows 10000 --repeats 30 --save-report course_management/benchmark_result.txt
+python3 tests/course_management/run_benchmark.py --rows 10000 --repeats 30 --save-report tests/course_management/benchmark_result.txt
 ```

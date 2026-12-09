@@ -1,11 +1,11 @@
 -- ============================================================================
--- 课程管理模块（除选课外）｜上游外部依赖桩表
+-- 教务系统 v2 正式主干｜00 公共基础表（全组共享上游底座）
 -- 适用版本：MySQL 8.0.16+ / InnoDB / utf8mb4
 --
 -- 说明：
---   本文件仅包含课程管理模块需要引用的上游基础表（院系、专业、行政班、学生、
---   教师、教室、系统账户），用于本模块独立建库、运行触发器/存储过程与自动化验收。
---   全组联调合库时，直接替换为学籍/教师/教室/系统管理模块的正式表即可。
+--   本文件定义全组共同依赖的基础实体表（院系、专业、行政班、学生、教师、教室、
+--   系统账户）。后续由学籍、教师、教室、权限模块在同一文件内增量扩充字段或约束，
+--   请保持现有表名、主键及已约定公共列向后兼容。
 -- ============================================================================
 
 SET NAMES utf8mb4;
@@ -14,7 +14,7 @@ SET NAMES utf8mb4;
 CREATE TABLE department (
     department_code VARCHAR(10)  PRIMARY KEY,
     department_name VARCHAR(100) NOT NULL
-) ENGINE=InnoDB COMMENT='上游桩表：学院';
+) ENGINE=InnoDB COMMENT='公共基础表：学院';
 
 -- 2. 专业（来自学籍模块）
 CREATE TABLE major (
@@ -24,7 +24,7 @@ CREATE TABLE major (
     study_years     TINYINT UNSIGNED NOT NULL,
     CONSTRAINT fk_major_dept FOREIGN KEY (department_code) REFERENCES department (department_code),
     CONSTRAINT ck_major_years CHECK (study_years BETWEEN 1 AND 8)
-) ENGINE=InnoDB COMMENT='上游桩表：专业';
+) ENGINE=InnoDB COMMENT='公共基础表：专业';
 
 -- 3. 行政班（来自学籍模块）
 CREATE TABLE admin_class (
@@ -35,7 +35,7 @@ CREATE TABLE admin_class (
     KEY ix_admin_class_major_year (major_code, entry_year),
     CONSTRAINT fk_admin_class_major FOREIGN KEY (major_code) REFERENCES major (major_code),
     CONSTRAINT ck_admin_class_year CHECK (entry_year BETWEEN 1950 AND 2100)
-) ENGINE=InnoDB COMMENT='上游桩表：行政班';
+) ENGINE=InnoDB COMMENT='公共基础表：行政班';
 
 -- 4. 学生（来自学籍模块；供统计必修行政班在读人数与下游选课引用）
 CREATE TABLE student (
@@ -46,7 +46,7 @@ CREATE TABLE student (
                    NOT NULL DEFAULT 'ACTIVE',
     KEY ix_student_class_state (class_no, academic_state),
     CONSTRAINT fk_student_class FOREIGN KEY (class_no) REFERENCES admin_class (class_no)
-) ENGINE=InnoDB COMMENT='上游桩表：学生';
+) ENGINE=InnoDB COMMENT='公共基础表：学生';
 
 -- 5. 教师（来自教师信息管理模块）
 CREATE TABLE teacher (
@@ -58,7 +58,7 @@ CREATE TABLE teacher (
     KEY ix_teacher_dept (department_code, is_active),
     CONSTRAINT fk_teacher_dept FOREIGN KEY (department_code) REFERENCES department (department_code),
     CONSTRAINT ck_teacher_active CHECK (is_active IN (0, 1))
-) ENGINE=InnoDB COMMENT='上游桩表：教师';
+) ENGINE=InnoDB COMMENT='公共基础表：教师';
 
 -- 6. 教室/教学场地（来自教室管理模块）
 CREATE TABLE classroom (
@@ -73,7 +73,7 @@ CREATE TABLE classroom (
     KEY ix_classroom_type_seats (is_active, room_type, seat_count),
     CONSTRAINT ck_classroom_seats  CHECK (seat_count > 0 AND exam_capacity <= seat_count),
     CONSTRAINT ck_classroom_active CHECK (is_active IN (0, 1))
-) ENGINE=InnoDB COMMENT='上游桩表：教室与教学场地';
+) ENGINE=InnoDB COMMENT='公共基础表：教室与教学场地';
 
 -- 7. 系统账户（来自权限/系统管理模块；供调停课审批人外键引用）
 CREATE TABLE user_account (
@@ -89,4 +89,4 @@ CREATE TABLE user_account (
     CONSTRAINT fk_user_student FOREIGN KEY (student_no) REFERENCES student (student_no),
     CONSTRAINT fk_user_teacher FOREIGN KEY (teacher_no) REFERENCES teacher (teacher_no),
     CONSTRAINT ck_user_identity CHECK (student_no IS NULL OR teacher_no IS NULL)
-) ENGINE=InnoDB COMMENT='上游桩表：系统账户';
+) ENGINE=InnoDB COMMENT='公共基础表：系统账户';

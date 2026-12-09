@@ -8,8 +8,8 @@
   - 逐项打印 MySQL 8.0 抛出的原生中文报错原文，可直接用于终期 6 分钟现场答辩演示。
 
 用法示例：
-  python3 course_management/run_verify.py
-  python3 course_management/run_verify.py --keep-db   # 保留验收库，便于答辩现场客户端直连查询
+  python3 tests/course_management/run_verify.py
+  python3 tests/course_management/run_verify.py --keep-db   # 保留验收库，便于答辩现场客户端直连查询
 """
 
 from __future__ import annotations
@@ -19,14 +19,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-MODULE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 SQL_FILES = [
-    "01_external_stubs.sql",
-    "02_schema.sql",
-    "02_downstream_stub.sql",
-    "03_triggers_and_procedures.sql",
-    "04_views.sql",
-    "05_seed_real_bupt.sql",
+    "sql/00-base-schema.sql",
+    "sql/01-course-schema.sql",
+    "sql/02-selection-placeholder.sql",
+    "sql/03-course-routines.sql",
+    "sql/04-course-views.sql",
+    "sql/seed/01-bupt-2026-autumn.sql",
 ]
 
 
@@ -131,8 +131,8 @@ def main() -> int:
 
     try:
         for fname in SQL_FILES:
-            runner.load_file(MODULE_DIR / fname)
-        print(f"已依次加载 {len(SQL_FILES)} 份 SQL 脚本（表结构、触发器、存储过程、视图、2026秋真实软工数据）。")
+            runner.load_file(REPO_ROOT / fname)
+        print(f"已依次加载 {len(SQL_FILES)} 份正式 SQL 脚本（公共基础、课程管理10表、触发器、存储过程、视图、2026秋真实软工数据）。")
 
         # ------------------------------------------------------------------
         # 组 A：培养方案 M:N 与方案 A「一码一规格」

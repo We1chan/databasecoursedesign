@@ -11,7 +11,7 @@
 所有对比方案均会校验返回结果集合 100% 一致，确保优化等价无损。
 
 用法示例：
-  python3 course_management/run_benchmark.py --rows 10000 --repeats 30
+  python3 tests/course_management/run_benchmark.py --rows 10000 --repeats 30
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import sys
 import time
 from pathlib import Path
 
-MODULE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class BenchMySQL:
@@ -257,8 +257,12 @@ def main() -> int:
 
     try:
         # 只建表（不装触发器，方便高速灌入 10,000 条仿真数据）
-        for fname in ("01_external_stubs.sql", "02_schema.sql", "02_downstream_stub.sql"):
-            db.run((MODULE_DIR / fname).read_text(encoding="utf-8"))
+        for fname in (
+            "sql/00-base-schema.sql",
+            "sql/01-course-schema.sql",
+            "sql/02-selection-placeholder.sql",
+        ):
+            db.run((REPO_ROOT / fname).read_text(encoding="utf-8"))
 
         cs_cnt, wk_cnt = seed_benchmark_data(db, args.rows)
         output_lines: list[str] = []
