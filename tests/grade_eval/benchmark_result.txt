@@ -1,0 +1,106 @@
+MySQL 版本: 8.0.46
+仿真规模: enrollment = 12,000 行 | grade = 12,000 行 | evaluation = 12,000 行 | 传统拆表 legacy_eval_answer = 48,000 行 | 重复测试 = 20 次
+
+| 对比实验 | 中位耗时 | P95 耗时 | 引擎扫描行数 | 相对提速 |
+|---|---:|---:|---:|---:|
+| 实验1A · 教师评教汇总（传统拆表 legacy_eval_answer 48,000 行 JOIN） | 38.950 ms | 45.000 ms | 60000 | 1.0x |
+| 实验1B · 教师评教汇总（合表 + STORED total_score + 覆盖索引 ix_eval_batch_teacher） | 2.920 ms | 3.090 ms | 12000 | 13.3x |
+| 实验2A · 先评教后查成绩（无二级索引，全表扫描 12,000 行） | 56.650 ms | 58.600 ms | 108136 | 1.0x |
+| 实验2B · 先评教后查成绩（v_student_grade + 复合索引 ix_eval_enroll_batch） | 0.340 ms | 0.432 ms | 96 | 166.9x |
+| 实验3A · 单教学班正考分段统计（无二级索引全表扫描） | 12.100 ms | 13.100 ms | 12000 | 1.0x |
+| 实验3B · 单教学班正考分段统计（覆盖索引 ix_grade_enroll_status） | 0.471 ms | 1.020 ms | 400 | 25.7x |
+
+结果等价校验：3 组实验优化前后返回记录集 100% 一致。
+
+=== 实验1A · 教师评教汇总（传统拆表 legacy_eval_answer 48,000 行 JOIN） EXPLAIN ANALYZE ===
+-> Sort: avg_score, h.teacher_no  (actual time=40.2..40.2 rows=30 loops=1)
+    -> Stream results  (cost=13346 rows=110) (actual time=4.68..40.2 rows=30 loops=1)
+        -> Group aggregate: avg(a.score), count(distinct h.eval_id)  (cost=13346 rows=110) (actual time=4.68..40.2 rows=30 loops=1)
+            -> Nested loop inner join  (cost=7965 rows=53813) (actual time=3.3..33.5 rows=48000 loops=1)
+                -> Sort: h.teacher_no  (cost=1238 rows=12138) (actual time=3.29..3.78 rows=12000 loops=1)
+                    -> Filter: (h.batch_id = 1)  (cost=1238 rows=12138) (actual time=0.0986..1.78 rows=12000 loops=1)
+                        -> Table scan on h  (cost=1238 rows=12138) (actual time=0.0973..1.32 rows=12000 loops=1)
+                -> Index lookup on a using ix_lea_eval (eval_id=h.eval_id)  (cost=1.11 rows=4.43) (actual time=0.00199..0.00226 rows=4 loops=12000)
+
+
+=== 实验1B · 教师评教汇总（合表 + STORED total_score + 覆盖索引 ix_eval_batch_teacher） EXPLAIN ANALYZE ===
+-> Sort: avg_score, ev.teacher_no  (actual time=2.98..2.98 rows=30 loops=1)
+    -> Stream results  (cost=1165 rows=107) (actual time=0.134..2.96 rows=30 loops=1)
+        -> Group aggregate: avg(ev.total_score), count(ev.eval_id)  (cost=1165 rows=107) (actual time=0.131..2.95 rows=30 loops=1)
+            -> Covering index lookup on ev using ix_eval_batch_teacher (batch_id=1)  (cost=593 rows=5721) (actual time=0.0717..1.91 rows=12000 loops=1)
+
+
+=== 实验2A · 先评教后查成绩（无二级索引，全表扫描 12,000 行） EXPLAIN ANALYZE ===
+-> Sort: ts.course_code  (actual time=58.5..58.5 rows=8 loops=1)
+    -> Stream results  (cost=3460 rows=303) (actual time=16..58.4 rows=8 loops=1)
+        -> Nested loop inner join  (cost=3460 rows=303) (actual time=16..58.4 rows=8 loops=1)
+            -> Nested loop inner join  (cost=3354 rows=303) (actual time=9.52..12.7 rows=8 loops=1)
+                -> Filter: (g.`status` = 'SUBMITTED')  (cost=1235 rows=6055) (actual time=0.0147..4.15 rows=12000 loops=1)
+                    -> Table scan on g  (cost=1235 rows=12110) (actual time=0.013..3.11 rows=12000 loops=1)
+                -> Filter: (e.student_no = '2024000750')  (cost=0.25 rows=0.05) (actual time=653e-6..653e-6 rows=667e-6 loops=12000)
+                    -> Single-row index lookup on e using PRIMARY (enrollment_id=g.enrollment_id)  (cost=0.25 rows=1) (actual time=499e-6..516e-6 rows=1 loops=12000)
+            -> Filter: exists(select #2) is false  (cost=0.25 rows=1) (actual time=5.72..5.72 rows=1 loops=8)
+                -> Single-row index lookup on ts using PRIMARY (section_id=e.section_id)  (cost=0.25 rows=1) (actual time=869e-6..977e-6 rows=1 loops=8)
+                -> Select #2 (subquery in condition; dependent)
+                    -> Nested loop antijoin  (cost=3562 rows=35560) (actual time=5.63..5.63 rows=0 loops=8)
+                        -> Nested loop inner join  (cost=5.87 rows=2.95) (actual time=0.014..0.0326 rows=8 loops=8)
+                            -> Nested loop inner join  (cost=4.49 rows=3.94) (actual time=0.0124..0.0221 rows=8 loops=8)
+                                -> Nested loop inner join  (cost=3.11 rows=3.94) (actual time=0.0111..0.014 rows=8 loops=8)
+                                    -> Filter: (b.`status` = 'OPEN')  (cost=0.35 rows=1) (actual time=0.00344..0.00378 rows=1 loops=8)
+                                        -> Index lookup on b using uq_eval_batch_term_name (term_code=ts.term_code)  (cost=0.35 rows=1) (actual time=0.00312..0.00343 rows=1 loops=8)
+                                    -> Filter: (e2.state in ('ENROLLED','COMPLETED'))  (cost=2.36 rows=3.94) (actual time=0.00748..0.00977 rows=8 loops=8)
+                                        -> Index lookup on e2 using uq_enroll_student_section (student_no=e.student_no)  (cost=2.36 rows=7.88) (actual time=0.00715..0.00812 rows=8 loops=8)
+                                -> Filter: (ts2.term_code = b.term_code)  (cost=0.275 rows=1) (actual time=841e-6..896e-6 rows=1 loops=64)
+                                    -> Single-row index lookup on ts2 using PRIMARY (section_id=e2.section_id)  (cost=0.275 rows=1) (actual time=665e-6..683e-6 rows=1 loops=64)
+                            -> Filter: (st2.`role` <> 'SUBSTITUTE')  (cost=0.269 rows=0.75) (actual time=915e-6..0.0012 rows=1 loops=64)
+                                -> Index lookup on st2 using PRIMARY (section_id=e2.section_id)  (cost=0.269 rows=1) (actual time=793e-6..0.00103 rows=1 loops=64)
+                        -> Single-row index lookup on <subquery3> using <auto_distinct_key> (batch_id=b.batch_id, enrollment_id=e2.enrollment_id, teacher_no=st2.teacher_no)  (cost=2431..2431 rows=1) (actual time=0.7..0.7 rows=1 loops=64)
+                            -> Materialize with deduplication  (cost=2431..2431 rows=12036) (actual time=5.59..5.59 rows=12000 loops=8)
+                                -> Filter: ((ev.batch_id is not null) and (ev.enrollment_id is not null) and (ev.teacher_no is not null))  (cost=1228 rows=12036) (actual time=0.00197..3.38 rows=12000 loops=8)
+                                    -> Table scan on ev  (cost=1228 rows=12036) (actual time=0.00162..2.79 rows=12000 loops=8)
+
+
+=== 实验2B · 先评教后查成绩（v_student_grade + 复合索引 ix_eval_enroll_batch） EXPLAIN ANALYZE ===
+-> Sort: v_student_grade.course_code  (actual time=0.331..0.331 rows=8 loops=1)
+    -> Stream results  (cost=9.51 rows=4.07) (actual time=0.0931..0.324 rows=8 loops=1)
+        -> Nested loop inner join  (cost=9.51 rows=4.07) (actual time=0.0915..0.32 rows=8 loops=1)
+            -> Nested loop inner join  (cost=6.66 rows=8) (actual time=0.0853..0.299 rows=8 loops=1)
+                -> Nested loop inner join  (cost=3.86 rows=8) (actual time=0.0828..0.291 rows=8 loops=1)
+                    -> Filter: (e.student_no = '2024000750')  (cost=1.06 rows=8) (actual time=0.0149..0.0165 rows=8 loops=1)
+                        -> Covering index lookup on e using uq_enroll_student_section (student_no='2024000750')  (cost=1.06 rows=8) (actual time=0.0133..0.0141 rows=8 loops=1)
+                    -> Filter: exists(select #3) is false  (cost=0.263 rows=1) (actual time=0.0341..0.0342 rows=1 loops=8)
+                        -> Single-row index lookup on ts using PRIMARY (section_id=e.section_id)  (cost=0.263 rows=1) (actual time=0.00117..0.00118 rows=1 loops=8)
+                        -> Select #3 (subquery in condition; dependent)
+                            -> Nested loop antijoin  (cost=6.9 rows=2.95) (actual time=0.0323..0.0323 rows=0 loops=8)
+                                -> Nested loop inner join  (cost=5.87 rows=2.95) (actual time=0.01..0.0247 rows=8 loops=8)
+                                    -> Nested loop inner join  (cost=4.49 rows=3.94) (actual time=0.00805..0.0153 rows=8 loops=8)
+                                        -> Nested loop inner join  (cost=3.11 rows=3.94) (actual time=0.00714..0.00924 rows=8 loops=8)
+                                            -> Filter: (b.`status` = 'OPEN')  (cost=0.35 rows=1) (actual time=0.00182..0.00201 rows=1 loops=8)
+                                                -> Index lookup on b using uq_eval_batch_term_name (term_code=ts.term_code)  (cost=0.35 rows=1) (actual time=0.00165..0.0018 rows=1 loops=8)
+                                            -> Filter: (e2.state in ('ENROLLED','COMPLETED'))  (cost=2.36 rows=3.94) (actual time=0.00521..0.00683 rows=8 loops=8)
+                                                -> Index lookup on e2 using uq_enroll_student_section (student_no=e.student_no)  (cost=2.36 rows=7.88) (actual time=0.005..0.00566 rows=8 loops=8)
+                                        -> Filter: (ts2.term_code = b.term_code)  (cost=0.275 rows=1) (actual time=610e-6..661e-6 rows=1 loops=64)
+                                            -> Single-row index lookup on ts2 using PRIMARY (section_id=e2.section_id)  (cost=0.275 rows=1) (actual time=458e-6..475e-6 rows=1 loops=64)
+                                    -> Filter: (st2.`role` <> 'SUBSTITUTE')  (cost=0.269 rows=0.75) (actual time=857e-6..0.00107 rows=1 loops=64)
+                                        -> Index lookup on st2 using PRIMARY (section_id=e2.section_id)  (cost=0.269 rows=1) (actual time=760e-6..932e-6 rows=1 loops=64)
+                                -> Single-row covering index lookup on ev using uq_eval_once (batch_id=b.batch_id, enrollment_id=e2.enrollment_id, teacher_no=st2.teacher_no)  (cost=0.284 rows=1) (actual time=882e-6..882e-6 rows=1 loops=64)
+                -> Single-row covering index lookup on c using PRIMARY (course_code=ts.course_code)  (cost=0.263 rows=1) (actual time=928e-6..944e-6 rows=1 loops=8)
+            -> Filter: (g.`status` = 'SUBMITTED')  (cost=0.261 rows=0.509) (actual time=0.00215..0.00237 rows=1 loops=8)
+                -> Index lookup on g using uq_grade_enroll_attempt (enrollment_id=e.enrollment_id)  (cost=0.261 rows=1.02) (actual time=0.00197..0.00216 rows=1 loops=8)
+
+
+=== 实验3A · 单教学班正考分段统计（无二级索引全表扫描） EXPLAIN ANALYZE ===
+-> Aggregate: avg(g.total_score), count(g.grade_id), sum((case when (g.total_score < 60) then 1 else 0 end))  (cost=1952 rows=1) (actual time=12..12 rows=1 loops=1)
+    -> Nested loop inner join  (cost=1942 rows=101) (actual time=5.61..11.9 rows=200 loops=1)
+        -> Filter: ((g.exam_type = 'REGULAR') and (g.`status` = 'SUBMITTED'))  (cost=1235 rows=2018) (actual time=0.0129..4.67 rows=12000 loops=1)
+            -> Table scan on g  (cost=1235 rows=12110) (actual time=0.011..3.13 rows=12000 loops=1)
+        -> Filter: (e.section_id = 15)  (cost=0.25 rows=0.05) (actual time=548e-6..549e-6 rows=0.0167 loops=12000)
+            -> Single-row index lookup on e using PRIMARY (enrollment_id=g.enrollment_id)  (cost=0.25 rows=1) (actual time=437e-6..454e-6 rows=1 loops=12000)
+
+
+=== 实验3B · 单教学班正考分段统计（覆盖索引 ix_grade_enroll_status） EXPLAIN ANALYZE ===
+-> Aggregate: avg(g.total_score), count(g.grade_id), sum((case when (g.total_score < 60) then 1 else 0 end))  (cost=112 rows=1) (actual time=0.463..0.463 rows=1 loops=1)
+    -> Nested loop inner join  (cost=91.8 rows=204) (actual time=0.0366..0.431 rows=200 loops=1)
+        -> Covering index lookup on e using ix_enroll_section_state (section_id=15)  (cost=20.6 rows=200) (actual time=0.0251..0.0362 rows=200 loops=1)
+        -> Filter: (g.`status` = 'SUBMITTED')  (cost=0.255 rows=1.02) (actual time=0.00168..0.00187 rows=1 loops=200)
+            -> Index lookup on g using uq_grade_enroll_attempt (enrollment_id=e.enrollment_id, exam_type='REGULAR'), with index condition: (g.exam_type = 'REGULAR')  (cost=0.255 rows=1.02) (actual time=0.00155..0.00171 rows=1 loops=200)
