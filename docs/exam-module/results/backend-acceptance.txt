@@ -1,26 +1,50 @@
 考试后端验收  2026-12-10  MySQL 8.0.45
+后端提交 0ca597c14f534a759f0420f23919f0556b7ba832
 
 全仓回归  python -m pytest -q tests --durations=8 -ra
 
-MySQL 8.0.45, fresh loopback test instance on port 5828
-.....................................................................................                                                     [100%]
+MySQL 8.0.45, fresh loopback test instance on port 2334
+.......................................................................................                                                   [100%]
 ============================= slowest 8 durations =============================
-16.51s call     tests/test_exam_writes.py::test_api_room_capacity_at_65535_and_one_over
-5.90s call     tests/test_exam_writes.py::test_64_requests_commit_one_deferral_decision_and_one_grade
-5.75s call     tests/test_exam_writes.py::test_64_writes_share_one_exam_and_one_last_seat
-4.05s call     tests/test_exam_writes.py::test_follow_up_and_one_sheet_per_exam_through_correction
-3.68s call     tests/test_workflows.py::Workflows::test_db_constraints_and_index_migration
-2.63s call     tests/test_workflows.py::Workflows::test_e_exam_publication_conflicts_and_deferral
-2.47s call     tests/test_workflows.py::Workflows::test_a_account_password_role_and_lock
-2.34s call     tests/test_workflows.py::Workflows::test_g_co_lead_and_term_evaluation_gate
-85 passed, 7 subtests passed in 221.64s (0:03:41)
+15.80s call     tests/test_exam_writes.py::test_api_room_capacity_at_65535_and_one_over
+5.85s call     tests/test_exam_writes.py::test_64_requests_commit_one_deferral_decision_and_one_grade
+5.78s call     tests/test_exam_writes.py::test_64_writes_share_one_exam_and_one_last_seat
+4.14s setup    tests/test_exam_writes.py::test_64_writes_share_one_exam_and_one_last_seat
+4.10s setup    tests/test_exam_writes.py::test_midterm_follow_up_only_contains_approved_midterm_deferrals
+4.02s setup    tests/test_exam_writes.py::test_follow_up_and_one_sheet_per_exam_through_correction
+3.84s call     tests/test_exam_writes.py::test_follow_up_and_one_sheet_per_exam_through_correction
+3.22s call     tests/test_workflows.py::Workflows::test_db_constraints_and_index_migration
+87 passed, 7 subtests passed in 256.07s (0:04:16)
 Test MySQL stopped. The created data directory will be cleaned up.
 
-补充验证  python -m pytest -q tests/test_exam_writes.py -k 'exam_catalog or student_grades' -x
+本地 HTTP 实测  python -m uvicorn backend.main:app
 
-MySQL 8.0.45, fresh loopback test instance on port 11497
-..                                                                       [100%]
-2 passed, 13 deselected in 9.13s
+MySQL 8.0.45, fresh loopback test instance on port 7686
+Uvicorn entrypoint backend.main:app running on loopback
+GET /me/exams -> 401 SESSION_REQUIRED
+POST /auth/login -> 200
+POST /auth/login -> 200
+POST /auth/login -> 200
+POST /auth/login -> 200
+PUT /teacher/exam-courses/DB26/schedule -> 409 DATA_CONFLICT
+MySQL assertion: the failed batch left zero exam rows
+PUT /teacher/exam-courses/DB26/schedule -> 200
+PUT /teacher/exam-courses/DB26/schedule -> 200
+GET /teacher/exam-courses/DB26/roster?term=2026-2027-1&exam_period=FINAL -> 200
+POST /admin/exams/2/publish -> 409 EXAM_ROOM_WITHOUT_INVIGILATOR
+PUT /admin/exams/2/invigilators -> 200
+POST /admin/exams/2/publish -> 200
+GET /me/exams -> 200
+POST /me/exams/2/deferrals -> 201
+GET /admin/exam-deferrals -> 403 FORBIDDEN
+PATCH /admin/exam-deferrals/1/FINAL -> 200
+POST /admin/exam-grade-scales -> 201
+PUT /admin/exam-grade-windows/2026-2027-1/REGULAR -> 200
+PUT /teacher/exams/2/grade-sheet -> 200
+PUT /teacher/exams/2/grades/2 -> 403 EXAM_GRADE_NOT_OWN_STUDENT
+PUT /teacher/exams/2/grades/2 -> 409 EXAM_GRADE_WINDOW_CLOSED
+MySQL assertion: the rejected grade writes left zero grade rows
+Uvicorn TCP smoke passed and the owned test process stopped.
 Test MySQL stopped. The created data directory will be cleaned up.
 
 数据库预检  python -B -X utf8 tests/exam_module/verify.py --local-test-client $examProfile --scratch --pymysql --concurrency 64
