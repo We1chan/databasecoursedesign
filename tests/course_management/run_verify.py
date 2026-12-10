@@ -508,9 +508,20 @@ def main() -> int:
         assert res_a.returncode == 0, res_a.stderr
         assert res_b.returncode != 0 and "教师冲突" in res_b.stderr, f"并发同教师未被拦截: {res_b.stderr or '会话 B 意外成功'}"
         err_b = next((ln for ln in res_b.stderr.splitlines() if "ERROR " in ln), res_b.stderr.strip())
-        report_pass(17, "并发双会话串行化：同教室/同教师后到事务读到已提交排课并被拦截（仅留 1 条 ACTIVE）", err_b)
+        # 同教学班并发排入 45 座与 120 座教室：木桶重算须取当前读最小座位数 45
+        sec_rc = new_draft_section("37", ["T1011"])
+        runner.must_ok(f"UPDATE teaching_section SET planned_capacity=120 WHERE section_id={sec_rc};")
+        res_a, res_b = race(
+            f"CALL sp_assign_schedule({sec_rc},'T1011','GEN101','THEORY','ANY',7,1,2,fn_make_week_mask(15,16,'ALL'),@a);",
+            f"CALL sp_assign_schedule({sec_rc},'T1011','N208','THEORY','MULTIMEDIA',7,3,4,fn_make_week_mask(15,16,'ALL'),@b);",
+        )
+        assert res_a.returncode == 0 and res_b.returncode == 0, f"并发同班定容异常: A={res_a.stderr} | B={res_b.stderr}"
+        assert runner.must_ok(f"SELECT COUNT(*) FROM course_schedule WHERE section_id={sec_rc} AND status='ACTIVE';") == "2"
+        rc_cap = runner.must_ok(f"SELECT effective_capacity FROM teaching_section WHERE section_id={sec_rc};")
+        assert rc_cap == "45", rc_cap
+        report_pass(17, "并发双会话串行化：同教室/同教师碰撞拦截 + 并发多教室木桶取当前读最小座(45)", err_b)
 
-        # #18 教学班新增/更新写入路径：禁止直接新建为发布态、禁止手填或手改生效容量、停开恢复也须对账
+        # #18 教学班新增/更新写入路径：禁止直接新建为发布态、禁止手填或手改生效容量、禁止经 COMPLETED 绕过校验
         e_ins = runner.expect_error(
             "INSERT INTO teaching_section(term_code,course_code,section_no,offering_kind,planned_capacity,effective_capacity,status) "
             "VALUES ('2026-2027-1','SE3007','33','PLANNED',100,50,'SCHEDULED');",
@@ -529,9 +540,23 @@ def main() -> int:
             f"UPDATE teaching_section SET status='SCHEDULED' WHERE section_id={sec_cap};",
             "缺少主讲教师",
         )
-        report_pass(18, "教学班写入路径全覆盖：新建只能草稿 + 生效容量不可手填/手改 + 停开恢复须对账", f"{e_ins} | {e_revive}")
+        e_cancel_done = runner.expect_error(
+            f"UPDATE teaching_section SET status='COMPLETED' WHERE section_id={sec_cap};",
+            "状态非法",
+        )
+        runner.must_ok(f"UPDATE teaching_section SET status='DRAFT' WHERE section_id={sec_cap};")
+        e_draft_done = runner.expect_error(
+            f"UPDATE teaching_section SET status='COMPLETED' WHERE section_id={sec_cap};",
+            "状态非法",
+        )
+        runner.must_ok(f"UPDATE teaching_section SET status='COMPLETED' WHERE section_id={sec_num};")
+        e_reopen = runner.expect_error(
+            f"UPDATE teaching_section SET status='OPEN' WHERE section_id={sec_num};",
+            "状态非法",
+        )
+        report_pass(18, "教学班写入路径全覆盖：新建草稿 + 容量不可手填/手改 + 停开恢复与终态转换拦截", f"{e_ins} | {e_revive} | {e_draft_done} | {e_reopen}")
 
-        # #19 行政班绑定改为 MANDATORY 同样复核座位数（GEN101 45 座：1 个班 30 人放行，再改第 2 个班 60 人拦截）
+        # #19 行政班绑定改为 MANDATORY 同样复核座位数（串行及并发各 30 人双班进 45 座拦截）
         sec_bind = new_draft_section("35", ["T1012"])
         runner.must_ok(
             f"CALL sp_assign_schedule({sec_bind},'T1012','GEN101','THEORY','ANY',7,1,2,fn_make_week_mask(1,2,'ALL'),@x);"
@@ -546,7 +571,25 @@ def main() -> int:
             f"UPDATE section_class SET bind_type='MANDATORY' WHERE section_id={sec_bind} AND class_no='2024211305';",
             "必修人数超座",
         )
-        report_pass(19, "行政班绑定改为必修同样复核座位数（30 人放行，60 人进 45 座拦截）", e_bind)
+        sec_bind_race = new_draft_section("38", ["T1012"])
+        runner.must_ok(
+            f"CALL sp_assign_schedule({sec_bind_race},'T1012','GEN101','THEORY','ANY',7,1,2,fn_make_week_mask(13,14,'ALL'),@x);"
+        )
+        runner.must_ok(f"""
+            INSERT INTO section_class VALUES
+              ({sec_bind_race}, '2024211304', 'ELECTIVE_SCOPE'),
+              ({sec_bind_race}, '2024211305', 'ELECTIVE_SCOPE');
+        """)
+        res_a, res_b = race(
+            f"UPDATE section_class SET bind_type='MANDATORY' WHERE section_id={sec_bind_race} AND class_no='2024211304';",
+            f"UPDATE section_class SET bind_type='MANDATORY' WHERE section_id={sec_bind_race} AND class_no='2024211305';",
+        )
+        assert res_a.returncode == 0, res_a.stderr
+        assert res_b.returncode != 0 and "必修人数超座" in res_b.stderr, f"并发改绑超座未被拦截: {res_b.stderr or '会话 B 意外成功'}"
+        assert runner.must_ok(
+            f"SELECT COUNT(*) FROM section_class WHERE section_id={sec_bind_race} AND bind_type='MANDATORY';"
+        ) == "1"
+        report_pass(19, "行政班改绑必修串行与并发复核座位数（30人放行，第2班超45座拦截）", e_bind)
 
         # #20 空审批决定：NULL 必须被拒绝，申请保持 PENDING，原课表不变
         adj_null = runner.must_ok(f"""
