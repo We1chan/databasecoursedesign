@@ -7,6 +7,7 @@
 | 四表 DDL | [01-schema.sql](../../sql/exam-module/01-schema.sql) |
 | 测试库 SQL 快照 | [test-snapshot.sql](../../sql/exam-module/test-snapshot.sql) |
 | 后端接口与数据库验收 | [backend-acceptance.txt](results/backend-acceptance.txt) |
+| 后端过程与结果截图 | [考试模块后端测试报告](results/考试模块后端测试报告.docx) |
 | 测试用例、造数与角色查询 | [tests/exam_module](../../tests/exam_module) |
 | 边界和并发实测 | [boundary-concurrency.txt](results/boundary-concurrency.txt) |
 | 四档规模实测 | [scale.txt](results/scale.txt) |
@@ -120,6 +121,7 @@ HTTP 用例走真实登录、Cookie、CSRF 校验、FastAPI 和 MySQL，使用�
 
 ```powershell
 python -m pytest -q tests
+python -B -X utf8 tests/exam_module/http_smoke.py
 ```
 
 | 规则 | 后端集成用例 |
