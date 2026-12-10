@@ -8,6 +8,8 @@
 --   在选课模块尚未合入前即可直接部署运行。
 --   选课模块 PR 合入时，请直接将本文件替换为正式的 02-selection-schema.sql
 --   （保持 enrollment 主键、section_id/student_no 外键及 state/is_exempt 列兼容）。
+--   注意：v2 教学班表为 teaching_section（v1 的 section 已移除），选课外键须引用
+--   teaching_section(section_id)；公共基础表直接复用 00-base-schema.sql，勿重复建表。
 -- ============================================================================
 
 SET NAMES utf8mb4;

@@ -51,13 +51,13 @@ flowchart TB
 
 | 顺序 | 文件 | 职责说明 |
 |---:|---|---|
-| 1 | `sql/00-base-schema.sql` | 7 张全组公共基础表（`department`、`major`、`admin_class`、`student`、`teacher`、`classroom`、`user_account`） |
+| 1 | `sql/00-base-schema.sql` | 9 张全组公共基础表（`department`、`major`、`admin_class`、`student`、`teacher`、`campus`、`timetable_break`、`classroom`、`user_account`） |
 | 2 | `sql/01-course-schema.sql` | **核心 4 层 10 张表 DDL**、30 条外键、33 条 `CHECK` 约束、生成列与 3 组复合索引 |
 | 3 | `sql/02-selection-placeholder.sql` | 1 张选课模块最小 `enrollment` 占位表（待选课 PR 合入时替换为正式表） |
-| 4 | `sql/03-course-routines.sql` | 2 个位图工具函数 + 7 个底层防线触发器 + 7 个存储过程（含 5 个业务入口与 2 个共享校验/同步过程） |
+| 4 | `sql/03-course-routines.sql` | 2 个位图工具函数 + 9 个底层防线触发器 + 8 个存储过程（含 5 个业务入口与 3 个共享校验/同步过程） |
 | 5 | `sql/04-course-views.sql` | 4 张视图：`v_admin_schedule_overview`、`v_teacher_timetable`、`v_student_timetable`、`v_section_hours_audit` |
 | 6 | `sql/seed/01-bupt-2026-autumn.sql` | 基于 2026 秋大三上真实软工课表的正式仿真数据（5 个行政班 150 名学生、11 门课程、多类典型排课） |
-| 7 | `tests/course_management/run_verify.py` | 零第三方依赖一键自动化验收脚本（16 项全流程与 MySQL 原生中文报错拦截测试） |
+| 7 | `tests/course_management/run_verify.py` | 零第三方依赖一键自动化验收脚本（16 项全流程与 MySQL 原生中文报错拦截 + 5 项 PR #18 评审回归，含并发双会话） |
 | 8 | `tests/course_management/run_benchmark.py` | 10,000 条仿真排课数据（对比 140,000 行传统周次展开子表）`EXPLAIN ANALYZE` 实测脚本 |
 | 9 | `tests/course_management/benchmark_result.txt` | MySQL 8.0.46 实测对比结果与原始执行计划留档 |
 
@@ -104,11 +104,15 @@ flowchart TB
 ## 五、MySQL 8.0 原生硬约束与业务入口清单
 
 ### 1. 排课 5 道安检关（触发器层兜底，直连 MySQL 写表同样拦截）
-- **安检关 1（基础合法性）**：教学班状态不可为结课/停开；周次位图不超出学期 `week_count`；教师与教室处于启用态；教室类型满足本段要求；必修行政班在读总人数不超教室座位数；木桶重算后不低于当前已选人数。
+- **并发串行化（前置）**：校验开始前按“教学班 → 教室 → 教师 → 必修行政班”的固定顺序对资源行加 `FOR UPDATE` 排他锁，后续冲突查询一律用 `FOR SHARE` 当前读；两个事务争用同一教室或教师时，后到者会等待先到者提交并读到其排课，在 `REPEATABLE READ` 下也不会双双成功。
+- **安检关 1（基础合法性）**：教学班状态不可为结课/停开；周次位图不超出学期 `week_count`；教师与教室处于启用态；教室类型满足本段要求；本段连排时间跨度不得与教室所在校区的午休窗口（`timetable_break`，校本部/沙河 12:15–13:00，即禁止第 5–6 节连排）重叠；必修行政班在读总人数不超教室座位数；木桶重算后不低于当前已选人数。
 - **安检关 2（教室互斥）**：同学期、同星期、周次位图按位与非零、节次重叠时，同一教室严禁重叠（禁止双师同堂）。
 - **安检关 3（教师互斥）**：同一教师在同一时段不能分身两处授课。
 - **安检关 4（教学班自冲突 + 必修行政班冲突）**：同一教学班自身多段不重叠；共享 `MANDATORY` 行政班的不同教学班不撞课。
 - **安检关 5（已选学生冲突）**：`enrolled_count > 0` 时调整排课，校验已选且未免听学生不与其他在修课程撞车。
+- **教学班写入路径**：新建教学班只能为 `DRAFT` 且 `enrolled_count = 0`，`effective_capacity` 强制归零；任何对 `planned_capacity` 或 `effective_capacity` 的改写都按木桶规则重算（不可手填）；从 `DRAFT` 或 `CANCELLED` 进入发布态时统一校验主讲教师与 `BIT_COUNT` 学时排齐。
+- **行政班绑定路径**：新增 `MANDATORY` 绑定或把已有绑定改为 `MANDATORY`（含改挂其他教学班/行政班）时，统一由 `sp_validate_class_binding` 复核座位数底线与必修撞课。
+- **调停课审批**：`sp_approve_adjustment` 的审批决定必须为非空的 `APPROVED` / `REJECTED`，`NULL` 直接拒绝且不改动课表。
 
 ### 2. 存储过程与视图一览
 - **函数**：`fn_make_week_mask(start, end, mode)`、`fn_format_week_mask(mask)`
@@ -120,7 +124,7 @@ flowchart TB
 ## 六、实测验证与万级查询优化结果（MySQL 8.0.46）
 
 ### 1. 功能与原生报错拦截验收（`run_verify.py`）
-- **运行结果**：**16 / 16 项全量通过**（覆盖方案 A 同名不同学分、培养方案幂等开班、必修座位数底线拦截、分段教室类型拦截、木桶联动与换小教室拦截、双复合外键拦截、5 道冲突安检关、单双周错峰放行、`BIT_COUNT` 学时未排齐拦截与发布、4 类调停课与冲突回滚、空教室推荐与 4 张视图校验）。
+- **运行结果**：**21 / 21 项全量通过**（#17–#21 为 PR #18 评审回归：并发双会话同教室/同教师、教学班新建与容量改写、行政班改绑必修、空审批决定、校区午休；覆盖方案 A 同名不同学分、培养方案幂等开班、必修座位数底线拦截、分段教室类型拦截、木桶联动与换小教室拦截、双复合外键拦截、5 道冲突安检关、单双周错峰放行、`BIT_COUNT` 学时未排齐拦截与发布、4 类调停课与冲突回滚、空教室推荐与 4 张视图校验）。
 
 ### 2. 万级排课数据 `EXPLAIN ANALYZE` 实测对比（`run_benchmark.py`）
 测试规模：`course_schedule = 10,000` 行 vs 传统展开子表 `legacy_schedule_week = 140,000` 行，每项查询预热 3 次、连续实测 30 次，3 组实验优化前后返回记录集 **100% 一致**（完整执行计划见 [benchmark_result.txt](../tests/course_management/benchmark_result.txt)）：
@@ -146,7 +150,7 @@ flowchart TB
 | 协作模块 | 交互方向 | 对接表与字段约定 |
 |---|---|---|
 | **学籍 / 教师 / 教室 / 权限模块** | 本模块读取（外键引用） | `department(department_code)`、`major(major_code)`、`admin_class(class_no)`、`student(student_no, class_no, academic_state)`、`teacher(teacher_no, is_active)`、`classroom(room_code, seat_count, room_type, is_active)`、`user_account(account_id)` |
-| **选课模块**（`modules/selection/`） | 下游读取与更新计数 | 选课外键挂载到 `teaching_section(section_id)`；容量上限读取 `effective_capacity`；班级范围校验读取 `section_class`（空集表示全校开放）；个人选课撞课直接查 `course_schedule` 配合 `(a.week_mask & b.week_mask) <> 0` |
+| **选课模块**（`modules/selection/`） | 下游读取与更新计数 | 选课外键挂载到 `teaching_section(section_id)`（v2 不再存在 v1 的 `section` 表）；公共基础表（含 `campus`、`timetable_break`、`classroom`）一律复用 `sql/00-base-schema.sql`，不得在选课脚本中重复建表；容量上限读取 `effective_capacity`；班级范围校验读取 `section_class`（空集表示全校开放）；个人选课撞课直接查 `course_schedule` 配合 `(a.week_mask & b.week_mask) <> 0` |
 | **排考模块**（`sql/exam-module/`） | 下游引用 | 考试主表直接关联 `teaching_section(section_id)`，无需绕连学期或教师；是否需要排期末笔试读取 `course.assessment_type` |
 | **成绩 / 评教模块** | 下游读取 | 成绩与评教锚定选课记录 `enrollment`；录分权限直接读取 `section_teacher.can_enter_score`，授课教师清单直接读 `section_teacher` 或 `course_schedule` |
 
@@ -165,7 +169,7 @@ docker run -d --name dbcd-mysql8 \
   --log-bin-trust-function-creators=1
 ```
 
-### 2. 运行 16 项真实课表全流程与原生报错验收
+### 2. 运行 21 项真实课表全流程、原生报错与评审回归验收
 ```bash
 # 默认跑完自动清理验收库
 python3 tests/course_management/run_verify.py

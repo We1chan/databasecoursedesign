@@ -21,7 +21,7 @@ sql/
     └── 01-bupt-2026-autumn.sql    # 2026 秋软工真实课表仿真数据集
 
 tests/
-└── course_management/             # 课程管理 16 项自动化验收与万级 EXPLAIN ANALYZE 压测套件
+└── course_management/             # 课程管理 21 项自动化验收与万级 EXPLAIN ANALYZE 压测套件
 
 docs/
 ├── course-management.md           # 课程管理模块设计说明与全组契约
@@ -59,7 +59,7 @@ $MYSQL teaching_v2 < sql/seed/01-bupt-2026-autumn.sql
 ### 3. 运行自动化验收与性能压测
 
 ```bash
-# 16 项真实课表业务流转与 MySQL 原生中文报错拦截验收（加 --keep-db 可保留现场演示库）
+# 21 项真实课表业务流转、MySQL 原生中文报错拦截与评审回归验收（加 --keep-db 可保留现场演示库）
 python3 tests/course_management/run_verify.py
 
 # 10,000 条仿真排课数据 EXPLAIN ANALYZE 索引优化实测对比
