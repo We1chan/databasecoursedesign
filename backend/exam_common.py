@@ -16,7 +16,8 @@ AttemptKind = Literal["REGULAR", "FOLLOW_UP"]
 ExamId = Annotated[int, Path(gt=0, le=2**64 - 1)]
 EnrollmentId = Annotated[int, Path(gt=0, le=2**64 - 1)]
 TermFilter = Annotated[str | None, Query(min_length=1, max_length=11, description="原开课学期")]
-EFFECTIVE = "e.state IN ('ENROLLED','COMPLETED') AND s.offered_assessment='EXAM' AND s.state<>'CANCELLED'"
+EXAM_COURSE = "c.assessment_type='EXAM' AND s.status<>'CANCELLED'"
+EFFECTIVE = f"e.state IN ('ENROLLED','COMPLETED') AND {EXAM_COURSE}"
 
 
 def now():
@@ -37,7 +38,8 @@ def local_time(value):
 
 def exam_db(db: DB):
     try:
-        db.execute("SELECT exam_id FROM exam_candidate LIMIT 0")
+        db.execute("""SELECT k.exam_id FROM exam_candidate k JOIN enrollment e USING (enrollment_id)
+                      JOIN teaching_section s USING (section_id) LIMIT 0""")
     except ProgrammingError as error:
         if error.args[0] != ER.NO_SUCH_TABLE:
             raise
@@ -49,7 +51,8 @@ ExamDB = Annotated[DictCursor, Depends(exam_db)]
 
 
 def has_role(db, account, role):
-    db.execute("SELECT 1 FROM user_role WHERE account_id=%s AND role_code=%s",
+    db.execute("""SELECT 1 FROM user_account
+                  WHERE account_id=%s AND role_code=%s AND account_state='ACTIVE'""",
                (account["account_id"], role))
     return db.fetchone() is not None
 
@@ -58,9 +61,11 @@ def role_identity(db, account, role, field):
     identity = account[field]
     if identity:
         table, column = {"STUDENT": ("student", "student_no"), "TEACHER": ("teacher", "teacher_no")}[role]
-        db.execute(f"""SELECT x.{column} FROM {table} x WHERE x.{column}=%s AND EXISTS (
-                           SELECT 1 FROM user_role WHERE account_id=%s AND role_code=%s)""",
-                   (identity, account["account_id"], role))
+        active = " AND x.is_active" if role == "TEACHER" else ""
+        db.execute(f"""SELECT x.{column} FROM user_account a
+                       JOIN {table} x ON x.{column}=a.{column}
+                       WHERE a.account_id=%s AND a.role_code=%s AND a.account_state='ACTIVE'
+                         AND x.{column}=%s{active}""", (account["account_id"], role, identity))
         record = db.fetchone()
         if record:
             return record[column]
@@ -77,8 +82,8 @@ Admin = Annotated[dict, Depends(exam_admin)]
 
 
 def lock_calendar(db):
-    # Academic writers already lock term rows. Exam writes take them in PK order
-    # because an exam in a later academic term can share resources with this scope.
+    # Exam writes share the term locks with the v2 scheduling and enrollment guards.
+    # A later exam can use the same resources, so acquire terms in primary-key order.
     db.execute("SELECT term_code FROM term ORDER BY term_code FOR UPDATE")
     db.fetchall()
 
@@ -95,7 +100,7 @@ def get_exam(db, exam_id, *, lock=False):
         raise HTTPException(404, "EXAM_NOT_FOUND")
     db.execute("""SELECT DISTINCT s.term_code,s.course_code
                   FROM exam_candidate k JOIN enrollment e USING (enrollment_id)
-                  JOIN section s USING (section_id)
+                  JOIN teaching_section s USING (section_id)
                   WHERE k.exam_id=%s LIMIT 2""", (exam_id,))
     scope = db.fetchall()
     if len(scope) != 1:
@@ -105,7 +110,7 @@ def get_exam(db, exam_id, *, lock=False):
 
 def active_exam(db, term, course, period, kind):
     db.execute("""SELECT DISTINCT x.* FROM exam x JOIN exam_candidate k USING (exam_id)
-                  JOIN enrollment e USING (enrollment_id) JOIN section s USING (section_id)
+                  JOIN enrollment e USING (enrollment_id) JOIN teaching_section s USING (section_id)
                   WHERE x.exam_period=%s AND x.attempt_kind=%s AND x.state<>'CANCELLED'
                     AND s.term_code=%s AND s.course_code=%s
                   ORDER BY x.exam_id LIMIT 2""", (period, kind, term, course))
@@ -116,14 +121,14 @@ def active_exam(db, term, course, period, kind):
 
 
 def course_scope(db, term, course):
-    db.execute("""SELECT DISTINCT t.term_code,t.starts_on FROM section s JOIN term t USING (term_code)
-                  WHERE s.course_code=%s""", (course,))
-    terms = db.fetchall()
-    if len(terms) > 1:
-        raise HTTPException(409, "COURSE_REUSED_ACROSS_TERMS")
-    if not terms or terms[0]["term_code"] != term:
+    db.execute("""SELECT t.term_code,t.start_date AS starts_on,t.week_count FROM term t
+                  WHERE t.term_code=%s AND EXISTS (
+                      SELECT 1 FROM teaching_section s WHERE s.term_code=t.term_code AND s.course_code=%s
+                  )""", (term, course))
+    scope = db.fetchone()
+    if scope is None:
         raise HTTPException(404, "EXAM_COURSE_NOT_FOUND")
-    return terms[0]
+    return scope
 
 
 def no_grade_sheet(db, exam_id):

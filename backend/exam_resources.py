@@ -1,82 +1,42 @@
 from datetime import datetime, time, timedelta
 
 from fastapi import HTTPException
-from pymysql import ProgrammingError
-from pymysql.constants import ER
 
 
 def validate_time(context, term):
     if context["ends_at"] <= context["starts_at"]:
         raise HTTPException(422, "EXAM_TIME_ORDER")
     if context["exam_period"] == "FINAL" and context["attempt_kind"] == "REGULAR":
-        start = term["starts_on"]
-        monday = datetime.combine(start - timedelta(days=start.weekday()), time())
-        if context["starts_at"] < monday + timedelta(weeks=16) or context["ends_at"] > monday + timedelta(weeks=18):
+        first_week = datetime.combine(term["starts_on"], time())
+        if (context["starts_at"] < first_week + timedelta(weeks=16)
+                or context["ends_at"] > first_week + timedelta(weeks=18)):
             raise HTTPException(409, "FINAL_OUTSIDE_EXAM_WEEKS")
 
 
-def _teaching_slots(filter_sql):
-    return f"""WITH teaching AS (
-                   SELECT slot.*,
-                          TIMESTAMP(DATE_ADD(DATE_SUB(t.starts_on,INTERVAL WEEKDAY(t.starts_on) DAY),
-                          INTERVAL ((slot.week_no-1)*7+slot.day_of_week-1) DAY),slot.starts_at) AS lesson_start,
-                          TIMESTAMP(DATE_ADD(DATE_SUB(t.starts_on,INTERVAL WEEKDAY(t.starts_on) DAY),
-                          INTERVAL ((slot.week_no-1)*7+slot.day_of_week-1) DAY),slot.ends_at) AS lesson_end
-                   FROM v_schedule_slot slot JOIN term t USING (term_code)
-                   JOIN section sec ON sec.section_id=slot.section_id
-                   WHERE slot.week_no<=16 AND sec.state<>'CANCELLED' {filter_sql}
-               )"""
-
-
-def _resource_overlap(exam_ref):
-    return f"""(
-        EXISTS (SELECT 1 FROM exam_candidate k WHERE k.exam_id={exam_ref} AND k.room_code=t.room_code)
-        OR EXISTS (
-            SELECT 1 FROM exam_candidate k JOIN enrollment e USING (enrollment_id)
-            JOIN enrollment lesson USING (student_no)
-            WHERE k.exam_id={exam_ref} AND lesson.section_id=t.section_id
-              AND lesson.state='ENROLLED' AND NOT lesson.is_exempt
-        )
-        OR EXISTS (
-            SELECT 1 FROM invigilation i JOIN schedule_teacher teacher USING (teacher_no)
-            WHERE i.exam_id={exam_ref} AND teacher.schedule_id=t.schedule_id
-        )
-    )"""
-
-
 def teaching_conflict(db, exam_id, starts, ends):
-    db.execute(f"""{_teaching_slots("")}
-                   SELECT 1 FROM teaching t WHERE t.lesson_start<%s AND t.lesson_end>%s
-                   AND {_resource_overlap("%s")} LIMIT 1""", (ends, starts, exam_id, exam_id, exam_id))
+    db.execute("""SELECT 1
+                  FROM course_schedule lesson
+                  JOIN teaching_section s USING (section_id)
+                  JOIN term t ON t.term_code=lesson.term_code
+                  JOIN period_time p1 ON p1.period_no=lesson.start_period
+                  JOIN period_time p2 ON p2.period_no=lesson.end_period
+                  WHERE lesson.status='ACTIVE' AND s.status<>'CANCELLED'
+                    AND (EXISTS (
+                        SELECT 1 FROM exam_candidate k
+                        WHERE k.exam_id=%s AND k.room_code=lesson.room_code
+                    ) OR EXISTS (
+                        SELECT 1 FROM exam_candidate k JOIN enrollment candidate USING (enrollment_id)
+                        JOIN enrollment attendee USING (student_no)
+                        WHERE k.exam_id=%s AND attendee.section_id=lesson.section_id
+                          AND attendee.state='ENROLLED' AND NOT attendee.is_exempt
+                    ) OR EXISTS (
+                        SELECT 1 FROM invigilation i
+                        WHERE i.exam_id=%s AND i.teacher_no=lesson.teacher_no
+                    ))
+                    AND fn_exam_teaching_overlap(%s,%s,t.start_date,t.week_count,
+                        lesson.day_of_week,lesson.week_mask,p1.start_time,p2.end_time)
+                  LIMIT 1""", (exam_id, exam_id, exam_id, starts, ends))
     return db.fetchone() is not None
-
-
-def _guard_academic_write(db, filter_sql, resource_sql, params):
-    try:
-        db.execute(f"""{_teaching_slots(filter_sql)}
-                       SELECT 1 FROM teaching t JOIN exam x
-                           ON t.lesson_start<x.ends_at AND t.lesson_end>x.starts_at
-                       WHERE x.exam_period='MIDTERM' AND x.state<>'CANCELLED'
-                         AND {resource_sql} LIMIT 1""", params)
-    except ProgrammingError as error:
-        if error.args[0] != ER.NO_SUCH_TABLE or ".exam_candidate" not in error.args[1]:
-            raise
-        return  # The original teaching-only schema has no new exam assignments.
-    if db.fetchone():
-        raise HTTPException(409, "EXAM_TEACHING_CONFLICT")
-
-
-def guard_meeting_change(db, schedule_id):
-    _guard_academic_write(db, "AND slot.schedule_id=%s", _resource_overlap("x.exam_id"), (schedule_id,))
-
-
-def guard_new_enrollment(db, section_id, student_no):
-    _guard_academic_write(db, "AND slot.section_id=%s", """EXISTS (
-        SELECT 1 FROM exam_candidate k JOIN enrollment e USING (enrollment_id)
-        WHERE k.exam_id=x.exam_id AND e.student_no=%s
-    ) AND NOT EXISTS (
-        SELECT 1 FROM enrollment e WHERE e.section_id=t.section_id AND e.student_no=%s AND e.is_exempt
-    )""", (section_id, student_no, student_no))
 
 
 def validate_resources(db, context, *, published=False):

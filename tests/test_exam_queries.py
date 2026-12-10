@@ -1,15 +1,13 @@
 from contextlib import contextmanager
-from pathlib import Path
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 
 from backend.auth import hash_password
 from backend.main import app
-from database import sandbox
+from exam_module.database_v2 import exam_sandbox, execute, seed_accounts
 
 
-SNAPSHOT = Path(__file__).resolve().parents[1] / "sql" / "exam-module" / "test-snapshot.sql"
 API = "/api/v1"
 STUDENT_EXAMS = API + "/me/exams"
 INVIGILATIONS = API + "/teacher/invigilations"
@@ -18,35 +16,33 @@ PASSWORD = "example-exam-test-password"
 
 
 @pytest.fixture
-def exam_database(monkeypatch, backend_db_options):
-    with sandbox(schema=SNAPSHOT) as connection:
-        monkeypatch.setenv("DB_NAME", connection.database)
-        encoded_password = hash_password(PASSWORD)
-        with connection.cursor() as db:
-            # The application must resolve courses and terms through the actual enrollment tables.
-            db.execute("DROP VIEW preflight_enrollment_result")
-            for identity, student_no, teacher_no, role in (
-                ("S1", "S1", None, "STUDENT"),
-                ("S2-no-role", "S2", None, None),
-                ("S3", "S3", None, "STUDENT"),
-                ("S4-dropped", "S4", None, "STUDENT"),
-                ("T-C", None, "T-C", "TEACHER"),
-                ("teacher-no-identity", None, None, "TEACHER"),
-            ):
-                db.execute("""INSERT INTO user_account(login_name,password_hash,student_no,teacher_no)
-                              VALUES (%s,%s,%s,%s)""", (identity, encoded_password, student_no, teacher_no))
-                if role:
-                    db.execute("INSERT INTO user_role VALUES (%s,%s)", (db.lastrowid, role))
-            db.execute("""INSERT INTO exam (exam_id,exam_period,attempt_kind,starts_at,ends_at,state) VALUES
-                          (21001,'MIDTERM','REGULAR','2026-11-06 09:00','2026-11-06 11:00','DRAFT'),
-                          (21002,'MIDTERM','REGULAR','2026-11-07 09:00','2026-11-07 11:00','CANCELLED'),
-                          (21003,'MIDTERM','REGULAR','2026-11-08 09:00','2026-11-08 11:00','PUBLISHED')""")
-            db.execute("""INSERT INTO exam_candidate (exam_id,enrollment_id,room_code) VALUES
-                          (21001,1,'A101'),(21002,1,'A101'),(21003,4,'A101')""")
-            db.execute("""INSERT INTO invigilation (exam_id,teacher_no,room_code) VALUES
-                          (21001,'T-C','A101'),(21002,'T-C','A101'),(21003,'T-C','A101')""")
-            db.execute("UPDATE enrollment SET state='DROPPED' WHERE enrollment_id=4")
-        yield
+def exam_database(exam_sandbox):
+    seed_accounts(exam_sandbox, hash_password(PASSWORD), (
+        ("S1", "STUDENT", "S1", None),
+        ("S3", "STUDENT", "S3", None),
+        ("S4-dropped", "STUDENT", "S4", None),
+        ("student-no-identity", "STUDENT", None, None),
+        ("T-C", "TEACHER", None, "T-C"),
+        ("teacher-no-identity", "TEACHER", None, None),
+        ("exam-admin", "ADMIN", None, None),
+    ))
+    execute(exam_sandbox, """INSERT INTO exam (exam_id,exam_period,attempt_kind,starts_at,ends_at,state) VALUES
+                             (4,'FINAL','REGULAR','2026-12-21 09:00','2026-12-21 11:00','PUBLISHED'),
+                             (101,'MIDTERM','REGULAR','2026-11-04 09:00','2026-11-04 11:00','PUBLISHED'),
+                             (102,'FINAL','FOLLOW_UP','2027-03-02 09:00','2027-03-02 11:00','PUBLISHED'),
+                             (103,'MIDTERM','FOLLOW_UP','2026-11-11 09:00','2026-11-11 11:00','PUBLISHED'),
+                             (21001,'MIDTERM','REGULAR','2026-11-06 09:00','2026-11-06 11:00','DRAFT'),
+                             (21002,'MIDTERM','REGULAR','2026-11-07 09:00','2026-11-07 11:00','CANCELLED'),
+                             (21003,'MIDTERM','REGULAR','2026-11-08 09:00','2026-11-08 11:00','PUBLISHED')""")
+    execute(exam_sandbox, """INSERT INTO exam_candidate (exam_id,enrollment_id,room_code) VALUES
+                             (4,1,'A101'),(4,2,'A101'),(4,3,'A102'),(4,4,'A102'),
+                             (101,1,'A101'),(101,2,'A101'),(101,3,'A102'),
+                             (102,1,'A102'),(102,2,'A102'),(102,3,'A102'),(103,2,'A102'),
+                             (21001,1,'A101'),(21002,1,'A101'),(21003,4,'A101')""")
+    execute(exam_sandbox, """INSERT INTO invigilation (exam_id,teacher_no,room_code) VALUES
+                             (4,'T-A','A101'),(4,'T-C','A101'),(4,'T-B','A102'),
+                             (101,'T-C','A101'),(101,'T-B','A102'),(102,'T-C','A102'),(103,'T-C','A102'),
+                             (21001,'T-C','A101'),(21002,'T-C','A101'),(21003,'T-C','A101')""")
 
 
 @contextmanager
@@ -71,8 +67,10 @@ def test_student_sees_only_own_published_exams(exam_database):
             ("FINAL", "REGULAR", "A101"),
             ("FINAL", "FOLLOW_UP", "A102"),
         ]
-        assert {(row["campus_code"], row["course_code"]) for row in rows} == {("CP", "DB26")}
-        assert {row["room_code"] for row in rows} == {"A101", "A102"}
+        assert {(row["building"], row["course_code"], row["origin_term"]) for row in rows} == {
+            ("教学楼", "DB26", TERM),
+        }
+        assert {row["room_name"] for row in rows} == {"A101", "A102"}
         assert "ticket_no" not in rows[0] and "seat_no" not in rows[0]
 
     with signed_in("S3") as student:
@@ -94,9 +92,10 @@ def test_follow_up_is_filterable_by_original_term(exam_database):
         assert follow_up["origin_term"] == TERM
         assert follow_up["starts_at"] == "2027-03-02T09:00:00"
         assert schedule(student, STUDENT_EXAMS, term="2026-2027-2") == []
-        invalid = student.get(STUDENT_EXAMS, params={"exam_period": "OTHER"})
-        assert invalid.status_code == 422
-        assert invalid.json()["error"]["code"] == "INVALID_INPUT"
+        for invalid_period in ("OTHER", "MID", "FINAL_EXTRA"):
+            invalid = student.get(STUDENT_EXAMS, params={"exam_period": invalid_period})
+            assert invalid.status_code == 422
+            assert invalid.json()["error"]["code"] == "INVALID_INPUT"
 
 
 def test_teacher_sees_own_published_rooms_once(exam_database):
@@ -122,11 +121,37 @@ def test_exam_queries_require_login_role_and_linked_identity(exam_database):
             assert response.status_code == 401
             assert response.json()["error"]["code"] == "SESSION_REQUIRED"
 
+        for login in ("student-no-identity", "teacher-no-identity"):
+            response = guest.post(API + "/auth/login", json={"login_name": login, "password": PASSWORD})
+            assert response.status_code == 401, response.text
+            assert response.json()["error"]["code"] == "INVALID_CREDENTIALS"
+
     for login, path in (
-        ("S1", INVIGILATIONS), ("T-C", STUDENT_EXAMS),
-        ("S2-no-role", STUDENT_EXAMS), ("teacher-no-identity", INVIGILATIONS),
+        ("S1", INVIGILATIONS), ("T-C", STUDENT_EXAMS), ("exam-admin", STUDENT_EXAMS),
     ):
         with signed_in(login) as client:
             response = client.get(path)
             assert response.status_code == 403
             assert response.json()["error"]["code"] == "FORBIDDEN"
+
+
+def test_v2_exam_account_revokes_sessions_on_password_change_and_lock(exam_database, exam_sandbox, monkeypatch):
+    monkeypatch.setenv("COOKIE_SECURE", "1")
+    with signed_in("S1") as student, signed_in("S1") as second_session:
+        me = schedule(student, API + "/auth/me")
+        body = {"old_password": PASSWORD, "new_password": "updated-exam-test-password"}
+        assert student.patch(API + "/auth/password", json=body).json()["error"]["code"] == "INVALID_CSRF"
+        response = student.patch(API + "/auth/password", json=body, headers={"X-CSRF-Token": me["csrf_token"]})
+        assert response.status_code == 200, response.text
+        for session in (student, second_session):
+            assert session.get(STUDENT_EXAMS).status_code == 401
+
+        stale_login = student.post(API + "/auth/login", json={"login_name": "S1", "password": PASSWORD})
+        assert stale_login.status_code == 401
+        new_login = student.post(API + "/auth/login", json={"login_name": "S1", "password": body["new_password"]})
+        assert new_login.status_code == 200, new_login.text
+        cookie = new_login.headers["set-cookie"].lower()
+        assert all(option in cookie for option in ("httponly", "secure", "samesite=strict", "path=/api/v1"))
+        assert student.get(STUDENT_EXAMS).status_code == 200
+        execute(exam_sandbox, "UPDATE user_account SET account_state='LOCKED' WHERE login_name='S1'")
+        assert student.get(STUDENT_EXAMS).status_code == 401

@@ -48,7 +48,7 @@ def _deferral_list(db, term, state, student_no=None):
         params.append(student_no)
     db.execute(f"""SELECT d.*,e.student_no,s.term_code AS origin_term,s.course_code,c.course_name
                    FROM deferral_req d JOIN enrollment e USING (enrollment_id)
-                   JOIN section s USING (section_id) JOIN course c USING (course_code)
+                   JOIN teaching_section s USING (section_id) JOIN course c USING (course_code)
                    WHERE {' AND '.join(parts)}
                    ORDER BY d.requested_at DESC,d.enrollment_id,d.exam_period""", params)
     return {"data": db.fetchall()}
@@ -60,7 +60,7 @@ def apply_for_deferral(exam_id: exam.ExamId, body: DeferralInput, account: Accou
     exam.lock_calendar(db)
     db.execute(f"""SELECT e.enrollment_id,x.exam_period,x.starts_at
                    FROM exam x JOIN exam_candidate k USING (exam_id) JOIN enrollment e USING (enrollment_id)
-                   JOIN section s USING (section_id)
+                   JOIN teaching_section s USING (section_id) JOIN course c USING (course_code)
                    WHERE x.exam_id=%s AND e.student_no=%s AND x.attempt_kind='REGULAR'
                      AND x.state='PUBLISHED' AND {exam.EFFECTIVE} LIMIT 2""", (exam_id, student))
     assignments = db.fetchall()
@@ -97,7 +97,7 @@ def review_deferral(enrollment_id: exam.EnrollmentId, exam_period: exam.ExamPeri
                     body: Decision, admin: exam.Admin, db: exam.ExamDB):
     exam.lock_calendar(db)
     db.execute(f"""SELECT d.state,d.requested_at FROM deferral_req d JOIN enrollment e USING (enrollment_id)
-                   JOIN section s USING (section_id)
+                   JOIN teaching_section s USING (section_id) JOIN course c USING (course_code)
                    WHERE d.enrollment_id=%s AND d.exam_period=%s AND {exam.EFFECTIVE} FOR UPDATE OF d""",
                (enrollment_id, exam_period))
     request = db.fetchone()

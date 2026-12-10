@@ -44,7 +44,7 @@ def _list(db, where, args):
                           s.course_code,g.version_no AS current_version
                    FROM request r JOIN correction_req k USING (request_id) JOIN grade g USING (grade_id)
                    JOIN grade_sheet sh USING (sheet_id) JOIN enrollment e USING (enrollment_id)
-                   JOIN section s ON s.section_id=e.section_id
+                   JOIN teaching_section s ON s.section_id=e.section_id
                    JOIN exam_candidate a ON a.exam_id=sh.exam_id AND a.enrollment_id=g.enrollment_id
                    WHERE r.request_type='GRADE_CORRECTION' AND sh.exam_id IS NOT NULL AND {where}
                    ORDER BY r.requested_at,r.request_id""", args)
@@ -91,9 +91,7 @@ def own_corrections(exam_id: exam.ExamId, account: Account, db: exam.ExamDB):
     teacher = exam.role_identity(db, account, "TEACHER", "teacher_no")
     grades.published_exam(db, exam_id)
     grades.ensure_teacher_has_candidates(db, exam_id, teacher)
-    return _list(db, """sh.exam_id=%s AND EXISTS (
-                           SELECT 1 FROM section_teacher st WHERE st.section_id=s.section_id
-                             AND st.duty='LEAD' AND st.teacher_no=%s)""", (exam_id, teacher))
+    return _list(db, f"sh.exam_id=%s AND {grades.SCORE_AUTHORITY}", (exam_id, teacher))
 
 
 @router.get("/admin/exam-grade-corrections")

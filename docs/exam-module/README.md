@@ -1,5 +1,25 @@
 # 考试模块设计、数据库与测试
 
+## v2 接入
+
+正式安装从仓库根目录执行 `python -m backend.exam_schema exam-v2.sql`，将生成的脚本导入空库。部署顺序是 v2 00 至 04，再加载 05 考试四表及 API 支持和 06 考试成绩接口。使用主干 `term.start_date`、`teaching_section`、`course.assessment_type`、`course_schedule.week_mask` 及共享 `period_time`。录分只接受该生原教学班中具有 `can_enter_score` 资格的原授课老师，代课角色除外。
+
+同一学期、课程、考试阶段和场次性质共用考场安排与成绩单。选课记录连接考生及原教学班。已有考试安排或缓考历史的选课记录保留学生和原教学班身份，转班使用新的选课记录。课程编号出现在其他学期时按开课学期独立排考。已发布课程总评可经按原教学班关联的成绩单提供，成绩发布仍由共享可见性契约控制。
+
+配置独立 MySQL 的 `DB_TEST_*` 环境变量后，从仓库根目录运行以下命令。
+
+```powershell
+python -m pytest -q tests/test_exam_queries.py tests/test_exam_writes.py
+python -B -X utf8 tests/exam_module/http_smoke.py
+```
+
+[后端部署](../../backend/README.md) · [v2 复验结果](results/v2-acceptance.txt)
+
+## v1 验收存档
+
+以下记录保留原分支设计及当时的验收截图。早期 SQL 快照用于复验 v1 的测试样例。v2 正式安装按本页首节执行。
+
+
 本分支交付考试模块后端、考试四表、可恢复的模拟测试库、测试脚本和实测证据。建库验证以项目 `8fe4961` 的基础表结构为基线，考试相关表按本方案重新建立。测试库中的选课、教学、账号和成绩数据均由脚本生成。
 
 | 材料 | 入口 |

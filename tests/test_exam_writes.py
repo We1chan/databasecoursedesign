@@ -1,18 +1,17 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from datetime import datetime
-from pathlib import Path
 from threading import Barrier
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
+from mysql.connector import Error as MySQLError
 import pytest
 
 from backend import exam_common as exam
 from backend.auth import hash_password
-from backend.exam_schema import render_schema
 from backend.main import app
-from database import sandbox, script
+from exam_module.database_v2 import exam_sandbox, execute, seed_accounts
 
 
 API = "/api/v1"
@@ -20,31 +19,24 @@ TERM = "2026-2027-1"
 COURSE = "DB26"
 FINAL = "2026-12-21"
 PASSWORD = "exam-write-fixture-password"
-FIXTURES = Path(__file__).parent / "exam_module" / "fixtures.sql"
 
 
 @pytest.fixture
-def lab(tmp_path, monkeypatch, backend_db_options):
-    install = tmp_path / "exam-schema.sql"
-    install.write_text(render_schema(), encoding="utf-8")
+def lab(exam_sandbox, monkeypatch):
     clock = SimpleNamespace(value=datetime.fromisoformat("2026-12-20T16:00:00"))
     monkeypatch.setattr(exam, "now", lambda: clock.value)
-    with sandbox(schema=install) as connection, ExitStack() as stack:
-        monkeypatch.setenv("DB_NAME", connection.database)
-        script(connection, FIXTURES.read_text(encoding="utf-8"))
-        encoded = hash_password(PASSWORD)
-        with connection.cursor() as cur:
-            cur.execute("DROP VIEW preflight_enrollment_result")
-            for login, role in (("T-A", "TEACHER"), ("T-B", "TEACHER"), ("T-C", "TEACHER"),
-                                ("S1", "STUDENT"), ("S2", "STUDENT"), ("S3", "STUDENT"),
-                                ("S4", "STUDENT"), ("exam-admin", "ADMIN")):
-                cur.execute("""INSERT INTO user_account(login_name,password_hash,student_no,teacher_no)
-                               VALUES (%s,%s,%s,%s)""",
-                            (login, encoded, login if role == "STUDENT" else None,
-                             login if role == "TEACHER" else None))
-                cur.execute("INSERT INTO user_role VALUES (%s,%s)", (cur.lastrowid, role))
+    accounts = [
+        (teacher, "TEACHER", None, teacher)
+        for teacher in ("T-A", "T-B", "T-C", "T-D", "T-N", "T-S")
+    ] + [
+        (student, "STUDENT", student, None)
+        for student in ("S1", "S2", "S3", "S4")
+    ] + [("exam-admin", "ADMIN", None, None)]
+    seed_accounts(exam_sandbox, hash_password(PASSWORD), accounts)
 
+    with ExitStack() as stack:
         actors = {}
+
         def actor(login):
             if login not in actors:
                 client = stack.enter_context(TestClient(app, base_url="https://testserver"))
@@ -58,9 +50,7 @@ def lab(tmp_path, monkeypatch, backend_db_options):
             clock.value = datetime.fromisoformat(timestamp)
 
         def sql(statement, args=()):
-            with connection.cursor() as cur:
-                cur.execute(statement, args)
-                return cur.fetchall() if cur.with_rows else cur.lastrowid
+            return execute(exam_sandbox, statement, args)
 
         yield SimpleNamespace(actor=actor, at=at, sql=sql)
 
@@ -132,6 +122,8 @@ def test_schedule_permissions_calendar_and_first_batch_rollback(lab):
     rejects(write_schedule(teacher, [(4, "A101")], when=time), 409, "EXAM_CANDIDATE_INELIGIBLE")
     rejects(write_schedule(teacher, [(6, "A101")], when=time), 409, "EXAM_CANDIDATE_INELIGIBLE")
     rejects(write_schedule(teacher, [(1, "A101")]), 422, "FIRST_EXAM_REQUIRES_TIME")
+    rejects(write_schedule(teacher, [(1, "A101")], when=time, kind="REG"), 422, "INVALID_INPUT")
+    rejects(write_schedule(teacher, [(1, "A101")], when=time, period="FIN"), 422, "INVALID_INPUT")
     for when in (("2026-12-20T23:59:59.999", time[1]), (time[0], "2027-01-04T00:00:00.001")):
         rejects(write_schedule(teacher, [(1, "A101")], when=when), 409, "FINAL_OUTSIDE_EXAM_WEEKS")
     for when in ((time[0], time[0]), (time[1], time[0]), ("2026-12-21T09:00:00.0001", time[1])):
@@ -221,6 +213,7 @@ def test_deferral_cutoffs_material_privacy_and_rebooking(lab):
     rejects(apply(s2, eid), 409, "DEFERRAL_DEADLINE_PASSED")
     rejects(review(admin, 1, "FINAL"), 409, "DEFERRAL_DEADLINE_PASSED")
     lab.at(FINAL + "T08:59:59.999")
+    rejects(review(admin, 1, "FINAL", "APPROVE"), 422, "INVALID_INPUT")
     assert ok(review(admin, 1, "FINAL"))["state"] == "APPROVED"
     rejects(review(admin, 1, "FINAL", "REJECTED"), 409, "DEFERRAL_ALREADY_REVIEWED")
     assert ok(admin.post(f"{API}/admin/exams/{eid}/cancel"))["state"] == "CANCELLED"
@@ -284,6 +277,7 @@ def official_absent_results(lab, scale_id):
 
 def test_follow_up_and_one_sheet_per_exam_through_correction(lab):
     lab.sql("UPDATE enrollment SET state='ENROLLED' WHERE enrollment_id=4")
+    lab.sql("UPDATE teaching_section SET enrolled_count=2 WHERE section_id=2")
     admin, a, b, s1 = (lab.actor(role) for role in ("exam-admin", "T-A", "T-B", "S1"))
     eid = final_exam(lab, four=True)
     scale = grade_setup(lab)
@@ -291,7 +285,10 @@ def test_follow_up_and_one_sheet_per_exam_through_correction(lab):
     ok(review(admin, 1, "FINAL"))
     original_sheet = ok(sheet(a, eid, scale))["sheet_id"]
     assert ok(sheet(b, eid, scale))["sheet_id"] == original_sheet
-    rejects(sheet(lab.actor("T-C"), eid, scale), 403, "EXAM_GRADE_NOT_OWN_STUDENT")
+    for teacher in ("T-C", "T-N", "T-S"):
+        rejects(sheet(lab.actor(teacher), eid, scale), 403, "EXAM_GRADE_NOT_OWN_STUDENT")
+    assert ok(sheet(lab.actor("T-D"), eid, scale))["sheet_id"] == original_sheet
+    assert lab.sql("SELECT COUNT(*) FROM grade_sheet WHERE exam_id=%s", (eid,)) == [(1,)]
     rejects(sheet(a, eid, scale + 1), 409, "EXAM_GRADE_SHEET_SCALE_ALREADY_SET")
 
     lab.at("2026-12-21T23:59:59.999")
@@ -299,16 +296,22 @@ def test_follow_up_and_one_sheet_per_exam_through_correction(lab):
     lab.at("2026-12-22T00:00:00")
     rejects(grade(b, eid, 2, total_score=65), 403, "EXAM_GRADE_NOT_OWN_STUDENT")
     rejects(grade(a, eid, 3, grade_flag="ABSENT"), 403, "EXAM_GRADE_NOT_OWN_STUDENT")
+    rejects(grade(lab.actor("T-D"), eid, 3, grade_flag="ABSENT"), 403, "EXAM_GRADE_NOT_OWN_STUDENT")
+    for teacher in ("T-N", "T-S"):
+        rejects(grade(lab.actor(teacher), eid, 2, total_score=65), 403, "EXAM_GRADE_NOT_OWN_STUDENT")
+    rejects(grade(a, eid, 2, grade_flag="ABS"), 422, "INVALID_INPUT")
     rejects(grade(a, eid, 1, total_score=80), 409, "EXAM_DEFERRAL_FLAG_MISMATCH")
     assert ok(grade(a, eid, 1, grade_flag="DEFERRED"))["outcome"] == "INSERTED"
     assert ok(grade(a, eid, 2, total_score=65))["outcome"] == "INSERTED"
     assert ok(grade(a, eid, 2, total_score=65))["outcome"] == "UNCHANGED"
+    assert ok(grade(lab.actor("T-D"), eid, 2, total_score=65))["outcome"] == "UNCHANGED"
     rejects(grade(a, eid, 2, total_score=75), 409, "GRADE_CORRECTION_REQUIRED")
     rejects(submit(a, eid), 409, "EXAM_GRADES_INCOMPLETE")
     ok(grade(b, eid, 3, grade_flag="ABSENT"))
     ok(grade(b, eid, 4, grade_flag="ABSENT"))
     assert ok(submit(b, eid))["state"] == "SUBMITTED"
     rejects(sheet_decision(a, eid, "PUBLISH"), 403, "FORBIDDEN")
+    rejects(sheet_decision(admin, eid, "PUB"), 422, "INVALID_INPUT")
     assert ok(sheet_decision(admin, eid, "PUBLISH"))["state"] == "PUBLISHED"
 
     lab.at("2027-02-25T09:30:00")
@@ -392,23 +395,20 @@ def test_midterm_follow_up_only_contains_approved_midterm_deferrals(lab):
 
 
 def add_students(lab, size):
-    lab.sql("""INSERT INTO section(section_id,offering_no,course_code,term_code,section_no,campus_code,
-                                   offered_credits,offered_hours,offered_nature,offered_assessment,capacity,
-                                   enrolled_count,state)
-               VALUES (88,'DB26-LOAD','DB26',%s,'88','CP',3,48,'专业课','EXAM',65535,%s,'LOCKED')""",
-            (TERM, size))
-    lab.sql("INSERT INTO section_teacher(section_id,teacher_no,duty) VALUES (88,'T-A','LEAD')")
-    lab.sql("INSERT INTO round_section(round_id,section_id) VALUES (1,88)")
+    lab.sql("""INSERT INTO teaching_section
+                   (section_id,term_code,course_code,section_no,planned_capacity,effective_capacity,enrolled_count,status)
+               VALUES (88,%s,'DB26','88',65535,65535,%s,'IN_PROGRESS')""", (TERM, size))
+    lab.sql("INSERT INTO section_teacher(section_id,teacher_no,role,can_enter_score) VALUES (88,'T-A','LEAD',1)")
     lab.sql("SET SESSION cte_max_recursion_depth=65535")
     lab.sql("CREATE TEMPORARY TABLE api_load_numbers (n INT PRIMARY KEY)")
     lab.sql("""INSERT INTO api_load_numbers (n)
                WITH RECURSIVE series AS (SELECT 1 AS n UNION ALL SELECT n+1 FROM series WHERE n<%s)
                SELECT n FROM series""", (size,))
-    lab.sql("""INSERT INTO student(student_no,class_no,batch_id,student_name,admitted_on)
-               SELECT CONCAT('X',LPAD(n,8,'0')),'CLS',1,CONCAT('样例考生',n),'2025-09-01'
+    lab.sql("""INSERT INTO student(student_no,class_no,student_name,academic_state)
+               SELECT CONCAT('X',LPAD(n,8,'0')),'CLS',CONCAT('样例考生',n),'ACTIVE'
                FROM api_load_numbers""")
-    lab.sql("""INSERT INTO enrollment(section_id,student_no,round_id,state)
-               SELECT 88,CONCAT('X',LPAD(n,8,'0')),1,'ENROLLED' FROM api_load_numbers ORDER BY n""")
+    lab.sql("""INSERT INTO enrollment(section_id,student_no,state,is_exempt)
+               SELECT 88,CONCAT('X',LPAD(n,8,'0')),'ENROLLED',0 FROM api_load_numbers ORDER BY n""")
     ids = [eid for (eid,) in lab.sql("SELECT enrollment_id FROM enrollment WHERE section_id=88 ORDER BY enrollment_id")]
     assert len(ids) == size
     return ids
@@ -486,42 +486,88 @@ def test_api_room_capacity_at_65535_and_one_over(lab):
 
 
 def test_teaching_and_selection_cannot_introduce_exam_conflicts(lab):
-    a, admin, student = (lab.actor(role) for role in ("T-A", "exam-admin", "S1"))
+    a, admin = lab.actor("T-A"), lab.actor("exam-admin")
     time = ("2026-11-04T09:00:00", "2026-11-04T11:00:00")
     eid = ok(write_schedule(a, [(1, "A101")], period="MIDTERM", when=time))["exam_id"]
-    lab.sql("UPDATE classroom SET seat_count=30 WHERE room_code IN ('A101','A103')")
-    lesson = {"room_code": "A101", "day_of_week": 3, "first_period": 1,
-              "last_period": 2, "weeks": [10], "teacher_nos": ["T-A"]}
-    url = f"{API}/admin/sections"
-    rejects(admin.post(url + "/1/meetings", json=lesson), 409, "EXAM_TEACHING_CONFLICT")
-    assert lab.sql("SELECT COUNT(*) FROM schedule WHERE section_id=1") == [(1,)]
+    ok(monitors(admin, eid, [("T-C", "A101")]))
+    lab.sql("INSERT INTO section_teacher(section_id,teacher_no,role) VALUES (3,'T-C','CO_LEAD')")
 
-    ok(admin.post(url + "/3/meetings", json=lesson | {"room_code": "A103"}), 201)
-    lab.sql("UPDATE section SET state='OPEN' WHERE section_id=3")
-    lab.sql("""UPDATE selection_round SET state='OPEN',starts_at=UTC_TIMESTAMP(3)-INTERVAL 1 DAY,
-               ends_at=UTC_TIMESTAMP(3)+INTERVAL 1 DAY WHERE round_id=1""")
-    select_url = f"{API}/selection/rounds/1/sections/3/enrollment"
-    rejects(student.put(select_url, json={"action": "SELECT"}), 409, "EXAM_TEACHING_CONFLICT")
+    def assign(section, teacher, room, weeks=512, start=1, end=2):
+        lab.sql("CALL sp_assign_schedule(%s,%s,%s,%s,'ANY',3,%s,%s,%s,@schedule_id)",
+                (section, teacher, room, "LAB" if section == 3 else "THEORY", start, end, weeks))
+        return lab.sql("SELECT @schedule_id")[0][0]
+
+    def rejects_conflict(operation, *args):
+        with pytest.raises(MySQLError, match="EXAM_TEACHING_CONFLICT") as rejected:
+            operation(*args)
+        assert (rejected.value.errno, rejected.value.sqlstate) == (1644, "45000")
+
+    rejects_conflict(assign, 2, "T-B", "A101")  # Exam room
+    rejects_conflict(assign, 3, "T-C", "A102")  # Assigned invigilator
+    rejects_conflict(assign, 1, "T-A", "A102")  # Exam candidate with a lesson
+    assert lab.sql("SELECT schedule_id FROM course_schedule ORDER BY schedule_id") == [(1,), (2,)]
+
+    week_nine = assign(2, "T-B", "A101", weeks=256)
+    rejects_conflict(lab.sql, "UPDATE course_schedule SET week_mask=512 WHERE schedule_id=%s", (week_nine,))
+    assert lab.sql("SELECT week_mask FROM course_schedule WHERE schedule_id=%s", (week_nine,)) == [(256,)]
+    assign(2, "T-B", "A101", start=3, end=4)  # Adjacent to the 11:00 exam end
+    assign(3, "T-A", "A103")
+
+    select = "INSERT INTO enrollment(section_id,student_no,state,is_exempt) VALUES (3,'S1','ENROLLED',%s)"
+    rejects_conflict(lab.sql, select, (False,))
     assert lab.sql("SELECT COUNT(*) FROM enrollment WHERE student_no='S1' AND section_id=3") == [(0,)]
-    assert lab.sql("SELECT enrolled_count FROM section WHERE section_id=3") == [(1,)]
+    assert lab.sql("SELECT enrolled_count FROM teaching_section WHERE section_id=3") == [(1,)]
+
+    exempt = lab.sql(select, (True,))
+    rejects_conflict(lab.sql, "UPDATE enrollment SET is_exempt=0 WHERE enrollment_id=%s", (exempt,))
+    assert lab.sql("SELECT state,is_exempt FROM enrollment WHERE enrollment_id=%s", (exempt,)) == [("ENROLLED", 1)]
+    lab.sql("UPDATE enrollment SET state='DROPPED',is_exempt=0 WHERE enrollment_id=%s", (exempt,))
+    reopen = "UPDATE enrollment SET state='ENROLLED' WHERE enrollment_id=%s"
+    rejects_conflict(lab.sql, reopen, (exempt,))
+    assert lab.sql("SELECT state FROM enrollment WHERE enrollment_id=%s", (exempt,)) == [("DROPPED",)]
     ok(admin.post(f"{API}/admin/exams/{eid}/cancel"))
-    assert ok(student.put(select_url, json={"action": "SELECT"}))["state"] == "ENROLLED"
+    lab.sql(reopen, (exempt,))
+    assert lab.sql("SELECT state FROM enrollment WHERE enrollment_id=%s", (exempt,)) == [("ENROLLED",)]
 
 
-def test_courses_are_scoped_by_code_and_students_are_not_duplicated(lab):
+def test_exam_candidate_keeps_the_original_enrollment_scope(lab):
+    teacher = lab.actor("T-A")
+    context = ok(write_schedule(teacher, [(1, "A101")],
+                                when=(FINAL + "T09:00:00", FINAL + "T11:00:00")))
+    with pytest.raises(MySQLError, match="EXAM_ENROLLMENT_SCOPE_FIXED"):
+        lab.sql("UPDATE enrollment SET section_id=2 WHERE enrollment_id=1")
+    with pytest.raises(MySQLError, match="EXAM_ENROLLMENT_SCOPE_FIXED"):
+        lab.sql("UPDATE enrollment SET student_no='S3' WHERE enrollment_id=1")
+    lab.sql("UPDATE enrollment SET state='COMPLETED' WHERE enrollment_id=1")
+    assert lab.sql("SELECT section_id,student_no,state FROM enrollment WHERE enrollment_id=1") == [
+        (1, "S1", "COMPLETED"),
+    ]
+    assert lab.sql("SELECT enrollment_id FROM exam_candidate WHERE exam_id=%s", (context["exam_id"],)) == [(1,)]
+
+
+def test_courses_are_scoped_by_term_and_code_and_students_are_not_duplicated(lab):
     a, b = lab.actor("T-A"), lab.actor("T-B")
     earlier = ok(write_schedule(a, [(6, "A101")], course="DB25", term="2025-2026-1",
                                 when=("2025-12-22T09:00:00", "2025-12-22T11:00:00")))
     current = ok(write_schedule(a, [(1, "A101")], when=(FINAL + "T09:00:00", FINAL + "T11:00:00")))
     assert earlier["exam_id"] != current["exam_id"]
-    duplicate = lab.sql("""INSERT INTO enrollment(section_id,student_no,round_id,state)
-                           VALUES (2,'S1',1,'ENROLLED')""")
+    duplicate = lab.sql("INSERT INTO enrollment(section_id,student_no,state) VALUES (2,'S1','ENROLLED')")
     rejects(write_schedule(b, [(duplicate, "A102")]), 409, "EXAM_STUDENT_ASSIGNED_TWICE")
     assert lab.sql("SELECT enrollment_id FROM exam_candidate WHERE exam_id=%s", (current["exam_id"],)) == [(1,)]
-    lab.sql("""INSERT INTO section(offering_no,course_code,term_code,section_no,campus_code,
-                                   offered_credits,offered_hours,offered_nature,offered_assessment,capacity,state)
-               VALUES ('DUP-TERM','DB26','2026-2027-2','99','CP',3,48,'专业课','EXAM',30,'LOCKED')""")
-    rejects(write_schedule(a, [(2, "A101")]), 409, "COURSE_REUSED_ACROSS_TERMS")
+
+    section = lab.sql("""INSERT INTO teaching_section
+                             (term_code,course_code,section_no,planned_capacity,effective_capacity,enrolled_count,status)
+                         VALUES ('2026-2027-2','DB26','99',30,4,1,'IN_PROGRESS')""")
+    lab.sql("INSERT INTO section_teacher(section_id,teacher_no,role,can_enter_score) VALUES (%s,'T-A','LEAD',1)",
+            (section,))
+    enrollment = lab.sql("INSERT INTO enrollment(section_id,student_no,state) VALUES (%s,'S1','ENROLLED')", (section,))
+    following = ok(write_schedule(a, [(enrollment, "A101")], term="2026-2027-2",
+                                  when=("2027-06-14T09:00:00", "2027-06-14T11:00:00")))
+    assert len({earlier["exam_id"], current["exam_id"], following["exam_id"]}) == 3
+    assert ok(write_schedule(a, [(2, "A101")]))["exam_id"] == current["exam_id"]
+    assert lab.sql("SELECT enrollment_id FROM exam_candidate WHERE exam_id=%s", (following["exam_id"],)) == [
+        (enrollment,),
+    ]
 
 
 def test_level_scale_rejection_and_stale_correction(lab):
@@ -537,6 +583,14 @@ def test_level_scale_rejection_and_stale_correction(lab):
     rejects(admin.post(scales, json=body | {"rules": [body["rules"][0], body["rules"][0]]}), 422, "INVALID_INPUT")
     level = ok(admin.post(scales, json=body), 201)["scale_id"]
     sid = ok(sheet(a, eid, level))["sheet_id"]
+    rejects(admin.post(scales, json=body), 409, "DATA_CONFLICT")
+    next_level = ok(admin.post(scales, json=body | {"version_no": 2}), 201)["scale_id"]
+    rejects(sheet(a, eid, next_level), 409, "EXAM_GRADE_SHEET_SCALE_ALREADY_SET")
+    assert lab.sql("SELECT scale_id FROM grade_sheet WHERE sheet_id=%s", (sid,)) == [(level,)]
+    published_scales = ok(a.get(API + "/exam-grade-configuration"))["scales"]
+    assert [(row["scale_id"], row["version_no"]) for row in published_scales if row["scale_code"] == "LEVEL-TEST"] == [
+        (next_level, 2), (level, 1),
+    ]
     lab.at("2026-12-22T09:00:00")
     rejects(grade(a, eid, 1, total_score=80), 422, "EXAM_GRADE_VALUE_OUTSIDE_SCALE")
     rejects(grade(a, eid, 1, level_code="UNDEFINED"), 422, "EXAM_GRADE_VALUE_OUTSIDE_SCALE")
@@ -556,6 +610,18 @@ def test_level_scale_rejection_and_stale_correction(lab):
     rejects(admin.patch(reply, json={"state": "APPROVED"}), 409, "GRADE_CORRECTION_STALE")
     assert lab.sql("SELECT level_code,version_no FROM grade WHERE sheet_id=%s", (sid,)) == [("PASS", 2)]
     assert lab.sql("SELECT state FROM request WHERE request_id=%s", (rid,)) == [("PENDING",)]
+
+    lab.at("2026-12-27T18:00:00")
+    rejects(grade(a, eid, 2, level_code="PASS"), 409, "EXAM_GRADE_WINDOW_CLOSED")
+    original_window = lab.sql("SELECT window_id FROM grade_sheet WHERE sheet_id=%s", (sid,))[0][0]
+    window_path = f"{API}/admin/exam-grade-windows/{TERM}/REGULAR"
+    window = {"opens_at": "2026-12-28T09:00:00", "closes_at": "2026-12-28T10:00:00"}
+    rejects(admin.put(window_path, json=window | {"closes_at": window["opens_at"]}), 422, "INVALID_INPUT")
+    assert ok(admin.put(window_path, json=window))["window_id"] == original_window
+    lab.at("2026-12-28T08:59:59.999")
+    rejects(grade(a, eid, 2, level_code="PASS"), 409, "EXAM_GRADE_WINDOW_CLOSED")
+    lab.at(window["opens_at"])
+    assert ok(grade(a, eid, 2, level_code="PASS"))["outcome"] == "INSERTED"
 
 
 def test_grade_batch_checks_each_candidate_and_rolls_back_every_write(lab):
@@ -590,6 +656,8 @@ def test_exam_catalog_and_draft_removal(lab):
     assert [row["exam_id"] for row in ok(admin.get(API + "/admin/exams", params={"term": TERM, "state": "DRAFT"}))] == [
         eid,
     ]
+    rejects(admin.get(API + "/admin/exams", params={"term": TERM, "state": "DRAF"}), 422, "INVALID_INPUT")
+
     def remove(teacher, enrollment_id):
         return teacher.delete(f"{API}/teacher/exams/{eid}/candidates/{enrollment_id}")
 
@@ -623,13 +691,11 @@ def test_student_grades_respect_publication_and_evaluation(lab):
     assert [(row["exam_id"], row["total_score"]) for row in ok(s2.get(student_path))] == [(eid, 68)]
     assert ok(s1.get(student_path, params={"term": "2026-2027-2"})) == []
 
-    scheme_id = lab.sql("""INSERT INTO eval_scheme(scheme_code,version_no,scheme_name)
-                           VALUES ('TST',1,'测试评教')""")
-    batch_id = lab.sql("""INSERT INTO eval_batch(term_code,scheme_id,batch_name,category,opens_at,closes_at,state)
-                          VALUES (%s,%s,'示例批次','课程','2026-12-21','2027-01-01','OPEN')""", (TERM, scheme_id))
-    target = lab.sql("INSERT INTO eval_target(batch_id,section_id,teacher_no) VALUES (%s,1,'T-A')", (batch_id,))
-    assignment = lab.sql("INSERT INTO eval_assignment(target_id,enrollment_id) VALUES (%s,1)", (target,))
+    lab.sql("""CREATE OR REPLACE VIEW v_exam_grade_visibility_block AS
+               SELECT e.student_no,s.term_code FROM enrollment e JOIN teaching_section s USING (section_id)
+               WHERE e.enrollment_id=1""")
     assert ok(s1.get(student_path)) == []
     assert ok(s2.get(student_path))[0]["total_score"] == 68
-    lab.sql("INSERT INTO evaluation(assignment_id,total_score) VALUES (%s,100)", (assignment,))
+    lab.sql("""CREATE OR REPLACE VIEW v_exam_grade_visibility_block AS
+               SELECT CAST(NULL AS CHAR(10)) AS student_no,CAST(NULL AS CHAR(11)) AS term_code WHERE FALSE""")
     assert ok(s1.get(student_path))[0]["total_score"] == 97

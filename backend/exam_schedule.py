@@ -72,12 +72,14 @@ class InvigilationInput(BaseModel):
 
 def _teacher_scope(db, account, term, course):
     teacher = exam.role_identity(db, account, "TEACHER", "teacher_no")
-    db.execute("""SELECT 1 FROM section s JOIN section_teacher st USING (section_id)
-                  WHERE s.term_code=%s AND s.course_code=%s AND st.teacher_no=%s AND st.duty='LEAD'
-                    AND s.offered_assessment='EXAM' AND s.state<>'CANCELLED' LIMIT 1""", (term, course, teacher))
-    if not db.fetchone():
+    db.execute(f"""SELECT s.section_id FROM teaching_section s
+                   JOIN course c USING (course_code) JOIN section_teacher st USING (section_id)
+                   WHERE s.term_code=%s AND s.course_code=%s AND st.teacher_no=%s AND st.role='LEAD'
+                     AND {exam.EXAM_COURSE}""", (term, course, teacher))
+    sections = {row["section_id"] for row in db.fetchall()}
+    if not sections:
         raise HTTPException(403, "EXAM_TEACHING_SCOPE_REQUIRED")
-    return teacher
+    return sections
 
 
 def _mutable(db, context):
@@ -96,18 +98,17 @@ def _invigilators(db, exam_id):
 @router.get("/teacher/exam-courses")
 def teaching_courses(account: Account, db: exam.ExamDB, term: Term):
     teacher = exam.role_identity(db, account, "TEACHER", "teacher_no")
-    db.execute("""SELECT DISTINCT s.course_code,c.course_name,s.term_code FROM section s
-                  JOIN course c USING (course_code) JOIN section_teacher st USING (section_id)
-                  WHERE s.term_code=%s AND st.teacher_no=%s AND st.duty='LEAD'
-                    AND s.offered_assessment='EXAM' AND s.state<>'CANCELLED' ORDER BY s.course_code""",
-               (term, teacher))
+    db.execute(f"""SELECT DISTINCT s.course_code,c.course_name,s.term_code FROM teaching_section s
+                   JOIN course c USING (course_code) JOIN section_teacher st USING (section_id)
+                   WHERE s.term_code=%s AND st.teacher_no=%s AND st.role='LEAD'
+                     AND {exam.EXAM_COURSE} ORDER BY s.course_code""", (term, teacher))
     return {"data": db.fetchall()}
 
 
 @router.get("/teacher/exam-courses/{course_code}/roster")
 def course_roster(course_code: CourseCode, account: Account, db: exam.ExamDB, term: Term,
                   exam_period: exam.ExamPeriod, attempt_kind: exam.AttemptKind = "REGULAR"):
-    teacher = _teacher_scope(db, account, term, course_code)
+    sections = _teacher_scope(db, account, term, course_code)
     exam.course_scope(db, term, course_code)
     context = exam.active_exam(db, term, course_code, exam_period, attempt_kind)
     candidates = roster.eligible(db, term, course_code, exam_period, attempt_kind,
@@ -115,7 +116,7 @@ def course_roster(course_code: CourseCode, account: Account, db: exam.ExamDB, te
     rooms = {row["enrollment_id"]: row["room_code"] for row in roster.assigned(db, context["exam_id"])} if context else {}
     return {"data": {"exam": context, "candidates": [
         row | {"room_code": rooms.get(row["enrollment_id"])}
-        for row in candidates if row["teacher_no"] == teacher
+        for row in candidates if row["section_id"] in sections
     ]}}
 
 
@@ -123,16 +124,15 @@ def course_roster(course_code: CourseCode, account: Account, db: exam.ExamDB, te
 def exam_rooms(account: Account, db: exam.ExamDB):
     if not exam.has_role(db, account, "ADMIN"):
         exam.role_identity(db, account, "TEACHER", "teacher_no")
-    db.execute("""SELECT r.room_code,r.room_name,r.campus_code,c.campus_name,r.building,r.exam_capacity
-                  FROM classroom r JOIN campus c USING (campus_code)
-                  WHERE r.is_active AND r.exam_capacity>0 ORDER BY r.campus_code,r.room_code""")
+    db.execute("""SELECT room_code,room_name,NULL AS campus_code,NULL AS campus_name,building,exam_capacity
+                  FROM classroom WHERE is_active AND exam_capacity>0 ORDER BY building,room_code""")
     return {"data": db.fetchall()}
 
 
 @router.put("/teacher/exam-courses/{course_code}/schedule")
 def save_schedule(course_code: CourseCode, body: ScheduleInput, account: Account, db: exam.ExamDB):
     exam.lock_calendar(db)
-    teacher = _teacher_scope(db, account, body.term, course_code)
+    sections = _teacher_scope(db, account, body.term, course_code)
     term_info = exam.course_scope(db, body.term, course_code)
     context = exam.active_exam(db, body.term, course_code, body.exam_period, body.attempt_kind)
     if context is None:
@@ -149,11 +149,11 @@ def save_schedule(course_code: CourseCode, body: ScheduleInput, account: Account
     resources.validate_time(context, term_info)
     start = context["starts_at"]
     eligible = roster.eligible(db, body.term, course_code, body.exam_period, body.attempt_kind, start)
-    scope = {row["enrollment_id"]: row["teacher_no"] for row in eligible}
+    scope = {row["enrollment_id"]: row["section_id"] for row in eligible}
     ids = {row.enrollment_id for row in body.assignments}
     if not ids <= scope.keys():
         raise HTTPException(409, "EXAM_CANDIDATE_INELIGIBLE")
-    if any(scope[eid] != teacher for eid in ids):
+    if any(scope[eid] not in sections for eid in ids):
         raise HTTPException(403, "EXAM_CANDIDATE_NOT_OWN_STUDENT")
 
     created = "exam_id" not in context
@@ -178,7 +178,7 @@ def save_schedule(course_code: CourseCode, body: ScheduleInput, account: Account
 def remove_candidate(exam_id: exam.ExamId, enrollment_id: exam.EnrollmentId, account: Account, db: exam.ExamDB):
     exam.lock_calendar(db)
     context = exam.get_exam(db, exam_id, lock=True)
-    teacher = _teacher_scope(db, account, context["term_code"], context["course_code"])
+    sections = _teacher_scope(db, account, context["term_code"], context["course_code"])
     _mutable(db, context)
     if context["state"] != "DRAFT":
         raise HTTPException(409, "EXAM_DRAFT_REQUIRED")
@@ -186,7 +186,7 @@ def remove_candidate(exam_id: exam.ExamId, enrollment_id: exam.EnrollmentId, acc
     candidate = next((row for row in actual if row["enrollment_id"] == enrollment_id), None)
     if candidate is None:
         raise HTTPException(404, "EXAM_CANDIDATE_NOT_FOUND")
-    if candidate["teacher_no"] != teacher:
+    if candidate["section_id"] not in sections:
         raise HTTPException(403, "EXAM_CANDIDATE_NOT_OWN_STUDENT")
     if len(actual) == 1:
         raise HTTPException(409, "EXAM_ROSTER_EMPTY")
@@ -201,7 +201,7 @@ def all_exams(admin: exam.Admin, db: exam.ExamDB, term: Term,
               state: Literal["DRAFT", "PUBLISHED", "CANCELLED"] | None = None):
     db.execute("""SELECT DISTINCT x.*,s.term_code,s.course_code,c.course_name
                   FROM exam x JOIN exam_candidate k USING (exam_id) JOIN enrollment e USING (enrollment_id)
-                  JOIN section s USING (section_id) JOIN course c USING (course_code)
+                  JOIN teaching_section s USING (section_id) JOIN course c USING (course_code)
                   WHERE s.term_code=%s AND (%s IS NULL OR x.state=%s) ORDER BY x.starts_at,x.exam_id""",
                (term, state, state))
     return {"data": db.fetchall()}

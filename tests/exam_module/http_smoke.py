@@ -1,4 +1,4 @@
-"""Run the exam HTTP smoke flow against Uvicorn and a disposable MySQL schema."""
+"""Run the v2 exam HTTP smoke flow against Uvicorn and a disposable MySQL schema."""
 
 
 from datetime import datetime, time, timedelta
@@ -20,9 +20,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
 from backend.auth import hash_password
 from backend.exam_common import now
-from backend.exam_schema import render_schema
-from database import sandbox, script
-from db_settings import backend_environment, connection_options
+from exam_module.database_v2 import backend_environment, connection_options, execute, sandbox, seed_accounts
 
 
 class Http:
@@ -55,35 +53,32 @@ class Http:
         self.csrf = result["csrf_token"]
 
 
-def run_smoke(cn, stage):
+def run_smoke(cn, stage, options):
     stamp = now()
     next_monday = stamp.date() + timedelta(days=7 - stamp.weekday())
     start = datetime.combine(next_monday, time(hour=9))
     end = start + timedelta(hours=2)
     begin = next_monday - timedelta(weeks=16)
     password = secrets.token_urlsafe(24)
-    encoded = hash_password(password)
-    with cn.cursor() as cur:
-        cur.execute("DROP VIEW preflight_enrollment_result")
-        cur.execute("UPDATE term SET starts_on=%s WHERE term_code='2026-2027-1'", (begin,))
-        for login, role, teacher, student in (
-            ("exam-wire-teacher-a", "TEACHER", "T-A", None), ("exam-wire-teacher-b", "TEACHER", "T-B", None),
-            ("exam-wire-student", "STUDENT", None, "S1"), ("exam-wire-admin", "ADMIN", None, None),
-        ):
-            cur.execute("""INSERT INTO user_account(login_name,password_hash,teacher_no,student_no)
-                           VALUES (%s,%s,%s,%s)""", (login, encoded, teacher, student))
-            cur.execute("INSERT INTO user_role VALUES (%s,%s)", (cur.lastrowid, role))
+    execute(cn, "UPDATE term SET start_date=%s WHERE term_code='2026-2027-1'", (begin,))
+    seed_accounts(cn, hash_password(password), (
+        ("exam-wire-teacher-a", "TEACHER", None, "T-A"),
+        ("exam-wire-teacher-b", "TEACHER", None, "T-B"),
+        ("exam-wire-student", "STUDENT", "S1", None),
+        ("exam-wire-admin", "ADMIN", None, None),
+    ))
 
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    env = os.environ | backend_environment(connection_options())
+    env = os.environ | backend_environment(options)
     env.update(DB_NAME=cn.database, COOKIE_SECURE="0", PYTHONDONTWRITEBYTECODE="1")
     with (stage / "uvicorn-smoke.log").open("wb") as log:
         process = subprocess.Popen(
             [sys.executable, "-B", "-X", "utf8", "-m", "uvicorn", "backend.main:app",
              "--host", "127.0.0.1", "--port", str(port)],
             cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         try:
             base = f"http://127.0.0.1:{port}"
@@ -156,12 +151,10 @@ def run_smoke(cn, stage):
 def main():
     with TemporaryDirectory(prefix="exam-http-smoke-") as directory:
         stage = Path(directory)
-        install = stage / "exam-schema.sql"
-        install.write_text(render_schema(), encoding="utf-8")
+        options = connection_options()
         try:
-            with sandbox(schema=install) as cn:
-                script(cn, Path(__file__).with_name("fixtures.sql").read_text(encoding="utf-8"))
-                run_smoke(cn, stage)
+            with sandbox(options) as cn:
+                run_smoke(cn, stage, options)
         except Exception:
             log = stage / "uvicorn-smoke.log"
             if log.is_file():

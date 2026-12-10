@@ -10,6 +10,11 @@ from .exam_grading_config import Mark
 
 router = APIRouter(tags=["考试成绩"])
 FLAGS = Literal["NORMAL", "ABSENT", "DEFERRED", "VIOLATION", "CHEATING", "INELIGIBLE"]
+SCORE_AUTHORITY = """EXISTS (
+    SELECT 1 FROM section_teacher scorer
+    WHERE scorer.section_id=s.section_id AND scorer.teacher_no=%s
+      AND scorer.can_enter_score AND scorer.role<>'SUBSTITUTE'
+)"""
 
 
 class SheetInput(BaseModel):
@@ -64,17 +69,19 @@ def published_exam(db, exam_id, *, lock=False):
 def candidate(db, exam_id, enrollment_id, teacher):
     db.execute(f"""SELECT {roster.ENROLLMENT_FIELDS}
                    FROM {roster.ENROLLMENT_JOINS} JOIN exam_candidate k USING (enrollment_id)
-                   WHERE k.exam_id=%s AND e.enrollment_id=%s AND {exam.EFFECTIVE}""",
-               (exam_id, enrollment_id))
+                   JOIN section_teacher scorer ON scorer.section_id=s.section_id
+                   WHERE k.exam_id=%s AND e.enrollment_id=%s AND {exam.EFFECTIVE}
+                     AND scorer.teacher_no=%s AND scorer.can_enter_score AND scorer.role<>'SUBSTITUTE'
+                   FOR SHARE OF scorer""", (exam_id, enrollment_id, teacher))
     person = db.fetchone()
-    if not person or person["teacher_no"] != teacher:
+    if not person:
         raise HTTPException(403, "EXAM_GRADE_NOT_OWN_STUDENT")
     return person
 
 
 def ensure_teacher_has_candidates(db, exam_id, teacher):
     db.execute(f"""SELECT 1 FROM {roster.ENROLLMENT_JOINS} JOIN exam_candidate k USING (enrollment_id)
-                   WHERE k.exam_id=%s AND instructor.teacher_no=%s AND {exam.EFFECTIVE} LIMIT 1""",
+                   WHERE k.exam_id=%s AND {SCORE_AUTHORITY} AND {exam.EFFECTIVE} LIMIT 1""",
                (exam_id, teacher))
     if not db.fetchone():
         raise HTTPException(403, "EXAM_GRADE_NOT_OWN_STUDENT")
@@ -167,7 +174,7 @@ def _sheet_log(db, sheet_id, account, action, when, opinion=None):
 
 
 def _grades_for_sheet(db, context, sheet, teacher=None):
-    criteria = "" if teacher is None else " AND instructor.teacher_no=%s"
+    criteria = "" if teacher is None else f" AND {exam.EFFECTIVE} AND {SCORE_AUTHORITY}"
     params = (sheet["sheet_id"], context["exam_id"])
     if teacher is not None:
         params += (teacher,)
@@ -314,12 +321,9 @@ def student_grades(account: Account, db: exam.ExamDB, term: exam.TermFilter = No
     student_no = exam.role_identity(db, account, "STUDENT", "student_no")
     db.execute("""SELECT v.course_term AS origin_term,v.course_code,v.course_name,x.exam_id,x.exam_period,
                          x.attempt_kind,v.total_score,v.level_code,v.grade_flag,v.gpa_snapshot,v.published_at,
-                         CASE WHEN x.attempt_kind='FOLLOW_UP' AND d.enrollment_id IS NULL
-                              THEN 'MAKEUP' ELSE v.grade_flag END AS score_mark
+                         v.score_mark
                   FROM v_student_grade v JOIN grade g USING (grade_id) JOIN grade_sheet sh USING (sheet_id)
                   JOIN exam x ON x.exam_id=sh.exam_id
-                  LEFT JOIN deferral_req d ON d.enrollment_id=g.enrollment_id AND d.exam_period=x.exam_period
-                        AND d.state='APPROVED' AND d.reviewed_at<x.starts_at
                   WHERE v.student_no=%s AND x.state='PUBLISHED' AND (%s IS NULL OR v.course_term=%s)
                   ORDER BY x.starts_at,x.exam_id""", (student_no, term, term))
     return {"data": db.fetchall()}

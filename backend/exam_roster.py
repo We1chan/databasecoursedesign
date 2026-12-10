@@ -6,9 +6,15 @@ from . import exam_common as exam
 
 
 ENROLLMENT_FIELDS = """e.enrollment_id,e.student_no,st.student_name,s.section_id,
-                       instructor.teacher_no,s.offered_credits,s.offered_hours,s.offered_nature"""
-ENROLLMENT_JOINS = """enrollment e JOIN student st USING (student_no) JOIN section s USING (section_id)
-                      LEFT JOIN section_teacher instructor ON instructor.section_id=s.section_id AND instructor.duty='LEAD'"""
+                       instructor.teacher_no,c.credits AS offered_credits,c.total_hours AS offered_hours,
+                       c.course_category AS offered_nature"""
+ENROLLMENT_JOINS = """enrollment e JOIN student st USING (student_no)
+                      JOIN teaching_section s USING (section_id) JOIN course c USING (course_code)
+                      LEFT JOIN (
+                          SELECT t.section_id,MIN(t.teacher_no) AS teacher_no
+                          FROM section_teacher t JOIN teacher u USING (teacher_no)
+                          WHERE t.role='LEAD' AND u.is_active GROUP BY t.section_id
+                      ) AS instructor ON instructor.section_id=s.section_id"""
 
 
 def eligible(db, term, course, period, kind, starts_at=None, *, for_publication=False):
