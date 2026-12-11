@@ -24,7 +24,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SQL_FILES = [
     "sql/00-base-schema.sql",
     "sql/01-course-schema.sql",
-    "sql/02-selection-placeholder.sql",
+    "sql/02-selection-schema.sql",
+    "sql/02-selection-routines.sql",
     "sql/03-course-routines.sql",
     "sql/04-course-views.sql",
     "sql/seed/01-bupt-2026-autumn.sql",
@@ -315,7 +316,7 @@ def main() -> int:
         sec_bd = runner.must_ok("SELECT section_id FROM teaching_section WHERE course_code='SE3007' AND section_no='01';")
         sec_arch = runner.must_ok("SELECT section_id FROM teaching_section WHERE course_code='SE3008' AND section_no='01';")
         runner.must_ok(f"""
-            UPDATE teaching_section SET status='OPEN', enrolled_count=1 WHERE section_id IN ({sec_bd}, {sec_arch});
+            UPDATE teaching_section SET status='OPEN' WHERE section_id IN ({sec_bd}, {sec_arch});
             INSERT INTO enrollment(section_id, student_no, state, is_exempt) VALUES
               ({sec_bd},   '2024130101', 'ENROLLED', 0),
               ({sec_arch}, '2024130101', 'ENROLLED', 0);
