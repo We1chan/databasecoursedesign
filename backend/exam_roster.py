@@ -17,6 +17,15 @@ ENROLLMENT_JOINS = """enrollment e JOIN student st USING (student_no)
                       ) AS instructor ON instructor.section_id=s.section_id"""
 
 
+def regular_exam(db, term, course, period, *, lock=False):
+    original = exam.active_exam(db, term, course, period, "REGULAR")
+    if original and lock:
+        original = exam.get_exam(db, original["exam_id"], lock=True)
+    if not original or original["state"] != "PUBLISHED":
+        raise HTTPException(409, "ORIGINAL_EXAM_NOT_PUBLISHED")
+    return original
+
+
 def eligible(db, term, course, period, kind, starts_at=None, *, for_publication=False):
     if kind == "REGULAR":
         db.execute(f"""SELECT {ENROLLMENT_FIELDS},'REGULAR' AS participation_kind
@@ -25,9 +34,7 @@ def eligible(db, term, course, period, kind, starts_at=None, *, for_publication=
                        ORDER BY e.enrollment_id""", (term, course))
         return db.fetchall()
 
-    original = exam.active_exam(db, term, course, period, "REGULAR")
-    if not original or original["state"] != "PUBLISHED":
-        raise HTTPException(409, "ORIGINAL_EXAM_NOT_PUBLISHED")
+    original = regular_exam(db, term, course, period)
     if starts_at is not None and starts_at < original["ends_at"]:
         raise HTTPException(409, "FOLLOW_UP_BEFORE_ORIGINAL_END")
     now = exam.now()
@@ -57,7 +64,7 @@ def eligible(db, term, course, period, kind, starts_at=None, *, for_publication=
                    LEFT JOIN gpa_rule exam_result ON exam_result.rule_id=attendance.rule_id
                         AND exam_result.scale_id=regular.scale_id
                    LEFT JOIN LATERAL (
-                       SELECT 1 AS present,rule.passed
+                       SELECT 1 AS present,CASE WHEN g.grade_flag='ABSENT' THEN 0 ELSE rule.passed END AS passed
                        FROM grade g JOIN grade_sheet sh USING (sheet_id) JOIN grade_input_window wi USING (window_id)
                        LEFT JOIN gpa_rule rule ON rule.rule_id=g.rule_id AND rule.scale_id=sh.scale_id
                        WHERE g.enrollment_id=e.enrollment_id AND sh.section_id=s.section_id

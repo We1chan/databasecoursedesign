@@ -1,5 +1,3 @@
-from datetime import datetime, time, timedelta
-
 from fastapi import HTTPException
 
 
@@ -7,9 +5,8 @@ def validate_time(context, term):
     if context["ends_at"] <= context["starts_at"]:
         raise HTTPException(422, "EXAM_TIME_ORDER")
     if context["exam_period"] == "FINAL" and context["attempt_kind"] == "REGULAR":
-        first_week = datetime.combine(term["starts_on"], time())
-        if (context["starts_at"] < first_week + timedelta(weeks=16)
-                or context["ends_at"] > first_week + timedelta(weeks=18)):
+        if (context["starts_at"] < term["final_opens_at"]
+                or context["ends_at"] > term["final_closes_at"]):
             raise HTTPException(409, "FINAL_OUTSIDE_EXAM_WEEKS")
 
 
@@ -74,7 +71,7 @@ def validate_resources(db, context, *, published=False):
         if db.fetchone():
             raise HTTPException(409, code)
 
-    if context["exam_period"] == "MIDTERM" and teaching_conflict(db, eid, starts, ends):
+    if context["exam_period"] in ("MIDTERM", "FINAL") and teaching_conflict(db, eid, starts, ends):
         raise HTTPException(409, "EXAM_TEACHING_CONFLICT")
 
     if published:

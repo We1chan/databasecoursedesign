@@ -53,12 +53,6 @@ class GradeBatch(BaseModel):
         return self
 
 
-class SheetDecision(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    action: Literal["PUBLISH", "RETURN"]
-    opinion: str | None = Field(default=None, max_length=500)
-
-
 def published_exam(db, exam_id, *, lock=False):
     context = exam.get_exam(db, exam_id, lock=lock)
     if context["state"] != "PUBLISHED":
@@ -168,9 +162,9 @@ def complete_sheet(db, exam_id, sheet_id):
         raise HTTPException(409, "EXAM_GRADES_INCOMPLETE")
 
 
-def _sheet_log(db, sheet_id, account, action, when, opinion=None):
-    db.execute("""INSERT INTO grade_sheet_log(sheet_id,actor_id,action_type,opinion,acted_at)
-                  VALUES (%s,%s,%s,%s,%s)""", (sheet_id, account["account_id"], action, opinion, when))
+def _sheet_log(db, sheet_id, account, action, when):
+    db.execute("""INSERT INTO grade_sheet_log(sheet_id,actor_id,action_type,acted_at)
+                  VALUES (%s,%s,%s,%s)""", (sheet_id, account["account_id"], action, when))
 
 
 def _grades_for_sheet(db, context, sheet, teacher=None):
@@ -204,6 +198,8 @@ def open_sheet(exam_id: exam.ExamId, body: SheetInput, account: Account, db: exa
         if sheet["scale_id"] != body.scale_id:
             raise HTTPException(409, "EXAM_GRADE_SHEET_SCALE_ALREADY_SET")
         return {"data": sheet}
+    if exam.now() < context["ends_at"]:
+        raise HTTPException(409, "EXAM_NOT_FINISHED")
     roster.validate_members(db, context, complete=True)
     db.execute("SELECT window_id FROM grade_input_window WHERE term_code=%s AND attempt_kind=%s FOR SHARE",
                (context["term_code"], context["attempt_kind"]))
@@ -285,34 +281,23 @@ def submit_sheet(exam_id: exam.ExamId, account: Account, db: exam.ExamDB):
     context = published_exam(db, exam_id, lock=True)
     ensure_teacher_has_candidates(db, exam_id, teacher)
     sheet = get_sheet(db, exam_id, lock=True)
-    if sheet["state"] == "SUBMITTED":
+    if sheet["state"] == "PUBLISHED":
         return {"data": sheet}
-    if sheet["state"] != "DRAFT":
+    if sheet["state"] not in ("DRAFT", "SUBMITTED"):
         raise HTTPException(409, "EXAM_GRADE_SHEET_NOT_EDITABLE")
-    now = check_window(db, context, sheet)
+
+    is_draft = sheet["state"] == "DRAFT"
+    # A legacy submission already passed the input window checks when it was turned in.
+    now = check_window(db, context, sheet) if is_draft else exam.now()
+    submitted_at = now if is_draft else sheet["submitted_at"]
+    if now < submitted_at:
+        raise HTTPException(409, "EXAM_GRADE_PUBLICATION_TIME_INVALID")
     complete_sheet(db, exam_id, sheet["sheet_id"])
-    db.execute("UPDATE grade_sheet SET state='SUBMITTED',submitted_at=%s WHERE sheet_id=%s",
-               (now, sheet["sheet_id"]))
-    _sheet_log(db, sheet["sheet_id"], account, "SUBMIT", now)
-    return {"data": get_sheet(db, exam_id)}
-
-
-@router.patch("/admin/exams/{exam_id}/grade-sheet")
-def decision_on_sheet(exam_id: exam.ExamId, body: SheetDecision, admin: exam.Admin, db: exam.ExamDB):
-    published_exam(db, exam_id, lock=True)
-    sheet = get_sheet(db, exam_id, lock=True)
-    if sheet["state"] != "SUBMITTED":
-        raise HTTPException(409, "EXAM_GRADE_SHEET_NOT_SUBMITTED")
-    now = exam.now()
-    if body.action == "PUBLISH":
-        complete_sheet(db, exam_id, sheet["sheet_id"])
-        if now < sheet["submitted_at"]:
-            raise HTTPException(409, "EXAM_GRADE_REVIEW_TIME_INVALID")
-        db.execute("UPDATE grade_sheet SET state='PUBLISHED',published_at=%s WHERE sheet_id=%s",
-                   (now, sheet["sheet_id"]))
-    else:
-        db.execute("UPDATE grade_sheet SET state='DRAFT',submitted_at=NULL WHERE sheet_id=%s", (sheet["sheet_id"],))
-    _sheet_log(db, sheet["sheet_id"], admin, body.action, now, body.opinion)
+    db.execute("""UPDATE grade_sheet SET state='PUBLISHED',submitted_at=%s,published_at=%s
+                  WHERE sheet_id=%s""", (submitted_at, now, sheet["sheet_id"]))
+    if is_draft:
+        _sheet_log(db, sheet["sheet_id"], account, "SUBMIT", now)
+    _sheet_log(db, sheet["sheet_id"], account, "PUBLISH", now)
     return {"data": get_sheet(db, exam_id)}
 
 

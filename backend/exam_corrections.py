@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from . import exam_common as exam, exam_grades as grades
 from .auth import Account
+from .exam_grading_config import correction_window
 
 
 router = APIRouter(tags=["考试成绩更正"])
@@ -38,6 +39,16 @@ def _snapshot(values, version):
                       default=str, ensure_ascii=False)
 
 
+def _correction_time(db, context):
+    if context["attempt_kind"] != "REGULAR":
+        return exam.now()
+    window = correction_window(db, context)
+    now = exam.now()
+    if not window["opens_at"] <= now < window["closes_at"]:
+        raise HTTPException(409, "EXAM_GRADE_CORRECTION_WINDOW_CLOSED")
+    return now
+
+
 def _list(db, where, args):
     db.execute(f"""SELECT r.request_id,r.applicant_id,r.requested_at,r.reason,r.state,k.grade_id,k.expected_version,
                           k.old_snapshot,k.proposed_snapshot,g.enrollment_id,sh.exam_id,s.term_code AS origin_term,
@@ -66,6 +77,7 @@ def request_correction(exam_id: exam.ExamId, enrollment_id: exam.EnrollmentId, b
     if grade is None:
         raise HTTPException(404, "EXAM_GRADE_NOT_FOUND")
 
+    now = _correction_time(db, context)
     updated = grades.grade_values(db, context, sheet, enrollment_id, body.score)
     if all(grade[key] == value for key, value in updated.items()):
         raise HTTPException(422, "GRADE_CORRECTION_NO_CHANGE")
@@ -74,7 +86,6 @@ def request_correction(exam_id: exam.ExamId, enrollment_id: exam.EnrollmentId, b
     if db.fetchone():
         raise HTTPException(409, "GRADE_CORRECTION_PENDING")
 
-    now = exam.now()
     db.execute("""INSERT INTO request(applicant_id,request_type,reason,requested_at)
                   VALUES (%s,'GRADE_CORRECTION',%s,%s)""", (account["account_id"], body.reason, now))
     rid = db.lastrowid
@@ -115,7 +126,7 @@ def review_correction(request_id: RequestId, body: CorrectionDecision, admin: ex
     correction = db.fetchone()
     if correction["state"] != "PENDING":
         raise HTTPException(409, "GRADE_CORRECTION_ALREADY_REVIEWED")
-    now = exam.now()
+    now = _correction_time(db, context) if body.state == "APPROVED" else exam.now()
     if now < correction["requested_at"]:
         raise HTTPException(409, "INVALID_REVIEW_TIME")
 

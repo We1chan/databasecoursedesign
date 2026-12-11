@@ -28,7 +28,7 @@ class InputWindow(BaseModel):
     @model_validator(mode="after")
     def validate_order(self):
         if self.opens_at >= self.closes_at:
-            raise ValueError("录分截止时间须晚于开放时间")
+            raise ValueError("截止时间须晚于开放时间")
         return self
 
 
@@ -92,6 +92,44 @@ def save_window(term: ScopeTerm, attempt_kind: exam.AttemptKind, body: InputWind
     return {"data": window}
 
 
+def correction_window(db, context):
+    db.execute("""SELECT opens_at,closes_at FROM grade_correction_window
+                  WHERE term_code=%s AND exam_period=%s FOR SHARE""",
+               (context["term_code"], context["exam_period"]))
+    window = db.fetchone()
+    if window is None:
+        raise HTTPException(409, "EXAM_GRADE_CORRECTION_WINDOW_NOT_CONFIGURED")
+    return window
+
+
+@router.put("/admin/exam-grade-correction-windows/{term}/{exam_period}")
+def save_correction_window(term: ScopeTerm, exam_period: exam.ExamPeriod, body: InputWindow,
+                           admin: exam.Admin, db: exam.ExamDB):
+    exam.lock_calendar(db)
+    db.execute("SELECT 1 FROM term WHERE term_code=%s", (term,))
+    if not db.fetchone():
+        raise HTTPException(404, "TERM_NOT_FOUND")
+    if exam_period == "FINAL" and body.closes_at > exam.now():
+        db.execute("""SELECT 1 FROM exam x JOIN exam_candidate k USING (exam_id)
+                      JOIN enrollment e USING (enrollment_id) JOIN teaching_section s USING (section_id)
+                      WHERE s.term_code=%s AND x.exam_period='FINAL' AND x.attempt_kind='FOLLOW_UP'
+                        AND (x.state='PUBLISHED' OR EXISTS (
+                            SELECT 1 FROM operation_log l WHERE l.action_code='EXAM_PUBLISH'
+                              AND l.target_kind='exam' AND l.target_ref=CAST(x.exam_id AS CHAR)
+                        )) LIMIT 1""", (term,))
+        if db.fetchone():
+            raise HTTPException(409, "EXAM_GRADE_CORRECTION_WINDOW_LOCKED")
+    db.execute("""INSERT INTO grade_correction_window(term_code,exam_period,opens_at,closes_at)
+                  VALUES (%s,%s,%s,%s) AS incoming
+                  ON DUPLICATE KEY UPDATE opens_at=incoming.opens_at,closes_at=incoming.closes_at""",
+               (term, exam_period, body.opens_at, body.closes_at))
+    db.execute("SELECT * FROM grade_correction_window WHERE term_code=%s AND exam_period=%s",
+               (term, exam_period))
+    window = db.fetchone()
+    exam.audit(db, admin, "EXAM_GRADE_CORRECTION_WINDOW_SAVE", "grade_correction_window", f"{term}:{exam_period}")
+    return {"data": window}
+
+
 @router.post("/admin/exam-grade-scales", status_code=201)
 def publish_scale(body: ScoreScale, admin: exam.Admin, db: exam.ExamDB):
     db.execute("""INSERT INTO grade_scale(scale_code,version_no,scale_name,value_kind,state)
@@ -116,6 +154,8 @@ def configuration(account: Account, db: exam.ExamDB):
     db.execute("""SELECT * FROM grade_input_window WHERE attempt_kind IN ('REGULAR','FOLLOW_UP')
                   ORDER BY term_code DESC,attempt_kind""")
     windows = db.fetchall()
+    db.execute("SELECT * FROM grade_correction_window ORDER BY term_code DESC,exam_period")
+    correction_windows = db.fetchall()
     db.execute("""SELECT scale_id,scale_code,version_no,scale_name,value_kind FROM grade_scale
                   WHERE state='PUBLISHED' ORDER BY scale_code,version_no DESC""")
-    return {"data": {"windows": windows, "scales": db.fetchall()}}
+    return {"data": {"windows": windows, "correction_windows": correction_windows, "scales": db.fetchall()}}

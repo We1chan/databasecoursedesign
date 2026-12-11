@@ -128,19 +128,43 @@ def run_smoke(cn, stage, options):
                 "scale_code": "WIRE", "version_no": 1, "scale_name": "接口实测", "value_kind": "NUMERIC",
                 "rules": [{"min_score": 0, "max_score": 100, "gpa": 0, "passed": False}],
             })["scale_id"]
-            admin.call("PUT", "/admin/exam-grade-windows/2026-2027-1/REGULAR", body={
-                "opens_at": (end + timedelta(hours=1)).isoformat(),
-                "closes_at": (end + timedelta(days=1)).isoformat(),
+            window_path = "/admin/exam-grade-windows/2026-2027-1/REGULAR"
+            closes = (stamp + timedelta(days=1)).isoformat()
+            admin.call("PUT", window_path, body={
+                "opens_at": (stamp + timedelta(hours=1)).isoformat(), "closes_at": closes,
             })
-            a.call("PUT", f"/teacher/exams/{eid}/grade-sheet", body={"scale_id": sid})
-            b.call("PUT", f"/teacher/exams/{eid}/grades/2", body={"total_score": 85},
+            a.call("PUT", f"/teacher/exams/{eid}/grade-sheet", body={"scale_id": sid},
+                   status=409, code="EXAM_NOT_FINISHED")
+            assert execute(cn, "SELECT COUNT(*) FROM grade_sheet WHERE exam_id=%s", (eid,)) == [(0,)]
+
+            past = draft | {"exam_period": "MIDTERM"}
+            past_time = {"starts_at": (stamp - timedelta(hours=3)).isoformat(),
+                         "ends_at": (stamp - timedelta(hours=1)).isoformat()}
+            finished = a.call("PUT", schedule, body=past | {"time": past_time, "assignments": rooms})["exam_id"]
+            assert b.call("PUT", schedule, body=past | {
+                "assignments": [{"enrollment_id": 3, "room_code": "A102"}],
+            })["exam_id"] == finished
+            admin.call("PUT", f"/admin/exams/{finished}/invigilators", body={"assignments": [
+                {"teacher_no": "T-C", "room_code": "A101"}, {"teacher_no": "T-B", "room_code": "A102"},
+            ]})
+            admin.call("POST", f"/admin/exams/{finished}/publish")
+            a.call("PUT", f"/teacher/exams/{finished}/grade-sheet", body={"scale_id": sid})
+            b.call("PUT", f"/teacher/exams/{finished}/grades/2", body={"total_score": 85},
                    status=403, code="EXAM_GRADE_NOT_OWN_STUDENT")
-            a.call("PUT", f"/teacher/exams/{eid}/grades/2", body={"total_score": 85},
+            a.call("PUT", f"/teacher/exams/{finished}/grades/2", body={"total_score": 85},
                    status=409, code="EXAM_GRADE_WINDOW_CLOSED")
-            with cn.cursor() as cur:
-                cur.execute("SELECT COUNT(*) FROM grade")
-                assert cur.fetchone() == (0,)
+            assert execute(cn, "SELECT COUNT(*) FROM grade") == [(0,)]
             print("MySQL assertion: the rejected grade writes left zero grade rows", flush=True)
+
+            admin.call("PUT", window_path, body={
+                "opens_at": (stamp - timedelta(minutes=30)).isoformat(), "closes_at": closes,
+            })
+            for teacher, enrollment, score in ((a, 1, 85), (a, 2, 76), (b, 3, 88)):
+                teacher.call("PUT", f"/teacher/exams/{finished}/grades/{enrollment}", body={"total_score": score})
+            assert s.call("GET", "/me/exam-grades") == []
+            assert b.call("POST", f"/teacher/exams/{finished}/grade-sheet/submit")["state"] == "PUBLISHED"
+            assert [(row["exam_id"], row["total_score"]) for row in s.call("GET", "/me/exam-grades")] == [(finished, 85)]
+            print("MySQL and HTTP assertion: teacher submission published the complete sheet", flush=True)
         finally:
             if process.poll() is None:
                 process.terminate()

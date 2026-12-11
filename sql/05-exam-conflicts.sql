@@ -1,6 +1,16 @@
 -- Install after the v2 course routines and 05-exam-schema.sql.
 SET NAMES utf8mb4;
 
+-- These definitions can be reapplied to a database that already has exam tables.
+DROP TRIGGER IF EXISTS trg_exam_course_schedule_insert;
+DROP TRIGGER IF EXISTS trg_exam_course_schedule_update;
+DROP TRIGGER IF EXISTS trg_exam_enrollment_insert;
+DROP TRIGGER IF EXISTS trg_exam_enrollment_update;
+DROP PROCEDURE IF EXISTS sp_exam_guard_course_schedule;
+DROP PROCEDURE IF EXISTS sp_exam_guard_enrollment;
+DROP PROCEDURE IF EXISTS sp_exam_lock_calendar;
+DROP FUNCTION IF EXISTS fn_exam_teaching_overlap;
+
 DELIMITER $$
 
 -- term.start_date is the Monday of week 1. Resolve each selected week to the
@@ -63,7 +73,7 @@ BEGIN
         JOIN term t ON t.term_code = s.term_code
         JOIN period_time p1 ON p1.period_no = p_start_period
         JOIN period_time p2 ON p2.period_no = p_end_period
-        WHERE x.exam_period = 'MIDTERM' AND x.state <> 'CANCELLED'
+        WHERE x.exam_period IN ('MIDTERM', 'FINAL') AND x.state <> 'CANCELLED'
           AND s.status <> 'CANCELLED'
           AND (EXISTS (
               SELECT 1 FROM exam_candidate k
@@ -106,7 +116,7 @@ BEGIN
         JOIN period_time p1 ON p1.period_no = lesson.start_period
         JOIN period_time p2 ON p2.period_no = lesson.end_period
         WHERE candidate.student_no = p_student_no
-          AND x.exam_period = 'MIDTERM' AND x.state <> 'CANCELLED'
+          AND x.exam_period IN ('MIDTERM', 'FINAL') AND x.state <> 'CANCELLED'
           AND lesson.status = 'ACTIVE' AND s.status <> 'CANCELLED'
           AND fn_exam_teaching_overlap(x.starts_at, x.ends_at, t.start_date, t.week_count,
                   lesson.day_of_week, lesson.week_mask, p1.start_time, p2.end_time)

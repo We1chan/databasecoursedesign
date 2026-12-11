@@ -13,8 +13,11 @@ SCHEMA_FILES = (
     "04-course-views.sql",
     "05-exam-schema.sql",
     "05-exam-auth.sql",
+    "05-exam-calendar.sql",
     "05-exam-conflicts.sql",
+    "05-exam-withdrawal.sql",
     "06-exam-grading.sql",
+    "06-exam-correction-window.sql",
 )
 
 

@@ -229,7 +229,7 @@ def test_deferral_cutoffs_material_privacy_and_rebooking(lab):
     assert [(row["enrollment_id"], row["participation_kind"]) for row in follow["candidates"]] == [(1, "DEFERRED")]
 
 
-def grade_setup(lab):
+def grade_setup(lab, *, final_corrections=True):
     admin = lab.actor("exam-admin")
     scale = ok(admin.post(API + "/admin/exam-grade-scales", json={
         "scale_code": "NUM-70", "version_no": 1, "scale_name": "测试总评", "value_kind": "NUMERIC",
@@ -242,6 +242,10 @@ def grade_setup(lab):
     ):
         ok(admin.put(f"{API}/admin/exam-grade-windows/{TERM}/{kind}",
                      json={"opens_at": opens, "closes_at": closes}))
+    if final_corrections:
+        ok(admin.put(f"{API}/admin/exam-grade-correction-windows/{TERM}/FINAL", json={
+            "opens_at": "2026-12-22T00:00:00", "closes_at": "2027-02-25T09:30:00",
+        }))
     return scale
 
 
@@ -255,10 +259,6 @@ def grade(teacher, exam_id, enrollment_id, **data):
 
 def submit(teacher, exam_id):
     return teacher.post(f"{API}/teacher/exams/{exam_id}/grade-sheet/submit")
-
-
-def sheet_decision(admin, exam_id, decision):
-    return admin.patch(f"{API}/admin/exams/{exam_id}/grade-sheet", json={"action": decision})
 
 
 def official_absent_results(lab, scale_id):
@@ -283,6 +283,7 @@ def test_follow_up_and_one_sheet_per_exam_through_correction(lab):
     scale = grade_setup(lab)
     ok(apply(s1, eid), 201)
     ok(review(admin, 1, "FINAL"))
+    lab.at(FINAL + "T11:00:00")
     original_sheet = ok(sheet(a, eid, scale))["sheet_id"]
     assert ok(sheet(b, eid, scale))["sheet_id"] == original_sheet
     for teacher in ("T-C", "T-N", "T-S"):
@@ -309,10 +310,8 @@ def test_follow_up_and_one_sheet_per_exam_through_correction(lab):
     rejects(submit(a, eid), 409, "EXAM_GRADES_INCOMPLETE")
     ok(grade(b, eid, 3, grade_flag="ABSENT"))
     ok(grade(b, eid, 4, grade_flag="ABSENT"))
-    assert ok(submit(b, eid))["state"] == "SUBMITTED"
-    rejects(sheet_decision(a, eid, "PUBLISH"), 403, "FORBIDDEN")
-    rejects(sheet_decision(admin, eid, "PUB"), 422, "INVALID_INPUT")
-    assert ok(sheet_decision(admin, eid, "PUBLISH"))["state"] == "PUBLISHED"
+    rejects(submit(admin, eid), 403, "FORBIDDEN")
+    assert ok(submit(b, eid))["state"] == "PUBLISHED"
 
     lab.at("2027-02-25T09:30:00")
     when = ("2027-03-02T09:00:00", "2027-03-02T11:00:00")
@@ -329,6 +328,7 @@ def test_follow_up_and_one_sheet_per_exam_through_correction(lab):
     assert [row["exam_id"] for row in ok(s1.get(API + "/me/exams", params={"term": TERM}))] == [eid, follow]
     assert ok(s1.get(API + "/me/exams", params={"term": "2026-2027-2"})) == []
 
+    lab.at("2027-03-02T11:00:00")
     follow_sheet = ok(sheet(a, follow, scale))["sheet_id"]
     assert ok(sheet(b, follow, scale))["sheet_id"] == follow_sheet
     assert lab.sql("SELECT COUNT(*) FROM grade_sheet WHERE exam_id=%s", (follow,)) == [(1,)]
@@ -344,10 +344,8 @@ def test_follow_up_and_one_sheet_per_exam_through_correction(lab):
     assert ok(grade(b, follow, 3, total_score=75))["participation_kind"] == "MAKEUP"
     b_rows = ok(b.get(f"{API}/teacher/exams/{follow}/grade-sheet"))["grades"]
     assert [row["enrollment_id"] for row in b_rows] == [3]
-    assert ok(submit(a, follow))["state"] == "SUBMITTED"
-    assert ok(sheet_decision(admin, follow, "RETURN"))["state"] == "DRAFT"
-    assert ok(submit(a, follow))["state"] == "SUBMITTED"
-    assert ok(sheet_decision(admin, follow, "PUBLISH"))["state"] == "PUBLISHED"
+    assert ok(submit(a, follow))["state"] == "PUBLISHED"
+    assert ok(submit(b, follow))["state"] == "PUBLISHED"
 
     url = f"{API}/teacher/exams/{follow}/grades/1/corrections"
     change = {"score": {"total_score": 72}, "reason": "核对试卷后更正"}
@@ -453,8 +451,8 @@ def test_64_requests_commit_one_deferral_decision_and_one_grade(lab):
                for r in decisions) == 63
     assert lab.sql("SELECT state FROM deferral_req WHERE enrollment_id=1 AND exam_period='FINAL'") == [("APPROVED",)]
     scale = grade_setup(lab)
-    sid = ok(sheet(a, eid, scale))["sheet_id"]
     lab.at("2026-12-22T09:00:00")
+    sid = ok(sheet(a, eid, scale))["sheet_id"]
     writes = race(lambda score: grade(a, eid, 2, total_score=score), list(range(64)))
     winners = [ok(r) for r in writes if r.status_code == 200]
     assert len(winners) == 1 and winners[0]["outcome"] == "INSERTED"
@@ -521,7 +519,15 @@ def test_teaching_and_selection_cannot_introduce_exam_conflicts(lab):
     exempt = lab.sql(select, (True,))
     rejects_conflict(lab.sql, "UPDATE enrollment SET is_exempt=0 WHERE enrollment_id=%s", (exempt,))
     assert lab.sql("SELECT state,is_exempt FROM enrollment WHERE enrollment_id=%s", (exempt,)) == [("ENROLLED", 1)]
-    lab.sql("UPDATE enrollment SET state='DROPPED',is_exempt=0 WHERE enrollment_id=%s", (exempt,))
+    plan = lab.sql("""INSERT INTO program(major_code,entry_year,program_name,required_total_credits)
+                       VALUES ('SE',2025,'选课联动测试培养方案',160)""")
+    lab.sql("""INSERT INTO program_course(program_id,course_code,course_attr,suggested_term)
+               VALUES (%s,'LAB26','ELECTIVE',1)""", (plan,))
+    lab.sql("SET timestamp = UNIX_TIMESTAMP('2026-09-10 00:00:00')")
+    try:
+        lab.sql("UPDATE enrollment SET state='DROPPED',is_exempt=0 WHERE enrollment_id=%s", (exempt,))
+    finally:
+        lab.sql("SET timestamp = DEFAULT")
     reopen = "UPDATE enrollment SET state='ENROLLED' WHERE enrollment_id=%s"
     rejects_conflict(lab.sql, reopen, (exempt,))
     assert lab.sql("SELECT state FROM enrollment WHERE enrollment_id=%s", (exempt,)) == [("DROPPED",)]
@@ -582,6 +588,7 @@ def test_level_scale_rejection_and_stale_correction(lab):
     }
     rejects(admin.post(scales, json=body | {"rules": [body["rules"][0], body["rules"][0]]}), 422, "INVALID_INPUT")
     level = ok(admin.post(scales, json=body), 201)["scale_id"]
+    lab.at("2026-12-22T09:00:00")
     sid = ok(sheet(a, eid, level))["sheet_id"]
     rejects(admin.post(scales, json=body), 409, "DATA_CONFLICT")
     next_level = ok(admin.post(scales, json=body | {"version_no": 2}), 201)["scale_id"]
@@ -591,7 +598,6 @@ def test_level_scale_rejection_and_stale_correction(lab):
     assert [(row["scale_id"], row["version_no"]) for row in published_scales if row["scale_code"] == "LEVEL-TEST"] == [
         (next_level, 2), (level, 1),
     ]
-    lab.at("2026-12-22T09:00:00")
     rejects(grade(a, eid, 1, total_score=80), 422, "EXAM_GRADE_VALUE_OUTSIDE_SCALE")
     rejects(grade(a, eid, 1, level_code="UNDEFINED"), 422, "EXAM_GRADE_VALUE_OUTSIDE_SCALE")
     saved = ok(grade(a, eid, 1, level_code="pass"))
@@ -628,8 +634,8 @@ def test_grade_batch_checks_each_candidate_and_rolls_back_every_write(lab):
     eid = final_exam(lab)
     a = lab.actor("T-A")
     scale_id = grade_setup(lab)
-    sid = ok(sheet(a, eid, scale_id))["sheet_id"]
     lab.at("2026-12-22T09:00:00")
+    sid = ok(sheet(a, eid, scale_id))["sheet_id"]
     ok(grade(a, eid, 2, total_score=60))
     path = f"{API}/teacher/exams/{eid}/grades"
     first = {"enrollment_id": 1, "score": {"total_score": 50}}
@@ -672,21 +678,20 @@ def test_exam_catalog_and_draft_removal(lab):
 
 def test_student_grades_respect_publication_and_evaluation(lab):
     eid = final_exam(lab)
-    admin, a, b, s1, s2 = (lab.actor(role) for role in ("exam-admin", "T-A", "T-B", "S1", "S2"))
+    a, b, s1, s2 = (lab.actor(role) for role in ("T-A", "T-B", "S1", "S2"))
     scale = grade_setup(lab)
     config = ok(a.get(API + "/exam-grade-configuration"))
     assert {w["attempt_kind"] for w in config["windows"]} == {"REGULAR", "FOLLOW_UP"}
     assert [item["scale_id"] for item in config["scales"]] == [scale]
     rejects(s1.get(API + "/exam-grade-configuration"), 403, "FORBIDDEN")
-    ok(sheet(a, eid, scale))
     lab.at("2026-12-22T09:00:00")
+    ok(sheet(a, eid, scale))
     ok(grade(a, eid, 1, total_score=97))
     ok(grade(a, eid, 2, total_score=68))
     ok(grade(b, eid, 3, total_score=86))
     student_path = API + "/me/exam-grades"
     assert ok(s1.get(student_path)) == []
-    ok(submit(a, eid))
-    ok(sheet_decision(admin, eid, "PUBLISH"))
+    assert ok(submit(a, eid))["state"] == "PUBLISHED"
     assert [(row["exam_id"], row["total_score"]) for row in ok(s1.get(student_path))] == [(eid, 97)]
     assert [(row["exam_id"], row["total_score"]) for row in ok(s2.get(student_path))] == [(eid, 68)]
     assert ok(s1.get(student_path, params={"term": "2026-2027-2"})) == []

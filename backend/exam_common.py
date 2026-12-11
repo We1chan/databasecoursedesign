@@ -121,7 +121,9 @@ def active_exam(db, term, course, period, kind):
 
 
 def course_scope(db, term, course):
-    db.execute("""SELECT t.term_code,t.start_date AS starts_on,t.week_count FROM term t
+    db.execute("""SELECT t.term_code,t.start_date AS starts_on,t.week_count,
+                         w.opens_at AS final_opens_at,w.closes_at AS final_closes_at
+                  FROM term t JOIN v_final_exam_window w USING (term_code)
                   WHERE t.term_code=%s AND EXISTS (
                       SELECT 1 FROM teaching_section s WHERE s.term_code=t.term_code AND s.course_code=%s
                   )""", (term, course))

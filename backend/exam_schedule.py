@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from . import exam_common as exam, exam_roster as roster, exam_resources as resources
 from .auth import Account
+from .exam_grading_config import correction_window
 
 
 router = APIRouter(tags=["排考与监考"])
@@ -87,6 +88,18 @@ def _mutable(db, context):
         raise HTTPException(409, "EXAM_CANCELLED")
     exam.no_grade_sheet(db, context["exam_id"])
     exam.prevent_regular_changes_after_follow_up(db, context)
+
+
+def _check_follow_up_correction_deadline(db, context):
+    if context["exam_period"] != "FINAL" or context["attempt_kind"] != "FOLLOW_UP":
+        return
+    # Share the regular exam lock with grade correction until publication commits.
+    roster.regular_exam(db, context["term_code"], context["course_code"], context["exam_period"], lock=True)
+    window = correction_window(db, context)
+    if exam.now() < window["closes_at"]:
+        raise HTTPException(409, "ORIGINAL_CORRECTION_WINDOW_OPEN")
+    if context["starts_at"] < window["closes_at"]:
+        raise HTTPException(409, "FOLLOW_UP_BEFORE_CORRECTION_WINDOW_END")
 
 
 def _invigilators(db, exam_id):
@@ -235,6 +248,8 @@ def reschedule(exam_id: exam.ExamId, body: TimeSlot, admin: exam.Admin, db: exam
     context.update(body.model_dump())
     resources.validate_time(context, exam.course_scope(db, context["term_code"], context["course_code"]))
     published = context["state"] == "PUBLISHED"
+    if published:
+        _check_follow_up_correction_deadline(db, context)
     roster.validate_members(db, context, complete=published)
     resources.validate_resources(db, context, published=published)
     db.execute("UPDATE exam SET starts_at=%s,ends_at=%s WHERE exam_id=%s", (body.starts_at, body.ends_at, exam_id))
@@ -249,6 +264,7 @@ def publish(exam_id: exam.ExamId, admin: exam.Admin, db: exam.ExamDB):
     if context["state"] == "PUBLISHED":
         return {"data": context}
     _mutable(db, context)
+    _check_follow_up_correction_deadline(db, context)
     resources.validate_time(context, exam.course_scope(db, context["term_code"], context["course_code"]))
     roster.validate_members(db, context, complete=True)
     resources.validate_resources(db, context, published=True)
