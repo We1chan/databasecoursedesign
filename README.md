@@ -13,8 +13,8 @@ sql/
 ├── 02-selection-placeholder.sql   # [待选课 PR 替换] 最小 enrollment 占位表
 ├── 03-course-routines.sql         # [已合入基准] 课程管理原生触发器、存储过程与位图函数
 ├── 04-course-views.sql            # [已合入基准] 教务/教师/学生课表与 BIT_COUNT 学时对账视图
-├── 05-exam-*.sql                  # 排考四表、考试 API 账号扩展与双向时间冲突校验
-├── 06-exam-grading.sql            # 考试成绩、总评读取契约与成绩更正
+├── (待接入) 05-exam-*.sql         # 排考模块：外键直接挂接 teaching_section(section_id) 与 enrollment
+├── (待接入) 06-grade-*.sql        # 成绩模块：锚定 enrollment，录分权读取 section_teacher.can_enter_score
 ├── (待接入) 07-eval-*.sql         # 评教模块：锚定 enrollment，授课教师读 section_teacher/course_schedule
 ├── (待接入) 08-thesis-*.sql       # 毕设模块：课题表 + 学生选题表
 └── seed/
@@ -65,12 +65,6 @@ python3 tests/course_management/run_verify.py
 # 10,000 条仿真排课数据 EXPLAIN ANALYZE 索引优化实测对比
 python3 tests/course_management/run_benchmark.py --rows 10000 --repeats 30 --save-report tests/course_management/benchmark_result.txt
 ```
-
-### 4. 接入考试后端
-
-按编号部署 05 和 06 脚本，或使用 `python -m backend.exam_schema exam-v2.sql` 生成用于新建库的完整脚本。[考试后端部署与接口说明](backend/README.md)
-
-如需在加载考试扩展的数据库上回归课程管理，运行 `python tests/course_management/run_verify.py --with-exams`。
 
 ## 队友模块接入指南
 
