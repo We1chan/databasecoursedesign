@@ -53,7 +53,7 @@ flowchart TB
 |---:|---|---|
 | 1 | `sql/00-base-schema.sql` | 9 张全组公共基础表（`department`、`major`、`admin_class`、`student`、`teacher`、`campus`、`timetable_break`、`classroom`、`user_account`） |
 | 2 | `sql/01-course-schema.sql` | **核心 4 层 10 张表 DDL**、30 条外键、33 条 `CHECK` 约束、生成列与 3 组复合索引 |
-| 3 | `sql/02-selection-placeholder.sql` | 1 张选课模块最小 `enrollment` 占位表（待选课 PR 合入时替换为正式表） |
+| 3 | `sql/02-selection-schema.sql`、`sql/02-selection-routines.sql` | 选课模块 5 张表与触发器、存储过程、视图（见 [selection.md](selection.md)），`enrolled_count` 由选课触发器维护 |
 | 4 | `sql/03-course-routines.sql` | 2 个位图工具函数 + 9 个底层防线触发器 + 8 个存储过程（含 5 个业务入口与 3 个共享校验/同步过程） |
 | 5 | `sql/04-course-views.sql` | 4 张视图：`v_admin_schedule_overview`、`v_teacher_timetable`、`v_student_timetable`、`v_section_hours_audit` |
 | 6 | `sql/seed/01-bupt-2026-autumn.sql` | 基于 2026 秋大三上真实软工课表的正式仿真数据（5 个行政班 150 名学生、11 门课程、多类典型排课） |
@@ -150,7 +150,7 @@ flowchart TB
 | 协作模块 | 交互方向 | 对接表与字段约定 |
 |---|---|---|
 | **学籍 / 教师 / 教室 / 权限模块** | 本模块读取（外键引用） | `department(department_code)`、`major(major_code)`、`admin_class(class_no)`、`student(student_no, class_no, academic_state)`、`teacher(teacher_no, is_active)`、`classroom(room_code, seat_count, room_type, is_active)`、`user_account(account_id)` |
-| **选课模块**（`modules/selection/`） | 下游读取与更新计数 | 选课外键挂载到 `teaching_section(section_id)`（v2 不再存在 v1 的 `section` 表）；公共基础表（含 `campus`、`timetable_break`、`classroom`）一律复用 `sql/00-base-schema.sql`，不得在选课脚本中重复建表；容量上限读取 `effective_capacity`；班级范围校验读取 `section_class`（空集表示全校开放）；个人选课撞课直接查 `course_schedule` 配合 `(a.week_mask & b.week_mask) <> 0` |
+| **选课模块**（`sql/02-selection-*.sql`，见 [selection.md](selection.md)） | 下游读取与更新计数 | 选课外键挂载到 `teaching_section(section_id)`（v2 不再存在 v1 的 `section` 表）；公共基础表（含 `campus`、`timetable_break`、`classroom`）一律复用 `sql/00-base-schema.sql`，不得在选课脚本中重复建表；容量上限读取 `effective_capacity`；班级范围校验读取 `section_class`（空集表示全校开放）；个人选课撞课直接查 `course_schedule` 配合 `(a.week_mask & b.week_mask) <> 0` |
 | **排考模块**（`sql/exam-module/`） | 下游引用 | 考试主表直接关联 `teaching_section(section_id)`，无需绕连学期或教师；是否需要排期末笔试读取 `course.assessment_type` |
 | **成绩 / 评教模块** | 下游读取 | 成绩与评教锚定选课记录 `enrollment`；录分权限直接读取 `section_teacher.can_enter_score`，授课教师清单直接读 `section_teacher` 或 `course_schedule` |
 

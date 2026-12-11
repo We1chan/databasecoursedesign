@@ -262,7 +262,7 @@ def main() -> int:
         for fname in (
             "sql/00-base-schema.sql",
             "sql/01-course-schema.sql",
-            "sql/02-selection-placeholder.sql",
+            "sql/02-selection-schema.sql",
         ):
             db.run((REPO_ROOT / fname).read_text(encoding="utf-8"))
 
