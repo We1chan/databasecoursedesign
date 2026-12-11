@@ -49,13 +49,13 @@
 
 `enrollment` 上的触发器保证名单、已选人数和日志始终一致，直接在 Workbench 里 `INSERT` / `UPDATE` 也一样：
 
-1. 进入“已选”前检查：学籍在读；教学班已发布（`SCHEDULED` / `OPEN` / `IN_PROGRESS`）；同学期同一门课没有选其他教学班；与本人已选且未免听的课不冲突（同星期、节次重叠、`week_mask` 相交）。
-2. 占座：`UPDATE teaching_section SET enrolled_count = enrolled_count + 1 WHERE … AND enrolled_count < effective_capacity`，没更新到就报“名额已满”，并发下不会超选；退选时减 1。
-3. 写 `enroll_log`。存储过程通过会话变量 `@sel_ctx_*` 传入操作人、动作和事由；没经过存储过程的写入记为 `DIRECT_SQL`、操作人为空。
+1. 进入“已选”前检查（均走当前读）：学籍在读；教学班已发布（`SCHEDULED` / `OPEN` / `IN_PROGRESS`）；同学期同一门课没有选其他教学班；与本人已选且未免听的课不冲突（同星期、节次重叠、`week_mask` 相交）；若携带 `retake_app_id`，校验重修 / 补修申请归属、学期、课程、审批与缴费、修读类型匹配，且同一申请不同时用于两门在读课。
+2. 占座：`UPDATE teaching_section SET enrolled_count = enrolled_count + 1 WHERE … AND status IN ('SCHEDULED','OPEN','IN_PROGRESS') AND enrolled_count < effective_capacity`，没更新到就报状态非法或“名额已满”，并发下不会超选；退选时减 1。
+3. 写 `enroll_log`。存储过程通过会话变量 `@sel_ctx_*` 传入操作人、动作、轮次和事由；没经过存储过程的写入记为 `DIRECT_SQL`、操作人为空。
 4. 必修课（必修置入的记录、本班 `MANDATORY` 绑定的教学班、初修时本人培养方案标为必修的课程）只能由教务调整或公选停开退掉，学生和直接 `UPDATE` 都退不掉。
-5. 不能改记录的学生和教学班，不能删除记录，已结课不能回退；免听只能设在“已选”的记录上，取消免听会重新查冲突。
+5. 不能直接新增或从已退选改为 `COMPLETED`，不能改记录的学生和教学班，不能删除记录，已结课不能回退；免听只能设在“已选”的记录上，退选自动清除免听标记并撤回待审免听申请，取消免听会重新查冲突。
 
-`selection_round` 上的触发器检查轮次先后与时间重叠。
+`selection_round` 上的触发器按学期行锁串行化校验轮次先后与时间重叠，同时拦截删除或跨学期移走最后一个正选轮次。
 
 **直接写库时注意。** 选上、退选、重选会让触发器更新 `teaching_section.enrolled_count`，MySQL 不允许这样的语句本身再读 `teaching_section`（错误 1442）。所以批量造数据时不要写 `INSERT INTO enrollment … SELECT … FROM teaching_section …`，也不要用 `UPDATE enrollment JOIN teaching_section … SET state = 'DROPPED'`；先把教学班 ID 取到变量或临时表里再写。只改成 `COMPLETED` 不影响人数，可以带 `JOIN`。
 

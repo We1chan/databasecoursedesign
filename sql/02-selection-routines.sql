@@ -147,27 +147,35 @@ END$$
 -- 二、选课记录的不变量：校验、占座 / 释放名额、写日志（触发器调用）
 -- ----------------------------------------------------------------------------
 
--- 进入“已选”状态前的校验：学籍在读、教学班已发布、同课程不重复、上课时间不冲突
+-- 进入“已选”状态前的校验：学籍在读、教学班已发布、同课程不重复、上课时间不冲突、重修/补修申请有效
 DROP PROCEDURE IF EXISTS sp_sel_check_enroll$$
 CREATE PROCEDURE sp_sel_check_enroll(
-    IN p_student_no CHAR(10),
-    IN p_section_id BIGINT UNSIGNED,
-    IN p_is_exempt  BOOLEAN
+    IN p_student_no    CHAR(10),
+    IN p_section_id    BIGINT UNSIGNED,
+    IN p_is_exempt     BOOLEAN,
+    IN p_study_type    VARCHAR(16),
+    IN p_retake_app_id BIGINT UNSIGNED
 )
 chk: BEGIN
-    DECLARE v_found  TINYINT DEFAULT 1;
-    DECLARE v_acad   VARCHAR(16);
-    DECLARE v_term   CHAR(11);
-    DECLARE v_course VARCHAR(20);
-    DECLARE v_status VARCHAR(16);
-    DECLARE v_other  BIGINT UNSIGNED DEFAULT NULL;
-    DECLARE v_day    TINYINT UNSIGNED;
-    DECLARE v_from   TINYINT UNSIGNED;
-    DECLARE v_to     TINYINT UNSIGNED;
-    DECLARE v_msg    VARCHAR(255);
+    DECLARE v_found     TINYINT DEFAULT 1;
+    DECLARE v_acad      VARCHAR(16);
+    DECLARE v_term      CHAR(11);
+    DECLARE v_course    VARCHAR(20);
+    DECLARE v_status    VARCHAR(16);
+    DECLARE v_app_study VARCHAR(16) DEFAULT NULL;
+    DECLARE v_other     BIGINT UNSIGNED DEFAULT NULL;
+    DECLARE v_day       TINYINT UNSIGNED;
+    DECLARE v_from      TINYINT UNSIGNED;
+    DECLARE v_to        TINYINT UNSIGNED;
+    DECLARE v_msg       VARCHAR(255);
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_found = 0;
 
-    SELECT academic_state INTO v_acad FROM student WHERE student_no = p_student_no;
+    -- 用共享锁做当前读（避免与批量 INSERT ... SELECT ... FROM student 产生 1442）
+    SELECT academic_state
+      INTO v_acad
+      FROM student
+     WHERE student_no = p_student_no
+       FOR SHARE;
     IF v_found = 0 THEN
         LEAVE chk;  -- 学号不存在交给外键报错
     END IF;
@@ -176,10 +184,12 @@ chk: BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
     END IF;
 
+    -- 用排他锁做当前读，防止并发停开/结课与直接写库交错，也避免与占座时的 X 锁升级死锁
     SELECT term_code, course_code, status
       INTO v_term, v_course, v_status
       FROM teaching_section
-     WHERE section_id = p_section_id;
+     WHERE section_id = p_section_id
+       FOR UPDATE;
     IF v_found = 0 THEN
         LEAVE chk;  -- 教学班不存在交给外键报错
     END IF;
@@ -190,6 +200,7 @@ chk: BEGIN
     END IF;
 
     -- 同学期同一门课只能选一个教学班（当前读，看得到并发事务已提交的记录）
+    SET v_other = NULL;
     SELECT e.section_id
       INTO v_other
       FROM enrollment e
@@ -208,6 +219,7 @@ chk: BEGIN
 
     -- 上课时间冲突：同学期、同星期、节次重叠且周次位图相交（免听课不占用课表时间）
     IF NOT p_is_exempt THEN
+        SET v_other = NULL;
         SELECT b.section_id, a.day_of_week,
                GREATEST(a.start_period, b.start_period), LEAST(a.end_period, b.end_period)
           INTO v_other, v_day, v_from, v_to
@@ -227,35 +239,76 @@ chk: BEGIN
            AND e.state = 'ENROLLED'
            AND e.is_exempt = 0
          LIMIT 1
-           FOR SHARE OF e;
+           FOR SHARE OF a, b, e;
         IF v_other IS NOT NULL THEN
             SET v_msg = CONCAT('选课失败：与已选 ', fn_sel_section_label(v_other), ' 上课时间冲突（周', v_day,
                                ' 第 ', v_from, '-', v_to, ' 节）');
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
         END IF;
     END IF;
+
+    -- 重修 / 补修申请校验：归属、学期、课程、审批与缴费、修读类型须匹配，且同一申请不能同时用于两门在读课
+    IF p_retake_app_id IS NOT NULL THEN
+        SET v_app_study = NULL;
+        SELECT study_type
+          INTO v_app_study
+          FROM retake_application
+         WHERE application_id = p_retake_app_id
+           AND student_no = p_student_no
+           AND term_code = v_term
+           AND status = 'APPROVED'
+           AND payment_state IN ('NOT_REQUIRED', 'PAID')
+           AND (course_code = v_course OR replacement_course_code = v_course)
+           FOR SHARE;
+        IF v_app_study IS NULL OR NOT (v_app_study <=> p_study_type) THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = '选课失败：重修 / 补修申请未通过、未缴费，或与学生、课程、学期、修读类型不符';
+        END IF;
+
+        SET v_other = NULL;
+        SELECT e.section_id
+          INTO v_other
+          FROM enrollment e
+         WHERE e.retake_app_id = p_retake_app_id
+           AND e.state IN ('ENROLLED', 'COMPLETED')
+           AND e.section_id <> p_section_id
+         LIMIT 1
+           FOR SHARE;
+        IF v_other IS NOT NULL THEN
+            SET v_msg = CONCAT('选课失败：该重修 / 补修申请已用于 ', fn_sel_section_label(v_other), '，不能重复使用');
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+        END IF;
+    END IF;
 END$$
 
--- 占一个名额：只有已选人数 < 生效容量时才加 1，满了直接报错（带行锁的条件更新，并发下不会超卖）
+-- 占一个名额：只有教学班在开且已选人数 < 生效容量时才加 1，满了直接报错（带行锁的条件更新，并发下不会超卖）
 DROP PROCEDURE IF EXISTS sp_sel_take_seat$$
 CREATE PROCEDURE sp_sel_take_seat(IN p_section_id BIGINT UNSIGNED)
 BEGIN
     DECLARE v_planned SMALLINT UNSIGNED;
     DECLARE v_eff     SMALLINT UNSIGNED;
     DECLARE v_cnt     SMALLINT UNSIGNED;
+    DECLARE v_status  VARCHAR(16);
     DECLARE v_seat    SMALLINT UNSIGNED;
     DECLARE v_msg     VARCHAR(255);
 
     UPDATE teaching_section
        SET enrolled_count = enrolled_count + 1
      WHERE section_id = p_section_id
+       AND status IN ('SCHEDULED', 'OPEN', 'IN_PROGRESS')
        AND enrolled_count < effective_capacity;
 
     IF ROW_COUNT() = 0 THEN
-        SELECT planned_capacity, effective_capacity, enrolled_count
-          INTO v_planned, v_eff, v_cnt
+        SELECT planned_capacity, effective_capacity, enrolled_count, status
+          INTO v_planned, v_eff, v_cnt, v_status
           FROM teaching_section
-         WHERE section_id = p_section_id;
+         WHERE section_id = p_section_id
+           FOR SHARE;
+        IF v_status NOT IN ('SCHEDULED', 'OPEN', 'IN_PROGRESS') THEN
+            SET v_msg = CONCAT('选课失败：', fn_sel_section_label(p_section_id), ' 状态为 ', v_status,
+                               '（未发布、已停开或已结课）');
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+        END IF;
         SELECT MIN(r.seat_count)
           INTO v_seat
           FROM course_schedule cs
@@ -284,12 +337,23 @@ CREATE PROCEDURE sp_sel_write_log(
     IN p_round_id      BIGINT UNSIGNED
 )
 BEGIN
+    DECLARE v_action VARCHAR(20);
+    DECLARE v_round  BIGINT UNSIGNED;
+
+    SET v_action = COALESCE(@sel_ctx_action, 'DIRECT_SQL');
+    -- 存储过程显式传入的轮次为准（避免 ADJUST 退选或 DIRECT_SQL 误沿用学生原选课轮次）
+    IF @sel_ctx_action IS NOT NULL THEN
+        SET v_round = @sel_ctx_round;
+    ELSE
+        SET v_round = IF(p_old_state IS NULL, p_round_id, NULL);
+    END IF;
+
     INSERT INTO enroll_log (enrollment_id, action_type, old_state, new_state, round_id, actor_id, reason, acted_at)
     VALUES (p_enrollment_id,
-            COALESCE(@sel_ctx_action, 'DIRECT_SQL'),
+            v_action,
             p_old_state,
             p_new_state,
-            COALESCE(@sel_ctx_round, p_round_id),
+            v_round,
             @sel_ctx_actor,
             @sel_ctx_reason,
             COALESCE(@sel_ctx_time, NOW(3)));
@@ -304,8 +368,15 @@ CREATE TRIGGER trg_enrollment_bi
 BEFORE INSERT ON enrollment
 FOR EACH ROW
 BEGIN
+    IF NEW.state = 'COMPLETED' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '操作失败：不能直接新增已结课（COMPLETED）的选课记录，请先选课再结课';
+    END IF;
+    IF NEW.is_exempt = 1 AND NEW.state <> 'ENROLLED' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '免听失败：只能给在读的选课记录设置免听';
+    END IF;
     IF NEW.state = 'ENROLLED' THEN
-        CALL sp_sel_check_enroll(NEW.student_no, NEW.section_id, NEW.is_exempt);
+        CALL sp_sel_check_enroll(NEW.student_no, NEW.section_id, NEW.is_exempt, NEW.study_type, NEW.retake_app_id);
     END IF;
 END$$
 
@@ -314,7 +385,7 @@ CREATE TRIGGER trg_enrollment_ai
 AFTER INSERT ON enrollment
 FOR EACH ROW
 BEGIN
-    IF NEW.state IN ('ENROLLED', 'COMPLETED') THEN
+    IF NEW.state = 'ENROLLED' THEN
         CALL sp_sel_take_seat(NEW.section_id);
     END IF;
     CALL sp_sel_write_log(NEW.enrollment_id, NULL, NEW.state, NEW.round_id);
@@ -336,6 +407,10 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '操作失败：已结课的选课记录不能再改状态';
     END IF;
 
+    IF OLD.state = 'DROPPED' AND NEW.state = 'COMPLETED' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '操作失败：已退选的选课记录不能直接改为已结课（COMPLETED）';
+    END IF;
+
     -- 必修课只能由教务调整（ADJUST）或公选停开（CANCEL_SECTION）退掉
     IF OLD.state = 'ENROLLED' AND NEW.state = 'DROPPED'
        AND COALESCE(@sel_ctx_action, '') NOT IN ('ADJUST', 'CANCEL_SECTION')
@@ -344,12 +419,21 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
     END IF;
 
-    IF NEW.state = 'ENROLLED' AND (OLD.state <> 'ENROLLED' OR (OLD.is_exempt = 1 AND NEW.is_exempt = 0)) THEN
-        CALL sp_sel_check_enroll(NEW.student_no, NEW.section_id, NEW.is_exempt);
-    END IF;
-
     IF OLD.is_exempt = 0 AND NEW.is_exempt = 1 AND NEW.state <> 'ENROLLED' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '免听失败：只能给在读的选课记录设置免听';
+    END IF;
+
+    -- 退选自动清除免听标记，防止日后直接 UPDATE 重选时沿用旧免听跳过撞课检查
+    IF OLD.state = 'ENROLLED' AND NEW.state = 'DROPPED' THEN
+        SET NEW.is_exempt = 0;
+    END IF;
+
+    IF NEW.state = 'ENROLLED'
+       AND (OLD.state <> 'ENROLLED'
+            OR (OLD.is_exempt = 1 AND NEW.is_exempt = 0)
+            OR NOT (OLD.retake_app_id <=> NEW.retake_app_id)
+            OR OLD.study_type <> NEW.study_type) THEN
+        CALL sp_sel_check_enroll(NEW.student_no, NEW.section_id, NEW.is_exempt, NEW.study_type, NEW.retake_app_id);
     END IF;
 END$$
 
@@ -358,10 +442,15 @@ CREATE TRIGGER trg_enrollment_au
 AFTER UPDATE ON enrollment
 FOR EACH ROW
 BEGIN
-    IF OLD.state = 'DROPPED' AND NEW.state IN ('ENROLLED', 'COMPLETED') THEN
+    IF OLD.state = 'DROPPED' AND NEW.state = 'ENROLLED' THEN
         CALL sp_sel_take_seat(NEW.section_id);
-    ELSEIF OLD.state IN ('ENROLLED', 'COMPLETED') AND NEW.state = 'DROPPED' THEN
+    ELSEIF OLD.state = 'ENROLLED' AND NEW.state = 'DROPPED' THEN
         CALL sp_sel_release_seat(NEW.section_id);
+        -- 退选同步撤回该选课记录上未审批的免听申请，防止重选复用记录后被误批
+        UPDATE exempt_application
+           SET status = 'WITHDRAWN'
+         WHERE enrollment_id = NEW.enrollment_id
+           AND status = 'PENDING';
     END IF;
 
     IF NEW.state <> OLD.state THEN
@@ -388,6 +477,7 @@ CREATE PROCEDURE sp_sel_check_round(
     IN p_end      DATETIME(3)
 )
 BEGIN
+    DECLARE v_lock      INT DEFAULT 0;
     DECLARE v_name      VARCHAR(60) DEFAULT NULL;
     DECLARE v_main_cnt  INT DEFAULT 0;
     DECLARE v_main_end  DATETIME(3);
@@ -395,11 +485,15 @@ BEGIN
     DECLARE v_msg       VARCHAR(255);
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_name = NULL;
 
+    -- 按学期行锁串行化，防止直接写 selection_round 时并发写入重叠或乱序轮次
+    SELECT COUNT(*) INTO v_lock FROM term WHERE term_code = p_term FOR UPDATE;
+
     IF p_kind = 'ADD_DROP' THEN
         SELECT COUNT(*), MAX(ends_at)
           INTO v_main_cnt, v_main_end
           FROM selection_round
-         WHERE term_code = p_term AND round_kind = 'MAIN' AND round_id <> COALESCE(p_round_id, 0);
+         WHERE term_code = p_term AND round_kind = 'MAIN' AND round_id <> COALESCE(p_round_id, 0)
+           FOR SHARE;
         IF v_main_cnt = 0 THEN
             SIGNAL SQLSTATE '45000'
                 SET MESSAGE_TEXT = '设置轮次失败：本学期还没有正选轮次，退补选必须排在正选之后';
@@ -413,7 +507,8 @@ BEGIN
         SELECT MIN(starts_at)
           INTO v_add_start
           FROM selection_round
-         WHERE term_code = p_term AND round_kind = 'ADD_DROP' AND round_id <> COALESCE(p_round_id, 0);
+         WHERE term_code = p_term AND round_kind = 'ADD_DROP' AND round_id <> COALESCE(p_round_id, 0)
+           FOR SHARE;
         IF v_add_start IS NOT NULL AND p_end > v_add_start THEN
             SET v_msg = CONCAT('设置轮次失败：正选必须在退补选开始（', DATE_FORMAT(v_add_start, '%Y-%m-%d %H:%i'),
                                '）之前结束');
@@ -429,10 +524,47 @@ BEGIN
        AND round_id <> COALESCE(p_round_id, 0)
        AND starts_at < p_end
        AND ends_at > p_start
-     LIMIT 1;
+     LIMIT 1
+       FOR SHARE;
     IF v_name IS NOT NULL THEN
         SET v_msg = CONCAT('设置轮次失败：与本学期的“', v_name, '”时间重叠');
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+    END IF;
+END$$
+
+-- 防止通过 DELETE 或跨学期 UPDATE 移走最后一个正选轮次，留下孤立的退补选轮次
+DROP PROCEDURE IF EXISTS sp_sel_check_round_leave$$
+CREATE PROCEDURE sp_sel_check_round_leave(
+    IN p_round_id BIGINT UNSIGNED,
+    IN p_old_term CHAR(11)
+)
+BEGIN
+    DECLARE v_lock     INT DEFAULT 0;
+    DECLARE v_add_cnt  INT DEFAULT 0;
+    DECLARE v_main_cnt INT DEFAULT 0;
+
+    SELECT COUNT(*) INTO v_lock FROM term WHERE term_code = p_old_term FOR UPDATE;
+
+    SELECT COUNT(*)
+      INTO v_add_cnt
+      FROM selection_round
+     WHERE term_code = p_old_term
+       AND round_kind = 'ADD_DROP'
+       AND round_id <> p_round_id
+       FOR SHARE;
+
+    IF v_add_cnt > 0 THEN
+        SELECT COUNT(*)
+          INTO v_main_cnt
+          FROM selection_round
+         WHERE term_code = p_old_term
+           AND round_kind = 'MAIN'
+           AND round_id <> p_round_id
+           FOR SHARE;
+        IF v_main_cnt = 0 THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = '操作失败：该学期存在退补选轮次，不能移除最后一个正选轮次';
+        END IF;
     END IF;
 END$$
 
@@ -449,9 +581,22 @@ CREATE TRIGGER trg_round_bu
 BEFORE UPDATE ON selection_round
 FOR EACH ROW
 BEGIN
+    IF OLD.round_kind = 'MAIN' AND (NEW.term_code <> OLD.term_code OR NEW.round_kind <> 'MAIN') THEN
+        CALL sp_sel_check_round_leave(OLD.round_id, OLD.term_code);
+    END IF;
     IF NEW.term_code <> OLD.term_code OR NEW.round_kind <> OLD.round_kind
        OR NEW.starts_at <> OLD.starts_at OR NEW.ends_at <> OLD.ends_at THEN
         CALL sp_sel_check_round(OLD.round_id, NEW.term_code, NEW.round_kind, NEW.starts_at, NEW.ends_at);
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_round_bd$$
+CREATE TRIGGER trg_round_bd
+BEFORE DELETE ON selection_round
+FOR EACH ROW
+BEGIN
+    IF OLD.round_kind = 'MAIN' THEN
+        CALL sp_sel_check_round_leave(OLD.round_id, OLD.term_code);
     END IF;
 END$$
 
@@ -620,6 +765,10 @@ proc: BEGIN
 
     SELECT academic_state, class_no INTO v_acad, v_class
       FROM student WHERE student_no = p_student_no FOR UPDATE;
+    IF v_acad <> 'ACTIVE' THEN
+        SET v_msg = CONCAT('选课失败：学生 ', p_student_no, ' 学籍状态为 ', v_acad, '，不能选课');
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+    END IF;
 
     SELECT s.term_code, s.course_code, c.credits
       INTO v_term, v_course, v_credits
@@ -874,11 +1023,11 @@ proc: BEGIN
                 SELECT enrolled_count, min_enrollment INTO v_cnt, v_min
                   FROM teaching_section WHERE section_id = v_sid FOR UPDATE;
                 IF v_cnt < v_min THEN
-                    SELECT COUNT(*) INTO v_n FROM enrollment WHERE section_id = v_sid AND state = 'ENROLLED';
                     CALL sp_sel_set_ctx(p_actor_id, 'CANCEL_SECTION', p_round_id,
                                         CONCAT('公共选修课已选 ', v_cnt, ' 人，低于最低开课人数 ', v_min, '，停开'),
                                         v_now);
                     UPDATE enrollment SET state = 'DROPPED' WHERE section_id = v_sid AND state = 'ENROLLED';
+                    SET v_n = ROW_COUNT();
                     UPDATE teaching_section SET status = 'CANCELLED' WHERE section_id = v_sid;
                     SET v_cancelled = v_cancelled + 1, v_dropped = v_dropped + v_n;
                 END IF;
@@ -1280,7 +1429,7 @@ SELECT e.enrollment_id,
   JOIN course c           ON c.course_code = s.course_code
   LEFT JOIN selection_round r ON r.round_id = e.round_id;
 
--- 教师上课名单：只给授课团队看本班在读学生，带免听标记
+-- 教师上课名单：只给授课团队看本班在读学生，带免听标记（排除已停开教学班）
 CREATE OR REPLACE VIEW v_section_roster AS
 SELECT x.teacher_no,
        x.role,
@@ -1294,7 +1443,7 @@ SELECT x.teacher_no,
        e.study_type,
        e.is_exempt
   FROM section_teacher x
-  JOIN teaching_section s ON s.section_id = x.section_id
+  JOIN teaching_section s ON s.section_id = x.section_id AND s.status <> 'CANCELLED'
   JOIN course c           ON c.course_code = s.course_code
   JOIN enrollment e       ON e.section_id = s.section_id AND e.state IN ('ENROLLED', 'COMPLETED')
   JOIN student st         ON st.student_no = e.student_no;

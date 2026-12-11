@@ -141,8 +141,12 @@ def main() -> int:
                         .split("\t")[0])
         e_extend = db.expect_error(
             f"UPDATE selection_round SET ends_at='2026-09-02 18:00:00' WHERE round_id={main_round};", "正选必须在退补选开始")
-        report_pass(1, "轮次先后：无正选不能设退补选，退补选不能早于正选结束，正选不能延长到退补选里，教师不能设轮次",
-                    f"{e_none} | {e_early} | {e_extend} | {e_role}")
+        e_del_main = db.expect_error(
+            f"DELETE FROM selection_round WHERE round_id={main_round};", "不能移除最后一个正选轮次")
+        e_move_main = db.expect_error(
+            f"UPDATE selection_round SET term_code='2026-2027-2' WHERE round_id={main_round};", "不能移除最后一个正选轮次")
+        report_pass(1, "轮次先后：无正选不能设退补选，退补选不能早于正选结束，正选不能延长/删除/跨学期移走，教师不能设轮次",
+                    f"{e_none} | {e_early} | {e_extend} | {e_del_main} | {e_move_main} | {e_role}")
 
         # #02 必修按行政班自动置入，人数由触发器同步，可重复执行
         expected = int(one(f"""
@@ -274,10 +278,16 @@ def main() -> int:
         one(f"CALL sp_review_exempt_application({admin}, {app}, 'APPROVED', '同意免听', '{T_ADD}');")
         one(sel("2024130103", num2, add_round, T_ADD))
         e_revert = db.expect_error(f"UPDATE enrollment SET is_exempt=0 WHERE enrollment_id={se01_rec};", "上课时间冲突")
-        report_pass(14, "免听：替别人申请被拒；《软件工程理论》免听通过后可选同时段《数值计算与分析》02，再取消免听被拦",
-                    f"{e_other} | {e_revert}")
+        # 退选自动清除免听标记，防止直接 UPDATE 重选继承旧免听跳过撞课检查
+        one(f"INSERT INTO enrollment (section_id, student_no, state, is_exempt) VALUES ({num2}, '2024130303', 'ENROLLED', 1);")
+        one(drop("2024130303", num2, add_round, T_ADD))
+        assert one(f"SELECT is_exempt FROM enrollment WHERE student_no='2024130303' AND section_id={num2};") == "0"
+        e_re_exempt = db.expect_error(
+            f"UPDATE enrollment SET state='ENROLLED' WHERE student_no='2024130303' AND section_id={num2};", "上课时间冲突")
+        report_pass(14, "免听：替别人申请被拒；通过后可选同时段课，取消免听被拦；退选自动清免听，重选不继承旧免听",
+                    f"{e_other} | {e_revert} | {e_re_exempt}")
 
-        # #15 补修：凭审批通过且已缴费的申请跨班选课
+        # #15 补修 / 重修：凭审批通过且已缴费的申请跨班选课；直接写库校验申请；同一替代申请不能双选两门课
         sno = "2024140101"
         e_cross = db.expect_error(sel(sno, se02, add_round, T_ADD), "只面向指定行政班")
         rapp = one(f"CALL sp_submit_retake_application({acc[sno]}, '{sno}', 'SE3001', '{TERM}', NULL, 'MAKEUP_STUDY', 1, "
@@ -289,13 +299,24 @@ def main() -> int:
         one(sel(sno, se02, add_round, T_ADD, app=int(rapp)))
         study = one(f"SELECT study_type FROM enrollment WHERE student_no='{sno}' AND section_id={se02};")
         assert idem == "1" and study == "MAKEUP_STUDY", (idem, study)
-        report_pass(15, "补修：信工学生直接选软工必修班被拒；补修申请通过但未缴费仍被拒；财务回写（重复回写幂等）后选上",
-                    f"{e_cross} | {e_unpaid} | 修读类型 {study}")
+        # 带替代课程的重修申请：未批直接写库被拦；通过后选了原课不能再用同一申请选替代课
+        sno2 = "2024140102"
+        rapp2 = one(f"CALL sp_submit_retake_application({acc[sno2]}, '{sno2}', 'SE3007', '{TERM}', 'SE3006', 'RETAKE', 0, "
+                    f"'原课与替代课二选一重修', '{T_ADD}');").split("\t")[0]
+        e_retake_sql = db.expect_error(
+            f"INSERT INTO enrollment (section_id, student_no, state, study_type, retake_app_id) "
+            f"VALUES ({bd}, '{sno2}', 'ENROLLED', 'RETAKE', {rapp2});",
+            "重修 / 补修申请未通过")
+        one(f"CALL sp_review_retake_application({admin}, {rapp2}, 'APPROVED', '同意重修', '{T_ADD}');")
+        one(sel(sno2, bd, add_round, T_ADD, app=int(rapp2)))
+        e_retake_dup = db.expect_error(sel(sno2, cloud, add_round, T_ADD, app=int(rapp2)), "不能重复使用")
+        report_pass(15, "补修/重修：跨班未申请与未缴费被拒，财务回写幂等；未批直接写库及同一替代申请双选均被触发器拦截",
+                    f"{e_cross} | {e_unpaid} | 修读类型 {study} | {e_retake_sql} | {e_retake_dup}")
 
         # ------------------------------------------------------------------
         section_banner("组 F｜直接写库也走同一套规则（评审第 4 条）与结果视图")
 
-        # #16 直接 INSERT / UPDATE / DELETE
+        # #16 直接 INSERT / UPDATE / DELETE 及状态机防绕过
         base = cnt(bd)
         one(f"INSERT INTO enrollment (section_id, student_no, state, is_exempt) VALUES ({bd}, '2024130301', 'ENROLLED', 0);")
         direct = eid("2024130301", bd)
@@ -306,12 +327,28 @@ def main() -> int:
         e_ins = db.expect_error(
             f"INSERT INTO enrollment (section_id, student_no, state, is_exempt) VALUES ({num1}, '2024130302', 'ENROLLED', 0);",
             "名额已满")
+        e_comp_ins = db.expect_error(
+            f"INSERT INTO enrollment (section_id, student_no, state, is_exempt) VALUES ({pe}, '2024130302', 'COMPLETED', 0);",
+            "不能直接新增已结课")
+        e_drop_comp = db.expect_error(
+            f"UPDATE enrollment SET state='COMPLETED' WHERE enrollment_id={direct};",
+            "不能直接改为已结课")
+        e_drop_ex = db.expect_error(
+            f"INSERT INTO enrollment (section_id, student_no, state, is_exempt) VALUES ({bd}, '2024130302', 'DROPPED', 1);",
+            "只能给在读的选课记录设置免听")
         e_del = db.expect_error(f"DELETE FROM enrollment WHERE enrollment_id={direct};", "不能删除")
         e_move = db.expect_error(f"UPDATE enrollment SET section_id={num2} WHERE enrollment_id={rec};", "不能修改")
-        assert after_insert == base + 1 and cnt(bd) == base == real(bd), (base, after_insert, cnt(bd))
+        after_drop = cnt(bd)
+        assert after_insert == base + 1 and after_drop == base == real(bd), (base, after_insert, after_drop)
         assert trail == f"DIRECT_SQL:- > DROP:{acc['2024130301']}", trail
-        report_pass(16, "直接写库：INSERT 也占名额并留痕，之后正常退选人数回落；满员直接插入、删除记录、改教学班均被拦",
-                    f"大数据 {base}->{after_insert}->{cnt(bd)} | 轨迹 {trail} | {e_ins} | {e_del} | {e_move}")
+        # 教务退选学生自选记录时，enroll_log.round_id 应为 NULL 而非沿用原选课轮次
+        one(adjust(sno2, bd, "DROP", "教务核查退选"))
+        adj_drop_log = one(f"""SELECT CONCAT(action_type, '/', COALESCE(round_id, 'NULL'))
+                                 FROM enroll_log WHERE enrollment_id={eid(sno2, bd)} ORDER BY log_id DESC LIMIT 1;""")
+        assert adj_drop_log == "ADJUST/NULL", adj_drop_log
+        report_pass(16, "直接写库与状态机：INSERT 占名额留痕且可正常退选；满员/直插结课/退选改结课/删改记录均被拦；教务退选不沿用旧轮次",
+                    f"大数据 {base}->{after_insert}->{after_drop} | 轨迹 {trail} | 教务退选日志 {adj_drop_log} | "
+                    f"{e_ins} | {e_comp_ins} | {e_drop_comp} | {e_drop_ex} | {e_del} | {e_move}")
 
         # #17 全库一致性与结果视图
         mismatch = one("""
