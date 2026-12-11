@@ -3,8 +3,8 @@
 -- 适用版本：MySQL 8.0.16+ / InnoDB / utf8mb4
 --
 -- 说明：
---   本文件定义全组共同依赖的基础实体表（院系、专业、行政班、学生、教师、教室、
---   系统账户）。后续由学籍、教师、教室、权限模块在同一文件内增量扩充字段或约束，
+--   本文件定义全组共同依赖的基础实体表（院系、专业、行政班、学生、教师、校区、
+--   校区午休边界、教室、系统账户）。后续由学籍、教师、教室、权限模块在同一文件内增量扩充字段或约束，
 --   请保持现有表名、主键及已约定公共列向后兼容。
 -- ============================================================================
 
@@ -60,9 +60,28 @@ CREATE TABLE teacher (
     CONSTRAINT ck_teacher_active CHECK (is_active IN (0, 1))
 ) ENGINE=InnoDB COMMENT='公共基础表：教师';
 
--- 6. 教室/教学场地（来自教室管理模块）
+-- 6. 校区（来自教室管理模块；表名与列名沿用 v1 及选课模块 campus 契约）
+CREATE TABLE campus (
+    campus_code VARCHAR(10) PRIMARY KEY,
+    campus_name VARCHAR(60) NOT NULL
+) ENGINE=InnoDB COMMENT='公共基础表：校区';
+
+-- 7. 校区午休边界（沿用 v1 sql/09-campus-lunch-break.sql 的 timetable_break 契约）
+--    同一段连排的时间跨度不得与 (morning_end, afternoon_start) 午休窗口重叠，
+--    例如校本部/沙河 12:15-13:00 禁止第 5-6 节连排。
+CREATE TABLE timetable_break (
+    campus_code     VARCHAR(10) PRIMARY KEY,
+    morning_end     TIME        NOT NULL DEFAULT '12:15:00',
+    afternoon_start TIME        NOT NULL DEFAULT '13:00:00',
+    CONSTRAINT fk_break_campus FOREIGN KEY (campus_code) REFERENCES campus (campus_code)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT ck_break_order  CHECK (morning_end < afternoon_start)
+) ENGINE=InnoDB COMMENT='公共基础表：校区午休边界';
+
+-- 8. 教室/教学场地（来自教室管理模块）
 CREATE TABLE classroom (
     room_code     VARCHAR(24)       PRIMARY KEY,
+    campus_code   VARCHAR(10)       NOT NULL,
     building      VARCHAR(60)       NOT NULL,
     room_name     VARCHAR(40)       NOT NULL,
     seat_count    SMALLINT UNSIGNED NOT NULL,
@@ -71,11 +90,12 @@ CREATE TABLE classroom (
                   NOT NULL DEFAULT 'MULTIMEDIA',
     is_active     BOOLEAN           NOT NULL DEFAULT TRUE,
     KEY ix_classroom_type_seats (is_active, room_type, seat_count),
+    CONSTRAINT fk_classroom_campus FOREIGN KEY (campus_code) REFERENCES campus (campus_code),
     CONSTRAINT ck_classroom_seats  CHECK (seat_count > 0 AND exam_capacity <= seat_count),
     CONSTRAINT ck_classroom_active CHECK (is_active IN (0, 1))
 ) ENGINE=InnoDB COMMENT='公共基础表：教室与教学场地';
 
--- 7. 系统账户（来自权限/系统管理模块；供调停课审批人外键引用）
+-- 9. 系统账户（来自权限/系统管理模块；供调停课审批人外键引用）
 CREATE TABLE user_account (
     account_id    BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     login_name    VARCHAR(64) COLLATE utf8mb4_0900_as_cs NOT NULL,

@@ -163,9 +163,11 @@ INSERT INTO teacher(teacher_no,teacher_name,department_code,job_title,is_active)
 WITH RECURSIVE t(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM t WHERE n<400)
 SELECT CONCAT('T', LPAD(n,4,'0')), CONCAT('教师', n), 'CS', '副教授', 1 FROM t;
 
-INSERT INTO classroom(room_code,building,room_name,seat_count,exam_capacity,room_type,is_active)
+INSERT INTO campus(campus_code,campus_name) VALUES ('MAIN','海淀校本部');
+
+INSERT INTO classroom(room_code,campus_code,building,room_name,seat_count,exam_capacity,room_type,is_active)
 WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM r WHERE n<100)
-SELECT CONCAT('R', LPAD(n,3,'0')), '教综楼', CONCAT('R', LPAD(n,3,'0')),
+SELECT CONCAT('R', LPAD(n,3,'0')), 'MAIN', '教综楼', CONCAT('R', LPAD(n,3,'0')),
        40 + (n MOD 10)*10, 20 + (n MOD 10)*5,
        IF(n MOD 4 = 0, 'LAB', 'MULTIMEDIA'), 1
 FROM r;

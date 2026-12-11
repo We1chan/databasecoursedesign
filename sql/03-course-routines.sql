@@ -7,12 +7,14 @@
 --       - fn_make_week_mask(start_week, end_week, mode)
 --       - fn_format_week_mask(week_mask)
 --   二、核心共享校验与容量同步过程（供触发器与业务入口共用）
---       - sp_validate_schedule_row(...)  ：5道安检关 + 必修人数底线 + 不低于已选人数
+--       - sp_validate_schedule_row(...)  ：资源行加锁串行化 + 5道安检关 + 校区午休 + 必修人数底线 + 不低于已选人数
 --       - sp_sync_section_capacity(...)  ：木桶联动重算 teaching_section.effective_capacity
+--       - sp_validate_class_binding(...) ：必修行政班绑定的座位数底线与撞课复核（新增/改绑共用）
 --   三、底层触发器防线（即使直连 MySQL 手动写表也 100% 拦截脏数据）
 --       - course_schedule  : BEFORE INSERT / BEFORE UPDATE / AFTER INSERT / AFTER UPDATE / AFTER DELETE
---       - teaching_section : BEFORE UPDATE（计划容量联动 + 发布态主讲与 BIT_COUNT 学时双对账）
---       - section_class    : BEFORE INSERT（给已排课教学班追加必修行政班时复核座位数与撞课）
+--       - teaching_section : BEFORE INSERT（新建只能为草稿，生效容量强制归零）
+--                            BEFORE UPDATE（容量一律按教室木桶重算 + 发布态主讲与 BIT_COUNT 学时双对账）
+--       - section_class    : BEFORE INSERT / BEFORE UPDATE（新增或改为必修绑定时复核座位数与撞课）
 --   四、业务存储过程入口
 --       - sp_generate_sections_from_program ：按培养方案批量生成本学期草稿教学班
 --       - sp_assign_schedule                ：标准排课入口（自动填充 term_code 与 week_desc）
@@ -119,17 +121,19 @@ BEGIN
     DECLARE v_planned_cap SMALLINT UNSIGNED DEFAULT NULL;
     DECLARE v_eff_cap     SMALLINT UNSIGNED DEFAULT 0;
 
+    SELECT planned_capacity
+      INTO v_planned_cap
+      FROM teaching_section
+     WHERE section_id = p_section_id
+       FOR UPDATE;
+
     SELECT MIN(r.seat_count)
       INTO v_min_seat
       FROM course_schedule cs
       JOIN classroom r ON r.room_code = cs.room_code
      WHERE cs.section_id = p_section_id
-       AND cs.status = 'ACTIVE';
-
-    SELECT planned_capacity
-      INTO v_planned_cap
-      FROM teaching_section
-     WHERE section_id = p_section_id;
+       AND cs.status = 'ACTIVE'
+       FOR SHARE OF cs;
 
     IF v_min_seat IS NULL THEN
         SET v_eff_cap = 0;
@@ -177,12 +181,24 @@ proc_main: BEGIN
     DECLARE v_clash_extra        VARCHAR(120);
     DECLARE v_clash_start        TINYINT UNSIGNED;
     DECLARE v_clash_end          TINYINT UNSIGNED;
+    DECLARE v_lock_cnt           INT UNSIGNED;
+    DECLARE v_campus_code        VARCHAR(10);
+    DECLARE v_morning_end        TIME;
+    DECLARE v_afternoon_start    TIME;
+    DECLARE v_seg_start          TIME;
+    DECLARE v_seg_end            TIME;
     DECLARE v_msg                VARCHAR(255);
 
+    -- ------------------------------------------------------------------------
+    -- 并发防线：先按 教学班 -> 教室 -> 教师 -> 必修行政班 的固定顺序给资源行加排他锁，
+    -- 让争用同一资源的排课事务串行执行；后续冲突查询一律使用 FOR SHARE 当前读，
+    -- 保证在 REPEATABLE READ 下也能读到已提交的最新排课，而不是事务开始时的快照。
+    -- ------------------------------------------------------------------------
     SELECT status, planned_capacity, enrolled_count
       INTO v_sec_status, v_planned_cap, v_enrolled_cnt
       FROM teaching_section
-     WHERE section_id = p_section_id;
+     WHERE section_id = p_section_id
+       FOR UPDATE;
 
     -- 若本操作将某段排课改为 CANCELLED，需确保不会把已有选课学生的教学班清空至无教室可用
     IF p_status = 'CANCELLED' THEN
@@ -193,7 +209,8 @@ proc_main: BEGIN
               JOIN classroom r ON r.room_code = cs.room_code
              WHERE cs.section_id = p_section_id
                AND cs.status = 'ACTIVE'
-               AND (p_exclude_id IS NULL OR cs.schedule_id <> p_exclude_id);
+               AND (p_exclude_id IS NULL OR cs.schedule_id <> p_exclude_id)
+               FOR SHARE OF cs;
 
             IF v_other_min_seat IS NULL THEN
                 SIGNAL SQLSTATE '45000'
@@ -202,6 +219,17 @@ proc_main: BEGIN
         END IF;
         LEAVE proc_main;
     END IF;
+
+    SELECT COUNT(*) INTO v_lock_cnt FROM classroom WHERE room_code  = p_room_code  FOR UPDATE;
+    SELECT COUNT(*) INTO v_lock_cnt FROM teacher   WHERE teacher_no = p_teacher_no FOR UPDATE;
+    SELECT COUNT(*)
+      INTO v_lock_cnt
+      FROM admin_class ac
+      JOIN section_class sc ON sc.class_no = ac.class_no
+     WHERE sc.section_id = p_section_id
+       AND sc.bind_type = 'MANDATORY'
+       FOR UPDATE OF ac
+       FOR SHARE OF sc;
 
     -- ------------------------------------------------------------------------
     -- 安检关 1：基础合法性（教学班状态、学期周数边界、教师/教室状态、教室类型、容量底线）
@@ -227,8 +255,8 @@ proc_main: BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
     END IF;
 
-    SELECT is_active, room_type, seat_count
-      INTO v_room_active, v_room_type, v_seat_count
+    SELECT is_active, room_type, seat_count, campus_code
+      INTO v_room_active, v_room_type, v_seat_count, v_campus_code
       FROM classroom
      WHERE room_code = p_room_code;
 
@@ -249,13 +277,35 @@ proc_main: BEGIN
         END IF;
     END IF;
 
+    -- 校区午休边界：本段连排的实际时间跨度不得与教室所在校区的午休窗口重叠
+    -- （如校本部/沙河 12:15-13:00 禁止第 5-6 节连排；未配置午休边界的校区不限制）
+    SELECT morning_end, afternoon_start
+      INTO v_morning_end, v_afternoon_start
+      FROM timetable_break
+     WHERE campus_code = v_campus_code;
+
+    IF v_morning_end IS NOT NULL THEN
+        SELECT MIN(start_time), MAX(end_time)
+          INTO v_seg_start, v_seg_end
+          FROM period_time
+         WHERE period_no BETWEEN p_start_period AND p_end_period;
+
+        IF v_seg_start < v_afternoon_start AND v_seg_end > v_morning_end THEN
+            SET v_msg = CONCAT('[午休冲突] 教室 ', p_room_code, ' 所在校区(', v_campus_code, ')午休 ',
+                               TIME_FORMAT(v_morning_end, '%H:%i'), '-', TIME_FORMAT(v_afternoon_start, '%H:%i'),
+                               '，第', p_start_period, '-', p_end_period, '节连排跨越午休');
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+        END IF;
+    END IF;
+
     -- 必修行政班总人数座位数硬底线（选项 A：座位数不得小于绑定必修行政班的在读总人数）
     SELECT COUNT(*)
       INTO v_mandatory_students
       FROM section_class sc
       JOIN student st ON st.class_no = sc.class_no AND st.academic_state = 'ACTIVE'
      WHERE sc.section_id = p_section_id
-       AND sc.bind_type = 'MANDATORY';
+       AND sc.bind_type = 'MANDATORY'
+       FOR SHARE OF sc;
 
     IF v_mandatory_students > 0 AND v_seat_count < v_mandatory_students THEN
         SET v_msg = CONCAT('[必修人数超座] 目标教室 ', p_room_code, ' 座位数(', v_seat_count,
@@ -271,7 +321,8 @@ proc_main: BEGIN
           JOIN classroom r ON r.room_code = cs.room_code
          WHERE cs.section_id = p_section_id
            AND cs.status = 'ACTIVE'
-           AND (p_exclude_id IS NULL OR cs.schedule_id <> p_exclude_id);
+           AND (p_exclude_id IS NULL OR cs.schedule_id <> p_exclude_id)
+           FOR SHARE OF cs;
 
         SET v_new_min_seat = IF(v_other_min_seat IS NULL, v_seat_count, LEAST(v_seat_count, v_other_min_seat));
         SET v_new_eff_cap  = IF(v_planned_cap IS NULL, v_new_min_seat, LEAST(v_planned_cap, v_new_min_seat));
@@ -300,7 +351,8 @@ proc_main: BEGIN
        AND p_start_period <= cs.end_period
        AND (cs.week_mask & p_week_mask) <> 0
        AND (p_exclude_id IS NULL OR cs.schedule_id <> p_exclude_id)
-     LIMIT 1;
+     LIMIT 1
+       FOR SHARE OF cs;
 
     IF v_clash_course IS NOT NULL THEN
         SET v_msg = CONCAT('[教室冲突] 教室 ', p_room_code, ' 在周', p_day_of_week,
@@ -325,7 +377,8 @@ proc_main: BEGIN
        AND p_start_period <= cs.end_period
        AND (cs.week_mask & p_week_mask) <> 0
        AND (p_exclude_id IS NULL OR cs.schedule_id <> p_exclude_id)
-     LIMIT 1;
+     LIMIT 1
+       FOR SHARE OF cs;
 
     IF v_clash_course IS NOT NULL THEN
         SET v_msg = CONCAT('[教师冲突] 教师 ', v_teacher_name, '(', p_teacher_no, ')在周', p_day_of_week,
@@ -347,7 +400,8 @@ proc_main: BEGIN
        AND p_start_period <= cs.end_period
        AND (cs.week_mask & p_week_mask) <> 0
        AND (p_exclude_id IS NULL OR cs.schedule_id <> p_exclude_id)
-     LIMIT 1;
+     LIMIT 1
+       FOR SHARE OF cs;
 
     IF v_clash_start IS NOT NULL THEN
         SET v_msg = CONCAT('[教学班自冲突] 教学班(', p_section_id, ')在周', p_day_of_week,
@@ -379,7 +433,8 @@ proc_main: BEGIN
        AND cs.start_period <= p_end_period
        AND p_start_period <= cs.end_period
        AND (cs.week_mask & p_week_mask) <> 0
-     LIMIT 1;
+     LIMIT 1
+       FOR SHARE OF sc_self, sc_other, cs;
 
     IF v_clash_course IS NOT NULL THEN
         SET v_msg = CONCAT('[行政班冲突] 必修行政班 ', v_clash_extra, ' 在周', p_day_of_week,
@@ -413,7 +468,8 @@ proc_main: BEGIN
            AND cs.start_period <= p_end_period
            AND p_start_period <= cs.end_period
            AND (cs.week_mask & p_week_mask) <> 0
-         LIMIT 1;
+         LIMIT 1
+           FOR SHARE OF cs;
 
         IF v_clash_course IS NOT NULL THEN
             SET v_msg = CONCAT('[学生冲突] 已选学生(', v_clash_extra, ')在周', p_day_of_week,
@@ -480,7 +536,26 @@ BEGIN
     CALL sp_sync_section_capacity(OLD.section_id);
 END$$
 
--- 教学班更新防线：① 修改 planned_capacity 时实时同步木桶容量；② DRAFT -> 发布态时强制校验主讲与学时排齐
+-- 教学班新增防线：新建教学班尚无任何有效排课，只能以草稿身份进入，且生效容量只能由木桶规则推导
+DROP TRIGGER IF EXISTS trg_ts_before_insert$$
+CREATE TRIGGER trg_ts_before_insert
+BEFORE INSERT ON teaching_section
+FOR EACH ROW
+BEGIN
+    IF NEW.status <> 'DRAFT' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '[状态非法] 新建教学班只能为草稿(DRAFT)，排齐学时并配置主讲后请通过 sp_publish_section 发布';
+    END IF;
+
+    IF NEW.enrolled_count <> 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '[已选人数非法] 新建教学班的已选人数必须为 0';
+    END IF;
+
+    SET NEW.effective_capacity = 0;
+END$$
+
+-- 教学班更新防线：① 生效容量一律按木桶规则重算（禁止手工改写）；② 禁止非法状态跳转，所有进入发布态的转换均校验主讲与学时排齐
 DROP TRIGGER IF EXISTS trg_ts_before_update$$
 CREATE TRIGGER trg_ts_before_update
 BEFORE UPDATE ON teaching_section
@@ -494,14 +569,16 @@ BEGIN
     DECLARE v_sch_lab       INT UNSIGNED DEFAULT 0;
     DECLARE v_msg           VARCHAR(255);
 
-    -- 若调整了 planned_capacity，实时按现有有效排课教室木桶重算 effective_capacity
-    IF NOT (OLD.planned_capacity <=> NEW.planned_capacity) THEN
+    -- 调整 planned_capacity、手工改写 effective_capacity 或木桶同步回写时，均按现有有效排课教室重算
+    IF NOT (OLD.planned_capacity <=> NEW.planned_capacity)
+       OR NOT (OLD.effective_capacity <=> NEW.effective_capacity) THEN
         SELECT MIN(r.seat_count)
           INTO v_min_seat
           FROM course_schedule cs
           JOIN classroom r ON r.room_code = cs.room_code
          WHERE cs.section_id = NEW.section_id
-           AND cs.status = 'ACTIVE';
+           AND cs.status = 'ACTIVE'
+           FOR SHARE OF cs;
 
         IF v_min_seat IS NULL THEN
             SET NEW.effective_capacity = 0;
@@ -512,19 +589,31 @@ BEGIN
         END IF;
 
         IF NEW.enrolled_count > NEW.effective_capacity AND NEW.status NOT IN ('DRAFT', 'CANCELLED') THEN
-            SET v_msg = CONCAT('[容量低于已选人数] 调整计划容量后生效上限为 ', NEW.effective_capacity,
+            SET v_msg = CONCAT('[容量低于已选人数] 按木桶规则重算后生效上限为 ', NEW.effective_capacity,
                                '，低于当前已选人数(', NEW.enrolled_count, ')');
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
         END IF;
     END IF;
 
-    -- 从草稿推进到已排课/开放选课/开课中时：强制核验主讲教师 + BIT_COUNT 理论/实验学时双排齐
-    IF OLD.status = 'DRAFT' AND NEW.status IN ('SCHEDULED', 'OPEN', 'IN_PROGRESS') THEN
+    -- 状态转换合法性防线：已结课为终态；草稿/停开不可跳过排课直接结课
+    IF OLD.status = 'COMPLETED' AND NEW.status <> 'COMPLETED' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '[状态非法] 已结课(COMPLETED)的教学班为终态，不可变更为其他状态';
+    END IF;
+
+    IF OLD.status IN ('DRAFT', 'CANCELLED') AND NEW.status = 'COMPLETED' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '[状态非法] 草稿或已停开的教学班不可直接转为已结课(COMPLETED)';
+    END IF;
+
+    -- 任何状态进入已排课/开放选课/开课中时：强制核验主讲教师 + BIT_COUNT 理论/实验学时双排齐
+    IF OLD.status <> NEW.status AND NEW.status IN ('SCHEDULED', 'OPEN', 'IN_PROGRESS') THEN
         SELECT COUNT(*)
           INTO v_lead_cnt
           FROM section_teacher
          WHERE section_id = NEW.section_id
-           AND role = 'LEAD';
+           AND role = 'LEAD'
+           FOR SHARE;
 
         IF v_lead_cnt = 0 THEN
             SIGNAL SQLSTATE '45000'
@@ -545,7 +634,8 @@ BEGIN
           INTO v_sch_lecture, v_sch_lab
           FROM course_schedule
          WHERE section_id = NEW.section_id
-           AND status = 'ACTIVE';
+           AND status = 'ACTIVE'
+           FOR SHARE;
 
         IF v_sch_lecture <> v_req_lecture OR v_sch_lab <> v_req_lab THEN
             SET v_msg = CONCAT('[学时未排齐] 理论学时(已排', v_sch_lecture, '/应排', v_req_lecture,
@@ -555,75 +645,112 @@ BEGIN
     END IF;
 END$$
 
--- 行政班绑定防线：若给已排过课的教学班追加 MANDATORY 行政班，复核教室座位数与课表撞车
-DROP TRIGGER IF EXISTS trg_sc_before_insert$$
-CREATE TRIGGER trg_sc_before_insert
-BEFORE INSERT ON section_class
-FOR EACH ROW
+-- 行政班绑定防线：给已排过课的教学班新增 MANDATORY 绑定，或把已有绑定改为 MANDATORY 时，复核座位数与撞课
+DROP PROCEDURE IF EXISTS sp_validate_class_binding$$
+CREATE PROCEDURE sp_validate_class_binding(
+    IN p_section_id    BIGINT UNSIGNED,
+    IN p_class_no      CHAR(10),
+    IN p_ex_section_id BIGINT UNSIGNED,
+    IN p_ex_class_no   CHAR(10)
+)
+COMMENT '必修行政班绑定复核：在读总人数不超已排教室最小座位数，且不与该行政班其他必修课撞车'
 BEGIN
     DECLARE v_existing_students INT UNSIGNED DEFAULT 0;
     DECLARE v_new_students      INT UNSIGNED DEFAULT 0;
     DECLARE v_min_seat          SMALLINT UNSIGNED DEFAULT NULL;
     DECLARE v_term_code         CHAR(11);
+    DECLARE v_lock_cnt          INT UNSIGNED;
     DECLARE v_clash_course      VARCHAR(120);
     DECLARE v_msg               VARCHAR(255);
 
-    IF NEW.bind_type = 'MANDATORY' THEN
-        SELECT term_code INTO v_term_code FROM teaching_section WHERE section_id = NEW.section_id;
+    -- 与排课校验相同的加锁顺序（教学班 -> 行政班），避免并发绑定与排课交错漏检
+    SELECT term_code INTO v_term_code FROM teaching_section WHERE section_id = p_section_id FOR UPDATE;
+    SELECT COUNT(*) INTO v_lock_cnt FROM admin_class WHERE class_no = p_class_no FOR UPDATE;
 
-        SELECT MIN(r.seat_count)
-          INTO v_min_seat
-          FROM course_schedule cs
-          JOIN classroom r ON r.room_code = cs.room_code
-         WHERE cs.section_id = NEW.section_id
-           AND cs.status = 'ACTIVE';
+    SELECT MIN(r.seat_count)
+      INTO v_min_seat
+      FROM course_schedule cs
+      JOIN classroom r ON r.room_code = cs.room_code
+     WHERE cs.section_id = p_section_id
+       AND cs.status = 'ACTIVE'
+       FOR SHARE OF cs;
 
-        IF v_min_seat IS NOT NULL THEN
-            SELECT COUNT(*)
-              INTO v_existing_students
-              FROM section_class sc
-              JOIN student st ON st.class_no = sc.class_no AND st.academic_state = 'ACTIVE'
-             WHERE sc.section_id = NEW.section_id
-               AND sc.bind_type = 'MANDATORY';
+    IF v_min_seat IS NOT NULL THEN
+        -- 已有必修绑定人数（改绑场景排除被修改的原记录，避免重复计数）
+        SELECT COUNT(*)
+          INTO v_existing_students
+          FROM section_class sc
+          JOIN student st ON st.class_no = sc.class_no AND st.academic_state = 'ACTIVE'
+         WHERE sc.section_id = p_section_id
+           AND sc.bind_type = 'MANDATORY'
+           AND sc.class_no <> p_class_no
+           AND NOT (sc.section_id <=> p_ex_section_id AND sc.class_no <=> p_ex_class_no)
+           FOR SHARE OF sc;
 
-            SELECT COUNT(*)
-              INTO v_new_students
-              FROM student
-             WHERE class_no = NEW.class_no
-               AND academic_state = 'ACTIVE';
+        SELECT COUNT(*)
+          INTO v_new_students
+          FROM student
+         WHERE class_no = p_class_no
+           AND academic_state = 'ACTIVE';
 
-            IF (v_existing_students + v_new_students) > v_min_seat THEN
-                SET v_msg = CONCAT('[必修人数超座] 追加行政班 ', NEW.class_no, ' 后必修在读总人数为 ',
-                                   v_existing_students + v_new_students, '，超出已排教室最小座位数(', v_min_seat, ')');
-                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
-            END IF;
-
-            SELECT c.course_name
-              INTO v_clash_course
-              FROM course_schedule cs_self
-              JOIN section_class sc_other
-                ON sc_other.class_no = NEW.class_no
-               AND sc_other.bind_type = 'MANDATORY'
-               AND sc_other.section_id <> NEW.section_id
-              JOIN course_schedule cs_other
-                ON cs_other.section_id = sc_other.section_id
-               AND cs_other.term_code = v_term_code
-               AND cs_other.status = 'ACTIVE'
-              JOIN teaching_section ts ON ts.section_id = cs_other.section_id
-              JOIN course c ON c.course_code = ts.course_code
-             WHERE cs_self.section_id = NEW.section_id
-               AND cs_self.status = 'ACTIVE'
-               AND cs_self.day_of_week = cs_other.day_of_week
-               AND cs_self.start_period <= cs_other.end_period
-               AND cs_other.start_period <= cs_self.end_period
-               AND (cs_self.week_mask & cs_other.week_mask) <> 0
-             LIMIT 1;
-
-            IF v_clash_course IS NOT NULL THEN
-                SET v_msg = CONCAT('[行政班冲突] 行政班 ', NEW.class_no, ' 已有必修课《', v_clash_course, '》与当前排课撞车');
-                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
-            END IF;
+        IF (v_existing_students + v_new_students) > v_min_seat THEN
+            SET v_msg = CONCAT('[必修人数超座] 绑定必修行政班 ', p_class_no, ' 后必修在读总人数为 ',
+                               v_existing_students + v_new_students, '，超出已排教室最小座位数(', v_min_seat, ')');
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
         END IF;
+
+        SET v_clash_course = NULL;
+        SELECT c.course_name
+          INTO v_clash_course
+          FROM course_schedule cs_self
+          JOIN section_class sc_other
+            ON sc_other.class_no = p_class_no
+           AND sc_other.bind_type = 'MANDATORY'
+           AND sc_other.section_id <> p_section_id
+           AND NOT (sc_other.section_id <=> p_ex_section_id AND sc_other.class_no <=> p_ex_class_no)
+          JOIN course_schedule cs_other
+            ON cs_other.section_id = sc_other.section_id
+           AND cs_other.term_code = v_term_code
+           AND cs_other.status = 'ACTIVE'
+          JOIN teaching_section ts ON ts.section_id = cs_other.section_id
+          JOIN course c ON c.course_code = ts.course_code
+         WHERE cs_self.section_id = p_section_id
+           AND cs_self.status = 'ACTIVE'
+           AND cs_self.day_of_week = cs_other.day_of_week
+           AND cs_self.start_period <= cs_other.end_period
+           AND cs_other.start_period <= cs_self.end_period
+           AND (cs_self.week_mask & cs_other.week_mask) <> 0
+         LIMIT 1
+           FOR SHARE OF cs_self, sc_other, cs_other;
+
+        IF v_clash_course IS NOT NULL THEN
+            SET v_msg = CONCAT('[行政班冲突] 行政班 ', p_class_no, ' 已有必修课《', v_clash_course, '》与当前排课撞车');
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+        END IF;
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_sc_before_insert$$
+CREATE TRIGGER trg_sc_before_insert
+BEFORE INSERT ON section_class
+FOR EACH ROW
+BEGIN
+    IF NEW.bind_type = 'MANDATORY' THEN
+        CALL sp_validate_class_binding(NEW.section_id, NEW.class_no, NULL, NULL);
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_sc_before_update$$
+CREATE TRIGGER trg_sc_before_update
+BEFORE UPDATE ON section_class
+FOR EACH ROW
+BEGIN
+    -- 由 ELECTIVE_SCOPE 改为 MANDATORY，或把必修绑定改挂到其他教学班/行政班时，按新绑定重新复核
+    IF NEW.bind_type = 'MANDATORY'
+       AND NOT (OLD.bind_type = 'MANDATORY'
+                AND OLD.section_id = NEW.section_id
+                AND OLD.class_no = NEW.class_no) THEN
+        CALL sp_validate_class_binding(NEW.section_id, NEW.class_no, OLD.section_id, OLD.class_no);
     END IF;
 END$$
 
@@ -790,7 +917,7 @@ proc_adj: BEGIN
         RESIGNAL;
     END;
 
-    IF p_decision NOT IN ('APPROVED', 'REJECTED') THEN
+    IF p_decision IS NULL OR p_decision NOT IN ('APPROVED', 'REJECTED') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '[审批参数非法] 审批决定只能为 APPROVED 或 REJECTED';
     END IF;
 

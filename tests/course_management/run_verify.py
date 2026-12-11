@@ -4,7 +4,7 @@
 
 特点：
   - 零第三方 Python 依赖（仅使用 Python 标准库），默认通过本地官方 MySQL 8.0 容器执行；
-  - 每次执行创建独立验收库，完整加载 01~05 SQL 脚本，跑通 16 项业务流转与违规拦截实测；
+  - 每次执行创建独立验收库，完整加载正式 SQL 脚本，跑通 21 项业务流转、违规拦截与评审回归实测；
   - 逐项打印 MySQL 8.0 抛出的原生中文报错原文，可直接用于终期 6 分钟现场答辩演示。
 
 用法示例：
@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -77,6 +78,22 @@ class MySQLRunner:
             capture_output=True,
             env=self._env(),
         )
+
+    def spawn(self, sql: str) -> subprocess.Popen[str]:
+        """以独立 mysql 会话后台执行 SQL（用于并发双会话回归）。"""
+        proc = subprocess.Popen(
+            self._base_cmd(use_db=True),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            env=self._env(),
+        )
+        assert proc.stdin is not None
+        proc.stdin.write(sql)
+        proc.stdin.close()
+        return proc
 
     def must_ok(self, sql: str, *, use_db: bool = True, table: bool = False) -> str:
         proc = self.exec_sql(sql, use_db=use_db, table=table)
@@ -437,7 +454,187 @@ def main() -> int:
         report_pass(16, "BIT_COUNT(week_mask) 学时对账视图核验通过", "下方为实时对账快照：")
         print(audit_table)
 
-        print(f"\n全部 16 项核心验收测试 100% 通过！（MySQL {version}）")
+
+        # ------------------------------------------------------------------
+        # 组 G：PR #18 评审回归（并发排课、发布/绑定写入路径、空审批、校区午休）
+        # ------------------------------------------------------------------
+        section_banner("组 G｜PR #18 评审回归：并发串行化、写入路径全覆盖、空审批与校区午休")
+
+        def new_draft_section(section_no: str, teachers: list[str]) -> str:
+            sid = runner.must_ok(f"""
+                INSERT INTO teaching_section(term_code,course_code,section_no,offering_kind,planned_capacity)
+                VALUES ('2026-2027-1','SE3007','{section_no}','PLANNED',100);
+                SELECT LAST_INSERT_ID();
+            """)
+            rows = ",".join(
+                f"({sid},'{t}','{'LEAD' if i == 0 else 'CO_LEAD'}',{1 if i == 0 else 0})"
+                for i, t in enumerate(teachers)
+            )
+            runner.must_ok(f"INSERT INTO section_teacher VALUES {rows};")
+            return sid
+
+        def race(sql_a: str, sql_b: str) -> tuple[subprocess.CompletedProcess[str], subprocess.CompletedProcess[str]]:
+            """会话 A 写入后持锁 3 秒；会话 B 在 A 提交前已建立一致性快照并发起同资源写入。"""
+            proc_a = runner.spawn(
+                "SET SESSION innodb_lock_wait_timeout = 20;\n"
+                f"START TRANSACTION;\n{sql_a}\nDO SLEEP(3);\nCOMMIT;\n"
+            )
+            time.sleep(1)
+            res_b = runner.exec_sql(
+                "SET SESSION innodb_lock_wait_timeout = 20;\n"
+                f"START TRANSACTION WITH CONSISTENT SNAPSHOT;\n{sql_b}\nCOMMIT;\n"
+            )
+            out_a, err_a = proc_a.communicate(timeout=60)
+            res_a = subprocess.CompletedProcess(proc_a.args, proc_a.returncode, out_a, err_a)
+            return res_a, res_b
+
+        # #17 并发双会话：同教室同时段 / 同教师同时段，后到事务必须读到先到事务的提交并被拦截
+        sec_ra = new_draft_section("31", ["T1011"])
+        sec_rb = new_draft_section("32", ["T1012", "T1011"])
+        res_a, res_b = race(
+            f"CALL sp_assign_schedule({sec_ra},'T1011','N209','THEORY','MULTIMEDIA',7,11,12,fn_make_week_mask(1,2,'ALL'),@a);",
+            f"CALL sp_assign_schedule({sec_rb},'T1012','N209','THEORY','MULTIMEDIA',7,11,12,fn_make_week_mask(1,2,'ALL'),@b);",
+        )
+        assert res_a.returncode == 0, res_a.stderr
+        assert res_b.returncode != 0 and "教室冲突" in res_b.stderr, f"并发同教室未被拦截: {res_b.stderr or '会话 B 意外成功'}"
+        room_rows = runner.must_ok(
+            "SELECT COUNT(*) FROM course_schedule WHERE status='ACTIVE' AND room_code='N209' AND day_of_week=7 AND start_period=11;"
+        )
+        assert room_rows == "1", room_rows
+        res_a, res_b = race(
+            f"CALL sp_assign_schedule({sec_ra},'T1011','N307','THEORY','MULTIMEDIA',7,9,10,fn_make_week_mask(1,2,'ALL'),@a);",
+            f"CALL sp_assign_schedule({sec_rb},'T1011','N310','THEORY','MULTIMEDIA',7,9,10,fn_make_week_mask(1,2,'ALL'),@b);",
+        )
+        assert res_a.returncode == 0, res_a.stderr
+        assert res_b.returncode != 0 and "教师冲突" in res_b.stderr, f"并发同教师未被拦截: {res_b.stderr or '会话 B 意外成功'}"
+        err_b = next((ln for ln in res_b.stderr.splitlines() if "ERROR " in ln), res_b.stderr.strip())
+        # 同教学班并发排入 45 座与 120 座教室：木桶重算须取当前读最小座位数 45
+        sec_rc = new_draft_section("37", ["T1011"])
+        runner.must_ok(f"UPDATE teaching_section SET planned_capacity=120 WHERE section_id={sec_rc};")
+        res_a, res_b = race(
+            f"CALL sp_assign_schedule({sec_rc},'T1011','GEN101','THEORY','ANY',7,1,2,fn_make_week_mask(15,16,'ALL'),@a);",
+            f"CALL sp_assign_schedule({sec_rc},'T1011','N208','THEORY','MULTIMEDIA',7,3,4,fn_make_week_mask(15,16,'ALL'),@b);",
+        )
+        assert res_a.returncode == 0 and res_b.returncode == 0, f"并发同班定容异常: A={res_a.stderr} | B={res_b.stderr}"
+        assert runner.must_ok(f"SELECT COUNT(*) FROM course_schedule WHERE section_id={sec_rc} AND status='ACTIVE';") == "2"
+        rc_cap = runner.must_ok(f"SELECT effective_capacity FROM teaching_section WHERE section_id={sec_rc};")
+        assert rc_cap == "45", rc_cap
+        report_pass(17, "并发双会话串行化：同教室/同教师碰撞拦截 + 并发多教室木桶取当前读最小座(45)", err_b)
+
+        # #18 教学班新增/更新写入路径：禁止直接新建为发布态、禁止手填或手改生效容量、禁止经 COMPLETED 绕过校验
+        e_ins = runner.expect_error(
+            "INSERT INTO teaching_section(term_code,course_code,section_no,offering_kind,planned_capacity,effective_capacity,status) "
+            "VALUES ('2026-2027-1','SE3007','33','PLANNED',100,50,'SCHEDULED');",
+            "状态非法",
+        )
+        sec_cap = runner.must_ok("""
+            INSERT INTO teaching_section(term_code,course_code,section_no,offering_kind,planned_capacity,effective_capacity)
+            VALUES ('2026-2027-1','SE3007','34','PLANNED',100,999);
+            SELECT LAST_INSERT_ID();
+        """)
+        assert runner.must_ok(f"SELECT effective_capacity FROM teaching_section WHERE section_id={sec_cap};") == "0"
+        runner.must_ok(f"UPDATE teaching_section SET effective_capacity=999 WHERE section_id={sec_cloud};")
+        assert runner.must_ok(f"SELECT effective_capacity FROM teaching_section WHERE section_id={sec_cloud};") == "65"
+        runner.must_ok(f"UPDATE teaching_section SET status='CANCELLED' WHERE section_id={sec_cap};")
+        e_revive = runner.expect_error(
+            f"UPDATE teaching_section SET status='SCHEDULED' WHERE section_id={sec_cap};",
+            "缺少主讲教师",
+        )
+        e_cancel_done = runner.expect_error(
+            f"UPDATE teaching_section SET status='COMPLETED' WHERE section_id={sec_cap};",
+            "状态非法",
+        )
+        runner.must_ok(f"UPDATE teaching_section SET status='DRAFT' WHERE section_id={sec_cap};")
+        e_draft_done = runner.expect_error(
+            f"UPDATE teaching_section SET status='COMPLETED' WHERE section_id={sec_cap};",
+            "状态非法",
+        )
+        runner.must_ok(f"UPDATE teaching_section SET status='COMPLETED' WHERE section_id={sec_num};")
+        e_reopen = runner.expect_error(
+            f"UPDATE teaching_section SET status='OPEN' WHERE section_id={sec_num};",
+            "状态非法",
+        )
+        report_pass(18, "教学班写入路径全覆盖：新建草稿 + 容量不可手填/手改 + 停开恢复与终态转换拦截", f"{e_ins} | {e_revive} | {e_draft_done} | {e_reopen}")
+
+        # #19 行政班绑定改为 MANDATORY 同样复核座位数（串行及并发各 30 人双班进 45 座拦截）
+        sec_bind = new_draft_section("35", ["T1012"])
+        runner.must_ok(
+            f"CALL sp_assign_schedule({sec_bind},'T1012','GEN101','THEORY','ANY',7,1,2,fn_make_week_mask(1,2,'ALL'),@x);"
+        )
+        runner.must_ok(f"""
+            INSERT INTO section_class VALUES
+              ({sec_bind}, '2024211304', 'ELECTIVE_SCOPE'),
+              ({sec_bind}, '2024211305', 'ELECTIVE_SCOPE');
+        """)
+        runner.must_ok(f"UPDATE section_class SET bind_type='MANDATORY' WHERE section_id={sec_bind} AND class_no='2024211304';")
+        e_bind = runner.expect_error(
+            f"UPDATE section_class SET bind_type='MANDATORY' WHERE section_id={sec_bind} AND class_no='2024211305';",
+            "必修人数超座",
+        )
+        sec_bind_race = new_draft_section("38", ["T1012"])
+        runner.must_ok(
+            f"CALL sp_assign_schedule({sec_bind_race},'T1012','GEN101','THEORY','ANY',7,1,2,fn_make_week_mask(13,14,'ALL'),@x);"
+        )
+        runner.must_ok(f"""
+            INSERT INTO section_class VALUES
+              ({sec_bind_race}, '2024211304', 'ELECTIVE_SCOPE'),
+              ({sec_bind_race}, '2024211305', 'ELECTIVE_SCOPE');
+        """)
+        res_a, res_b = race(
+            f"UPDATE section_class SET bind_type='MANDATORY' WHERE section_id={sec_bind_race} AND class_no='2024211304';",
+            f"UPDATE section_class SET bind_type='MANDATORY' WHERE section_id={sec_bind_race} AND class_no='2024211305';",
+        )
+        assert res_a.returncode == 0, res_a.stderr
+        assert res_b.returncode != 0 and "必修人数超座" in res_b.stderr, f"并发改绑超座未被拦截: {res_b.stderr or '会话 B 意外成功'}"
+        assert runner.must_ok(
+            f"SELECT COUNT(*) FROM section_class WHERE section_id={sec_bind_race} AND bind_type='MANDATORY';"
+        ) == "1"
+        report_pass(19, "行政班改绑必修串行与并发复核座位数（30人放行，第2班超45座拦截）", e_bind)
+
+        # #20 空审批决定：NULL 必须被拒绝，申请保持 PENDING，原课表不变
+        adj_null = runner.must_ok(f"""
+            INSERT INTO schedule_adjustment(schedule_id,applicant_teacher_no,change_type,affected_week_mask,reason)
+            VALUES ({sch_se01},'T1001','CANCEL_WEEKS',fn_make_week_mask(9,9,'ALL'),'测试空审批决定');
+            SELECT LAST_INSERT_ID();
+        """)
+        e_null = runner.expect_error(f"CALL sp_approve_adjustment({adj_null}, {admin_id}, NULL, '空决定');", "审批参数非法")
+        assert runner.must_ok(f"SELECT status FROM schedule_adjustment WHERE adjustment_id={adj_null};") == "PENDING"
+        assert runner.must_ok(f"SELECT week_desc FROM course_schedule WHERE schedule_id={sch_se01};") == orig_desc
+        report_pass(20, "空审批决定拦截：申请保持 PENDING、原课表周次不变", e_null)
+
+        # #21 校区午休：校本部/沙河拒绝第 5-6 节连排（新增与调课两条路径），4-5、6-7 放行；未配置午休的校区不限制
+        runner.must_ok("""
+            INSERT INTO classroom (room_code, campus_code, building, room_name, seat_count, exam_capacity, room_type, is_active)
+            VALUES ('SH101', 'SHAHE', '沙河教学楼', 'SH101', 100, 50, 'MULTIMEDIA', 1);
+            INSERT INTO campus (campus_code, campus_name) VALUES ('XTC', '测试校区(未配午休)');
+            INSERT INTO classroom (room_code, campus_code, building, room_name, seat_count, exam_capacity, room_type, is_active)
+            VALUES ('XT101', 'XTC', '测试楼', 'XT101', 100, 50, 'MULTIMEDIA', 1);
+        """)
+        sec_lunch = new_draft_section("36", ["T1011"])
+        e_main = runner.expect_error(
+            f"CALL sp_assign_schedule({sec_lunch},'T1011','N307','THEORY','MULTIMEDIA',7,5,6,fn_make_week_mask(1,2,'ALL'),@x);",
+            "午休冲突",
+        )
+        e_shahe = runner.expect_error(
+            f"CALL sp_assign_schedule({sec_lunch},'T1011','SH101','THEORY','MULTIMEDIA',7,5,6,fn_make_week_mask(1,2,'ALL'),@x);",
+            "午休冲突",
+        )
+        runner.must_ok(f"CALL sp_assign_schedule({sec_lunch},'T1011','N307','THEORY','MULTIMEDIA',7,4,5,fn_make_week_mask(1,2,'ALL'),@x);")
+        runner.must_ok(f"CALL sp_assign_schedule({sec_lunch},'T1011','N310','THEORY','MULTIMEDIA',7,6,7,fn_make_week_mask(1,2,'ALL'),@x);")
+        runner.must_ok(f"CALL sp_assign_schedule({sec_lunch},'T1011','XT101','THEORY','MULTIMEDIA',7,5,6,fn_make_week_mask(3,4,'ALL'),@x);")
+        sch_am = runner.must_ok(
+            f"SELECT schedule_id FROM course_schedule WHERE section_id={sec_lunch} AND room_code='N307' AND start_period=4;"
+        )
+        adj_lunch = runner.must_ok(f"""
+            INSERT INTO schedule_adjustment(schedule_id,applicant_teacher_no,change_type,affected_week_mask,
+                new_room_code,new_day_of_week,new_start_period,new_end_period,reason)
+            VALUES ({sch_am},'T1011','MOVE_ALL',fn_make_week_mask(1,2,'ALL'),'N307',7,5,6,'调课跨午休');
+            SELECT LAST_INSERT_ID();
+        """)
+        e_adj = runner.expect_error(f"CALL sp_approve_adjustment({adj_lunch}, {admin_id}, 'APPROVED', '尝试批准');", "午休冲突")
+        report_pass(21, "校区午休：校本部/沙河 5-6 节新增与调课均拦截，4-5/6-7 及未配午休校区放行", f"{e_main} | {e_shahe} | {e_adj}")
+
+        print(f"\n全部 21 项核心验收与评审回归测试 100% 通过！（MySQL {version}）")
         if args.keep_db:
             print(f"已按 --keep-db 保留数据库 `{args.db}`，可直接连入查看。")
         return 0
