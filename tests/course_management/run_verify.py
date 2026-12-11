@@ -115,7 +115,6 @@ def main() -> int:
     parser.add_argument("--password", default="devpass123")
     parser.add_argument("--db", default="course_mgmt_verify")
     parser.add_argument("--keep-db", action="store_true", help="跑完保留验收库供现场查询")
-    parser.add_argument("--with-exams", action="store_true", help="装载考试扩展后再验证课程管理")
     args = parser.parse_args()
 
     container = args.container or None
@@ -131,14 +130,9 @@ def main() -> int:
     )
 
     try:
-        sql_files = SQL_FILES
-        if args.with_exams:
-            sys.path.insert(0, str(REPO_ROOT))
-            from backend.exam_schema import SCHEMA_FILES
-            sql_files = [f"sql/{name}" for name in SCHEMA_FILES] + [SQL_FILES[-1]]
-        for fname in sql_files:
+        for fname in SQL_FILES:
             runner.load_file(REPO_ROOT / fname)
-        print(f"已依次加载 {len(sql_files)} 份正式 SQL 脚本（公共基础、课程管理10表、触发器、存储过程、视图、2026秋真实软工数据）。")
+        print(f"已依次加载 {len(SQL_FILES)} 份正式 SQL 脚本（公共基础、课程管理10表、触发器、存储过程、视图、2026秋真实软工数据）。")
 
         # ------------------------------------------------------------------
         # 组 A：培养方案 M:N 与方案 A「一码一规格」
