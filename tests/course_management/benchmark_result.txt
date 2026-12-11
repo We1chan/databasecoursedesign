@@ -1,0 +1,61 @@
+MySQL 版本: 8.0.46
+仿真规模: course_schedule = 10,000 行 | 传统拆表 legacy_schedule_week = 140,000 行 | 重复测试 = 30 次
+
+| 对比实验 | 中位耗时 | P95 耗时 | 引擎扫描行数 | 相对提速 |
+|---|---:|---:|---:|---:|
+| 实验1A · 教室冲突（传统拆表 schedule_week + 3NF JOIN） | 0.152 ms | 0.328 ms | 100 | 1.0x |
+| 实验1B · 教室冲突（位图合表 + 3NF JOIN，无复合索引） | 0.142 ms | 0.185 ms | 100 | 1.1x |
+| 实验1C · 教室冲突（受控冗余 term_code + 覆盖复合索引 + 位图） | 0.010 ms | 0.015 ms | 0 | 16.0x |
+| 实验2A · 教师冲突（传统拆表 schedule_week + 3NF JOIN） | 4.300 ms | 4.330 ms | 10000 | 1.0x |
+| 实验2B · 教师冲突（受控冗余 term_code + 覆盖复合索引 + 位图） | 0.011 ms | 0.022 ms | 0 | 400.0x |
+| 实验3A · 空闲教室推荐（传统拆表 + 3NF JOIN） | 6.460 ms | 6.630 ms | 4631 | 1.0x |
+| 实验3B · 空闲教室推荐（受控冗余 + 覆盖复合索引 + 位图） | 0.452 ms | 0.479 ms | 219 | 14.3x |
+
+结果等价校验：3 组实验优化前后返回记录集 100% 一致。
+
+=== 实验 1A（优化前 · 传统拆表）EXPLAIN ANALYZE ===
+-> Table scan on <temporary>  (cost=28.1..28.1 rows=0.242) (actual time=0.366..0.366 rows=0 loops=1)
+    -> Temporary table with deduplication  (cost=25.6..25.6 rows=0.242) (actual time=0.364..0.364 rows=0 loops=1)
+        -> Nested loop inner join  (cost=25.5 rows=0.242) (actual time=0.346..0.346 rows=0 loops=1)
+            -> Nested loop inner join  (cost=25.5 rows=0.242) (actual time=0.345..0.345 rows=0 loops=1)
+                -> Filter: ((cs.day_of_week = 3) and (cs.`status` = 'ACTIVE') and (cs.start_period <= 4) and (3 <= cs.end_period))  (cost=25.1 rows=1.01) (actual time=0.343..0.343 rows=0 loops=1)
+                    -> Index lookup on cs using fk_cs_room (room_code='R025')  (cost=25.1 rows=100) (actual time=0.0634..0.33 rows=100 loops=1)
+                -> Filter: (ts.term_code = '2026-2027-1')  (cost=0.274 rows=0.241) (never executed)
+                    -> Single-row index lookup on ts using PRIMARY (section_id=cs.section_id)  (cost=0.274 rows=1) (never executed)
+            -> Limit: 1 row(s)  (cost=5.77 rows=1) (never executed)
+                -> Filter: (lw.week_no in (3,4,5,6,7,8,9,10))  (cost=5.77 rows=13.4) (never executed)
+                    -> Covering index lookup on lw using PRIMARY (schedule_id=cs.schedule_id)  (cost=5.77 rows=13.4) (never executed)
+
+
+=== 实验 1C（优化后 · 受控反范式 + 覆盖复合索引 + 位图）EXPLAIN ANALYZE ===
+-> Sort: cs.schedule_id  (cost=1.18 rows=1) (actual time=0.029..0.029 rows=0 loops=1)
+    -> Filter: ((cs.day_of_week = 3) and (cs.room_code = 'R025') and (cs.`status` = 'ACTIVE') and (cs.term_code = '2026-2027-1') and (cs.start_period <= 4) and (3 <= cs.end_period) and ((cs.week_mask & 1020) <> 0))  (cost=1.18 rows=1) (actual time=0.0227..0.0227 rows=0 loops=1)
+        -> Index range scan on cs using ix_cs_room_lookup over (term_code = '2026-2027-1' AND status = 'ACTIVE' AND room_code = 'R025' AND day_of_week = 3 AND start_period <= 4)  (cost=1.18 rows=1) (actual time=0.022..0.022 rows=0 loops=1)
+
+
+=== 实验 2A（优化前 · 违背最左前缀触发全表扫描）EXPLAIN ANALYZE ===
+-> Table scan on <temporary>  (cost=1024..1026 rows=2.41) (actual time=4.48..4.48 rows=0 loops=1)
+    -> Temporary table with deduplication  (cost=1023..1023 rows=2.41) (actual time=4.47..4.47 rows=0 loops=1)
+        -> Nested loop inner join  (cost=1023 rows=2.41) (actual time=4.46..4.46 rows=0 loops=1)
+            -> Nested loop inner join  (cost=1022 rows=2.41) (actual time=4.46..4.46 rows=0 loops=1)
+                -> Filter: ((cs.day_of_week = 3) and (cs.teacher_no = 'T0025') and (cs.`status` = 'ACTIVE') and (cs.start_period <= 4) and (3 <= cs.end_period))  (cost=1018 rows=10) (actual time=4.45..4.45 rows=0 loops=1)
+                    -> Index scan on cs using PRIMARY  (cost=1018 rows=9942) (actual time=0.0734..3.72 rows=10000 loops=1)
+                -> Filter: (ts.term_code = '2026-2027-1')  (cost=0.252 rows=0.241) (never executed)
+                    -> Single-row index lookup on ts using PRIMARY (section_id=cs.section_id)  (cost=0.252 rows=1) (never executed)
+            -> Limit: 1 row(s)  (cost=0.811 rows=1) (never executed)
+                -> Filter: (lw.week_no in (3,4,5,6,7,8,9,10))  (cost=0.811 rows=13.4) (never executed)
+                    -> Covering index lookup on lw using PRIMARY (schedule_id=cs.schedule_id)  (cost=0.811 rows=13.4) (never executed)
+
+
+=== 实验 2B（优化后 · 走 ix_cs_teacher_lookup 覆盖索引）EXPLAIN ANALYZE ===
+-> Sort: cs.schedule_id  (cost=1.18 rows=1) (actual time=0.0291..0.0291 rows=0 loops=1)
+    -> Filter: ((cs.day_of_week = 3) and (cs.teacher_no = 'T0025') and (cs.`status` = 'ACTIVE') and (cs.term_code = '2026-2027-1') and (cs.start_period <= 4) and (3 <= cs.end_period) and ((cs.week_mask & 1020) <> 0))  (cost=1.18 rows=1) (actual time=0.0232..0.0232 rows=0 loops=1)
+        -> Index range scan on cs using ix_cs_teacher_lookup over (term_code = '2026-2027-1' AND status = 'ACTIVE' AND teacher_no = 'T0025' AND day_of_week = 3 AND start_period <= 4)  (cost=1.18 rows=1) (actual time=0.0225..0.0225 rows=0 loops=1)
+
+
+=== 实验 3B（优化后 · 空闲教室推荐全程免回表）EXPLAIN ANALYZE ===
+-> Nested loop antijoin  (cost=87.5 rows=200) (actual time=0.0539..0.488 rows=45 loops=1)
+    -> Filter: ((r.room_type = 'MULTIMEDIA') and (r.is_active = 1) and (r.seat_count >= 70))  (cost=11.4 rows=55) (actual time=0.0285..0.0637 rows=55 loops=1)
+        -> Covering index range scan on r using ix_classroom_type_seats over (is_active = 1 AND room_type = 'MULTIMEDIA' AND 70 <= seat_count)  (cost=11.4 rows=55) (actual time=0.0251..0.045 rows=55 loops=1)
+    -> Filter: ((cs.`status` = 'ACTIVE') and (cs.term_code = '2026-2027-1') and (cs.start_period <= 4) and (3 <= cs.end_period) and ((cs.week_mask & 1020) <> 0))  (cost=3.73 rows=3.64) (actual time=0.00755..0.00755 rows=0.182 loops=55)
+        -> Covering index lookup on cs using ix_cs_room_lookup (term_code='2026-2027-1', status='ACTIVE', room_code=r.room_code, day_of_week=3)  (cost=3.73 rows=3.64) (actual time=0.00532..0.00634 rows=2.98 loops=55)
