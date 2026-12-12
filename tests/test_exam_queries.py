@@ -27,14 +27,14 @@ def exam_database(exam_sandbox):
         ("teacher-no-identity", "TEACHER", None, None),
         ("exam-admin", "ADMIN", None, None),
     ))
-    execute(exam_sandbox, """INSERT INTO exam (exam_id,exam_period,attempt_kind,starts_at,ends_at,state) VALUES
-                             (4,'FINAL','REGULAR','2026-12-21 09:00','2026-12-21 11:00','PUBLISHED'),
-                             (101,'MIDTERM','REGULAR','2026-11-04 09:00','2026-11-04 11:00','PUBLISHED'),
-                             (102,'FINAL','FOLLOW_UP','2027-03-02 09:00','2027-03-02 11:00','PUBLISHED'),
-                             (103,'MIDTERM','FOLLOW_UP','2026-11-11 09:00','2026-11-11 11:00','PUBLISHED'),
-                             (21001,'MIDTERM','REGULAR','2026-11-06 09:00','2026-11-06 11:00','DRAFT'),
-                             (21002,'MIDTERM','REGULAR','2026-11-07 09:00','2026-11-07 11:00','CANCELLED'),
-                             (21003,'MIDTERM','REGULAR','2026-11-08 09:00','2026-11-08 11:00','PUBLISHED')""")
+    execute(exam_sandbox, """INSERT INTO exam (exam_id,term_code,course_code,exam_period,attempt_kind,starts_at,ends_at,state) VALUES
+                             (4,'2026-2027-1','DB26','FINAL','REGULAR','2026-12-21 09:00','2026-12-21 11:00','PUBLISHED'),
+                             (101,'2026-2027-1','DB26','MIDTERM','REGULAR','2026-11-04 09:00','2026-11-04 11:00','PUBLISHED'),
+                             (102,'2026-2027-1','DB26','FINAL','FOLLOW_UP','2027-03-02 09:00','2027-03-02 11:00','PUBLISHED'),
+                             (103,'2026-2027-1','DB26','MIDTERM','FOLLOW_UP','2026-11-11 09:00','2026-11-11 11:00','PUBLISHED'),
+                             (21001,'2026-2027-1','DB26','BEGINNING','FOLLOW_UP','2026-09-07 09:00','2026-09-07 11:00','DRAFT'),
+                             (21002,'2026-2027-1','DB26','MIDTERM','REGULAR','2026-11-07 09:00','2026-11-07 11:00','CANCELLED'),
+                             (21003,'2026-2027-1','DB26','BEGINNING','REGULAR','2026-08-30 09:00','2026-08-30 11:00','PUBLISHED')""")
     execute(exam_sandbox, """INSERT INTO exam_candidate (exam_id,enrollment_id,room_code) VALUES
                              (4,1,'A101'),(4,2,'A101'),(4,3,'A102'),(4,4,'A102'),
                              (101,1,'A101'),(101,2,'A101'),(101,3,'A102'),

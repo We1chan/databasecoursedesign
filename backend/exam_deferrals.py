@@ -60,7 +60,7 @@ def apply_for_deferral(exam_id: exam.ExamId, body: DeferralInput, account: Accou
     exam.lock_calendar(db)
     db.execute(f"""SELECT e.enrollment_id,x.exam_period,x.starts_at
                    FROM exam x JOIN exam_candidate k USING (exam_id) JOIN enrollment e USING (enrollment_id)
-                   JOIN teaching_section s USING (section_id) JOIN course c USING (course_code)
+                   JOIN teaching_section s USING (section_id) JOIN course c ON c.course_code=x.course_code
                    WHERE x.exam_id=%s AND e.student_no=%s AND x.attempt_kind='REGULAR'
                      AND x.state='PUBLISHED' AND {exam.EFFECTIVE} LIMIT 2""", (exam_id, student))
     assignments = db.fetchall()

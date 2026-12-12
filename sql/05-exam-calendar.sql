@@ -22,52 +22,41 @@ FROM term;
 
 DELIMITER $$
 
-CREATE PROCEDURE sp_exam_check_candidate_final_window(
-    IN p_exam_id BIGINT UNSIGNED,
-    IN p_enrollment_id BIGINT UNSIGNED
+CREATE PROCEDURE sp_exam_check_final_window(
+    IN p_term_code CHAR(11),
+    IN p_starts_at DATETIME(3),
+    IN p_ends_at DATETIME(3)
 )
 BEGIN
-    IF EXISTS (
-        SELECT 1 FROM exam x
-        JOIN enrollment e ON e.enrollment_id = p_enrollment_id
-        JOIN teaching_section s USING (section_id)
-        JOIN v_final_exam_window w ON w.term_code = s.term_code
-        WHERE x.exam_id = p_exam_id AND x.exam_period = 'FINAL'
-          AND x.attempt_kind = 'REGULAR' AND x.state <> 'CANCELLED'
-          AND (x.starts_at < w.opens_at OR x.ends_at > w.closes_at)
-    ) THEN
+    DECLARE v_opens DATE;
+    SELECT fn_final_exam_opens_on(start_date, normal_teaching_ends_on)
+      INTO v_opens
+      FROM term
+     WHERE term_code = p_term_code
+     FOR SHARE;
+
+    IF p_starts_at < v_opens OR p_ends_at > DATE_ADD(v_opens, INTERVAL 14 DAY) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FINAL_OUTSIDE_EXAM_WEEKS';
     END IF;
 END$$
 
-CREATE TRIGGER trg_exam_candidate_final_window_insert
-BEFORE INSERT ON exam_candidate FOR EACH ROW
+CREATE TRIGGER trg_exam_final_window_insert
+BEFORE INSERT ON exam FOR EACH ROW
 BEGIN
-    CALL sp_exam_check_candidate_final_window(NEW.exam_id, NEW.enrollment_id);
-END$$
-
-CREATE TRIGGER trg_exam_candidate_final_window_update
-BEFORE UPDATE ON exam_candidate FOR EACH ROW
-BEGIN
-    IF NEW.exam_id <> OLD.exam_id OR NEW.enrollment_id <> OLD.enrollment_id THEN
-        CALL sp_exam_check_candidate_final_window(NEW.exam_id, NEW.enrollment_id);
+    IF NEW.exam_period = 'FINAL' AND NEW.attempt_kind = 'REGULAR' AND NEW.state <> 'CANCELLED' THEN
+        CALL sp_exam_check_final_window(NEW.term_code, NEW.starts_at, NEW.ends_at);
     END IF;
 END$$
 
 CREATE TRIGGER trg_exam_final_window_update
-BEFORE UPDATE ON exam FOR EACH ROW
+BEFORE UPDATE ON exam FOR EACH ROW FOLLOWS trg_exam_scope_update
 BEGIN
     IF NEW.exam_period = 'FINAL' AND NEW.attempt_kind = 'REGULAR' AND NEW.state <> 'CANCELLED'
        AND (NEW.starts_at <> OLD.starts_at OR NEW.ends_at <> OLD.ends_at
             OR NEW.exam_period <> OLD.exam_period OR NEW.attempt_kind <> OLD.attempt_kind
-            OR (NEW.state = 'PUBLISHED' AND OLD.state <> 'PUBLISHED'))
-       AND EXISTS (
-           SELECT 1 FROM exam_candidate k JOIN enrollment e USING (enrollment_id)
-           JOIN teaching_section s USING (section_id)
-           JOIN v_final_exam_window w ON w.term_code = s.term_code
-           WHERE k.exam_id = OLD.exam_id AND (NEW.starts_at < w.opens_at OR NEW.ends_at > w.closes_at)
-       ) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FINAL_OUTSIDE_EXAM_WEEKS';
+            OR (NEW.state = 'PUBLISHED' AND OLD.state <> 'PUBLISHED')
+            OR OLD.state = 'CANCELLED') THEN
+        CALL sp_exam_check_final_window(NEW.term_code, NEW.starts_at, NEW.ends_at);
     END IF;
 END$$
 
@@ -78,11 +67,11 @@ BEGIN
     SET v_opens = fn_final_exam_opens_on(NEW.start_date, NEW.normal_teaching_ends_on);
     IF v_opens <> fn_final_exam_opens_on(OLD.start_date, OLD.normal_teaching_ends_on)
        AND EXISTS (
-           SELECT 1 FROM teaching_section s JOIN enrollment e USING (section_id)
-           JOIN exam_candidate k USING (enrollment_id) JOIN exam x USING (exam_id)
-           WHERE s.term_code = OLD.term_code AND x.exam_period = 'FINAL'
+           SELECT 1 FROM exam x
+           WHERE x.term_code = OLD.term_code AND x.exam_period = 'FINAL'
              AND x.attempt_kind = 'REGULAR' AND x.state <> 'CANCELLED'
              AND (x.starts_at < v_opens OR x.ends_at > DATE_ADD(v_opens, INTERVAL 14 DAY))
+           FOR SHARE
        ) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'TERM_CALENDAR_CONFLICTS_WITH_FINAL_EXAMS';
     END IF;

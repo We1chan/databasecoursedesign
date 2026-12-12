@@ -16,6 +16,7 @@ AttemptKind = Literal["REGULAR", "FOLLOW_UP"]
 ExamId = Annotated[int, Path(gt=0, le=2**64 - 1)]
 EnrollmentId = Annotated[int, Path(gt=0, le=2**64 - 1)]
 TermFilter = Annotated[str | None, Query(min_length=1, max_length=11, description="原开课学期")]
+EXAM_FIELDS = "x.exam_id,x.term_code,x.course_code,x.exam_period,x.attempt_kind,x.starts_at,x.ends_at,x.state"
 EXAM_COURSE = "c.assessment_type='EXAM' AND s.status<>'CANCELLED'"
 EFFECTIVE = f"e.state IN ('ENROLLED','COMPLETED') AND {EXAM_COURSE}"
 
@@ -38,10 +39,12 @@ def local_time(value):
 
 def exam_db(db: DB):
     try:
-        db.execute("""SELECT k.exam_id FROM exam_candidate k JOIN enrollment e USING (enrollment_id)
+        db.execute("""SELECT x.term_code,x.course_code,x.active_guard
+                      FROM exam x JOIN exam_candidate k USING (exam_id)
+                      JOIN enrollment e USING (enrollment_id)
                       JOIN teaching_section s USING (section_id) LIMIT 0""")
     except ProgrammingError as error:
-        if error.args[0] != ER.NO_SUCH_TABLE:
+        if error.args[0] not in (ER.NO_SUCH_TABLE, ER.BAD_FIELD_ERROR):
             raise
         raise HTTPException(503, "EXAM_SCHEMA_UNAVAILABLE") from error
     return db
@@ -94,39 +97,30 @@ def audit(db, actor, action, target, ref):
 
 
 def get_exam(db, exam_id, *, lock=False):
-    db.execute("SELECT * FROM exam WHERE exam_id=%s" + (" FOR UPDATE" if lock else ""), (exam_id,))
+    query = f"SELECT {EXAM_FIELDS} FROM exam x WHERE x.exam_id=%s"
+    db.execute(query + (" FOR UPDATE" if lock else ""), (exam_id,))
     result = db.fetchone()
     if result is None:
         raise HTTPException(404, "EXAM_NOT_FOUND")
-    db.execute("""SELECT DISTINCT s.term_code,s.course_code
-                  FROM exam_candidate k JOIN enrollment e USING (enrollment_id)
-                  JOIN teaching_section s USING (section_id)
-                  WHERE k.exam_id=%s LIMIT 2""", (exam_id,))
-    scope = db.fetchall()
-    if len(scope) != 1:
-        raise HTTPException(409, "EXAM_ROSTER_SCOPE_INVALID")
-    return result | scope[0]
+    return result
 
 
 def active_exam(db, term, course, period, kind):
-    db.execute("""SELECT DISTINCT x.* FROM exam x JOIN exam_candidate k USING (exam_id)
-                  JOIN enrollment e USING (enrollment_id) JOIN teaching_section s USING (section_id)
-                  WHERE x.exam_period=%s AND x.attempt_kind=%s AND x.state<>'CANCELLED'
-                    AND s.term_code=%s AND s.course_code=%s
-                  ORDER BY x.exam_id LIMIT 2""", (period, kind, term, course))
-    found = db.fetchall()
-    if len(found) > 1:
-        raise HTTPException(409, "EXAM_SCOPE_HAS_MULTIPLE_ACTIVE_SESSIONS")
-    return found[0] | {"term_code": term, "course_code": course} if found else None
+    db.execute(f"""SELECT {EXAM_FIELDS} FROM exam x
+                   WHERE x.term_code=%s AND x.course_code=%s AND x.exam_period=%s AND x.attempt_kind=%s
+                     AND x.active_guard=1""", (term, course, period, kind))
+    return db.fetchone()
 
 
 def course_scope(db, term, course):
-    db.execute("""SELECT t.term_code,t.start_date AS starts_on,t.week_count,
+    db.execute("""SELECT t.term_code,c.course_code,t.start_date AS starts_on,t.week_count,
                          w.opens_at AS final_opens_at,w.closes_at AS final_closes_at
                   FROM term t JOIN v_final_exam_window w USING (term_code)
+                  JOIN course c ON c.course_code=%s
                   WHERE t.term_code=%s AND EXISTS (
-                      SELECT 1 FROM teaching_section s WHERE s.term_code=t.term_code AND s.course_code=%s
-                  )""", (term, course))
+                      SELECT 1 FROM teaching_section s
+                      WHERE s.term_code=t.term_code AND s.course_code=c.course_code
+                  )""", (course, term))
     scope = db.fetchone()
     if scope is None:
         raise HTTPException(404, "EXAM_COURSE_NOT_FOUND")

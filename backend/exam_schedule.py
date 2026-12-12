@@ -164,9 +164,8 @@ def save_follow_up_cutoff(term: TermPath, body: FollowUpCutoff, admin: exam.Admi
         raise HTTPException(404, "TERM_NOT_FOUND")
     previous_cutoff = row["final_grade_correction_closes_at"]
     if body.closes_at > (previous_cutoff or exam.now()):
-        db.execute("""SELECT 1 FROM exam x JOIN exam_candidate k USING (exam_id)
-                      JOIN enrollment e USING (enrollment_id) JOIN teaching_section s USING (section_id)
-                      WHERE s.term_code=%s AND x.exam_period='FINAL' AND x.attempt_kind='FOLLOW_UP'
+        db.execute("""SELECT 1 FROM exam x
+                      WHERE x.term_code=%s AND x.exam_period='FINAL' AND x.attempt_kind='FOLLOW_UP'
                         AND (x.state='PUBLISHED' OR EXISTS (
                             SELECT 1 FROM operation_log l WHERE l.action_code='EXAM_PUBLISH'
                               AND l.target_kind='exam' AND l.target_ref=CAST(x.exam_id AS CHAR)
@@ -187,8 +186,9 @@ def save_schedule(course_code: CourseCode, body: ScheduleInput, account: Account
     if context is None:
         if body.time is None:
             raise HTTPException(422, "FIRST_EXAM_REQUIRES_TIME")
-        context = {"term_code": body.term, "course_code": course_code, "exam_period": body.exam_period,
-                   "attempt_kind": body.attempt_kind, "state": "DRAFT", **body.time.model_dump()}
+        context = {"term_code": term_info["term_code"], "course_code": term_info["course_code"],
+                   "exam_period": body.exam_period, "attempt_kind": body.attempt_kind, "state": "DRAFT",
+                   **body.time.model_dump()}
     else:
         context = exam.get_exam(db, context["exam_id"], lock=True)
         _mutable(db, context)
@@ -197,7 +197,8 @@ def save_schedule(course_code: CourseCode, body: ScheduleInput, account: Account
 
     resources.validate_time(context, term_info)
     start = context["starts_at"]
-    eligible = roster.eligible(db, body.term, course_code, body.exam_period, body.attempt_kind, start)
+    eligible = roster.eligible(db, context["term_code"], context["course_code"], context["exam_period"],
+                               context["attempt_kind"], start)
     scope = {row["enrollment_id"]: row["section_id"] for row in eligible}
     ids = {row.enrollment_id for row in body.assignments}
     if not ids <= scope.keys():
@@ -207,8 +208,9 @@ def save_schedule(course_code: CourseCode, body: ScheduleInput, account: Account
 
     created = "exam_id" not in context
     if created:
-        db.execute("""INSERT INTO exam(exam_period,attempt_kind,starts_at,ends_at)
-                      VALUES (%s,%s,%s,%s)""", (body.exam_period, body.attempt_kind, start, context["ends_at"]))
+        db.execute("""INSERT INTO exam(term_code,course_code,exam_period,attempt_kind,starts_at,ends_at)
+                      VALUES (%(term_code)s,%(course_code)s,%(exam_period)s,%(attempt_kind)s,%(starts_at)s,%(ends_at)s)""",
+                   context)
         context["exam_id"] = db.lastrowid
     eid = context["exam_id"]
     db.executemany("""INSERT INTO exam_candidate(exam_id,enrollment_id,room_code) VALUES (%s,%s,%s) AS incoming
@@ -248,10 +250,9 @@ def remove_candidate(exam_id: exam.ExamId, enrollment_id: exam.EnrollmentId, acc
 @router.get("/admin/exams")
 def all_exams(admin: exam.Admin, db: exam.ExamDB, term: Term,
               state: Literal["DRAFT", "PUBLISHED", "CANCELLED"] | None = None):
-    db.execute("""SELECT DISTINCT x.*,s.term_code,s.course_code,c.course_name
-                  FROM exam x JOIN exam_candidate k USING (exam_id) JOIN enrollment e USING (enrollment_id)
-                  JOIN teaching_section s USING (section_id) JOIN course c USING (course_code)
-                  WHERE s.term_code=%s AND (%s IS NULL OR x.state=%s) ORDER BY x.starts_at,x.exam_id""",
+    db.execute(f"""SELECT {exam.EXAM_FIELDS},c.course_name
+                   FROM exam x JOIN course c USING (course_code)
+                   WHERE x.term_code=%s AND (%s IS NULL OR x.state=%s) ORDER BY x.starts_at,x.exam_id""",
                (term, state, state))
     return {"data": db.fetchall()}
 

@@ -40,19 +40,19 @@ def _published_schedule(db, scope, identity, term, exam_period):
     filters = ["x.state='PUBLISHED'", exam.EFFECTIVE, scope]
     params = [identity]
     if term is not None:
-        filters.append("s.term_code=%s")
+        filters.append("x.term_code=%s")
         params.append(term)
     if exam_period is not None:
         filters.append("x.exam_period=%s")
         params.append(exam_period)
 
-    db.execute(f"""SELECT DISTINCT x.exam_id,s.term_code AS origin_term,s.course_code,c.course_name,
+    db.execute(f"""SELECT DISTINCT x.exam_id,x.term_code AS origin_term,x.course_code,c.course_name,
                           x.exam_period,x.attempt_kind,x.starts_at,x.ends_at,
                           r.campus_code,cam.campus_name,r.building,r.room_code,r.room_name
                    FROM exam_candidate k JOIN exam x ON x.exam_id=k.exam_id
                    JOIN enrollment e ON e.enrollment_id=k.enrollment_id
                    JOIN teaching_section s ON s.section_id=e.section_id
-                   JOIN course c ON c.course_code=s.course_code
+                   JOIN course c ON c.course_code=x.course_code
                    JOIN classroom r ON r.room_code=k.room_code
                    JOIN campus cam ON cam.campus_code=r.campus_code
                    WHERE {' AND '.join(filters)}

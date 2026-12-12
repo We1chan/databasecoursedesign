@@ -398,6 +398,10 @@ def test_exam_candidate_keeps_the_original_enrollment_scope(lab):
         lab.sql("UPDATE enrollment SET section_id=2 WHERE enrollment_id=1")
     with pytest.raises(MySQLError, match="选课记录的学生和教学班不能修改"):
         lab.sql("UPDATE enrollment SET student_no='S3' WHERE enrollment_id=1")
+    with pytest.raises(MySQLError, match="EXAM_SECTION_SCOPE_LOCKED"):
+        lab.sql("UPDATE teaching_section SET course_code='DB25' WHERE section_id=1")
+    with pytest.raises(MySQLError, match="EXAM_SCOPE_IMMUTABLE"):
+        lab.sql("UPDATE exam SET term_code='2026-2027-2' WHERE exam_id=%s", (context["exam_id"],))
     lab.sql("UPDATE enrollment SET state='COMPLETED' WHERE enrollment_id=1")
     assert lab.sql("SELECT section_id,student_no,state FROM enrollment WHERE enrollment_id=1") == [
         (1, "S1", "COMPLETED"),
@@ -423,6 +427,72 @@ def test_courses_are_scoped_by_term_and_code_and_students_are_not_duplicated(lab
     assert ok(write_schedule(a, [(2, "A101")]))["exam_id"] == current["exam_id"]
     assert lab.sql("SELECT enrollment_id FROM exam_candidate WHERE exam_id=%s", (following["exam_id"],)) == [
         (enrollment,),
+    ]
+
+
+def test_database_enforces_exam_candidate_scope(lab):
+    teacher_a, teacher_b = lab.actor("T-A"), lab.actor("T-B")
+    exam_id = ok(write_schedule(teacher_a, [(1, "A101")],
+                                when=(FINAL + "T09:00:00", FINAL + "T11:00:00")))["exam_id"]
+    assert ok(write_schedule(teacher_b, [(3, "A102")]))["exam_id"] == exam_id
+
+    next_term = "2026-2027-2"
+    section = publish_sample_section(lab, next_term, "99", 30, "A103")
+    next_enrollment = lab.sql("INSERT INTO enrollment(section_id,student_no) VALUES (%s,'S1')", (section,))
+    next_exam = ok(write_schedule(teacher_a, [(next_enrollment, "A101")], term=next_term,
+                                  when=("2027-06-14T09:00:00", "2027-06-14T11:00:00")))["exam_id"]
+
+    # Enrollment 5 belongs to another course in the same term. The other enrollment
+    # belongs to the same course in a different term.
+    for invalid_enrollment in (5, next_enrollment):
+        rejects(write_schedule(teacher_a, [(2, "A101"), (invalid_enrollment, "A101")]),
+                409, "EXAM_CANDIDATE_INELIGIBLE")
+        with pytest.raises(MySQLError, match="EXAM_CANDIDATE_SCOPE_MISMATCH"):
+            lab.sql("""INSERT INTO exam_candidate(exam_id,enrollment_id,room_code)
+                       VALUES (%s,2,'A101'),(%s,%s,'A101')""", (exam_id, exam_id, invalid_enrollment))
+        with pytest.raises(MySQLError, match="EXAM_CANDIDATE_SCOPE_MISMATCH"):
+            lab.sql("UPDATE exam_candidate SET enrollment_id=%s WHERE exam_id=%s AND enrollment_id=1",
+                    (invalid_enrollment, exam_id))
+
+    with pytest.raises(MySQLError, match="EXAM_CANDIDATE_SCOPE_MISMATCH"):
+        lab.sql("UPDATE exam_candidate SET exam_id=%s WHERE exam_id=%s AND enrollment_id=1",
+                (next_exam, exam_id))
+    assert lab.sql("SELECT enrollment_id FROM exam_candidate WHERE exam_id=%s ORDER BY enrollment_id", (exam_id,)) == [
+        (1,), (3,),
+    ]
+
+
+def test_empty_exam_draft_has_scope_and_rebooking_keeps_history(lab):
+    admin, teacher = lab.actor("exam-admin"), lab.actor("T-A")
+    insert = """INSERT INTO exam(term_code,course_code,exam_period,attempt_kind,starts_at,ends_at)
+                VALUES (%s,%s,'FINAL','REGULAR','2026-12-21 09:00','2026-12-21 11:00')"""
+    for foreign_scope in (("2099-2100-1", COURSE), (TERM, "MISSING")):
+        with pytest.raises(MySQLError) as foreign_key:
+            lab.sql(insert, foreign_scope)
+        assert foreign_key.value.errno == 1452
+
+    draft = lab.sql(insert, (TERM, COURSE))
+    with pytest.raises(MySQLError) as duplicate:
+        lab.sql(insert, (TERM, COURSE))
+    assert duplicate.value.errno == 1062
+
+    listing = ok(admin.get(API + "/admin/exams", params={"term": TERM, "state": "DRAFT"}))
+    assert [(row["exam_id"], row["term_code"], row["course_code"]) for row in listing] == [(draft, TERM, COURSE)]
+    details = ok(admin.get(f"{API}/admin/exams/{draft}"))
+    assert details["candidates"] == []
+    rejects(publish(admin, draft), 409, "EXAM_ROSTER_EMPTY")
+    roster = ok(teacher.get(f"{API}/teacher/exam-courses/{COURSE}/roster",
+                            params={"term": TERM, "exam_period": "FINAL"}))
+    assert roster["exam"]["exam_id"] == draft
+    assignment = ok(write_schedule(teacher, [(1, "A101")]))
+    assert assignment["exam_id"] == draft and assignment["created"] is False
+
+    assert ok(admin.post(f"{API}/admin/exams/{draft}/cancel"))["state"] == "CANCELLED"
+    second = lab.sql(insert, (TERM, COURSE))
+    assert ok(admin.post(f"{API}/admin/exams/{second}/cancel"))["state"] == "CANCELLED"
+    third = lab.sql(insert, (TERM, COURSE))
+    assert lab.sql("SELECT exam_id,state FROM exam ORDER BY exam_id") == [
+        (draft, "CANCELLED"), (second, "CANCELLED"), (third, "DRAFT"),
     ]
 
 
