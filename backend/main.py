@@ -4,10 +4,10 @@ from fastapi.responses import JSONResponse
 from pymysql import IntegrityError, OperationalError
 from redis.exceptions import RedisError
 
-from . import auth, graduation
+from . import auth, exam_deferrals, exam_schedule, exams, graduation
 from .db import DB
 
-app = FastAPI(title="教务系统 API", version="0.1.0")
+app = FastAPI(title="教务系统 API", version="2.0.0")
 api = APIRouter(prefix="/api/v1")
 
 
@@ -52,10 +52,16 @@ def health(db: DB):
 
 @api.get("/catalog/terms")
 def terms(account: auth.Account, db: DB):
-    db.execute("SELECT term_code,start_date,week_count,is_current FROM term ORDER BY start_date DESC")
+    db.execute(
+        "SELECT term_code,start_date,start_date AS starts_on,week_count,is_current "
+        "FROM term ORDER BY start_date DESC"
+    )
     return {"data": db.fetchall()}
 
 
 api.include_router(auth.router)
 api.include_router(graduation.router)
+api.include_router(exams.router)
+api.include_router(exam_schedule.router)
+api.include_router(exam_deferrals.router)
 app.include_router(api)

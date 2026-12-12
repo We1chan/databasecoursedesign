@@ -24,16 +24,25 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCHEMA_FILES = [
+DDL_FILES = [
     "sql/00-base-schema.sql",
+    "sql/00-account-schema.sql",
     "sql/01-course-schema.sql",
-    "sql/02-selection-placeholder.sql",
+    "sql/02-selection-schema.sql",
+    "sql/06-grade-schema.sql",
+    "sql/07-eval-schema.sql",
+    "sql/08-thesis-schema.sql",
+]
+ROUTINE_AND_VIEW_FILES = [
+    "sql/02-selection-routines.sql",
     "sql/03-course-routines.sql",
     "sql/04-course-views.sql",
-    "sql/06-grade-schema.sql",
+    "sql/05-exam-schema.sql",
+    "sql/05-exam-auth.sql",
+    "sql/05-exam-calendar.sql",
+    "sql/05-exam-conflicts.sql",
     "sql/06-grade-routines.sql",
     "sql/06-grade-views.sql",
-    "sql/07-eval-schema.sql",
     "sql/07-eval-routines.sql",
     "sql/07-eval-views.sql",
 ]
@@ -301,9 +310,11 @@ def main() -> int:
         f"CREATE DATABASE `{args.db}` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;",
         use_db=False,
     )
-    for rel in SCHEMA_FILES:
+    for rel in DDL_FILES:
         runner.load_file(REPO_ROOT / rel)
     runner.must_ok(SEED_BENCH_SQL)
+    for rel in ROUTINE_AND_VIEW_FILES:
+        runner.load_file(REPO_ROOT / rel)
 
     # 实验 1A：传统拆表（12,000 头表 JOIN 48,000 指标明细表聚合 30 位教师均分）
     q1a = """

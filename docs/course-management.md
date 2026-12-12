@@ -151,7 +151,7 @@ flowchart TB
 |---|---|---|
 | **学籍 / 教师 / 教室 / 权限模块** | 本模块读取（外键引用） | `department(department_code)`、`major(major_code)`、`admin_class(class_no)`、`student(student_no, class_no, academic_state)`、`teacher(teacher_no, is_active)`、`classroom(room_code, seat_count, room_type, is_active)`、`user_account(account_id)` |
 | **选课模块**（`sql/02-selection-*.sql`，见 [selection.md](selection.md)） | 下游读取与更新计数 | 选课外键挂载到 `teaching_section(section_id)`（v2 不再存在 v1 的 `section` 表）；公共基础表（含 `campus`、`timetable_break`、`classroom`）一律复用 `sql/00-base-schema.sql`，不得在选课脚本中重复建表；容量上限读取 `effective_capacity`；班级范围校验读取 `section_class`（空集表示全校开放）；个人选课撞课直接查 `course_schedule` 配合 `(a.week_mask & b.week_mask) <> 0` |
-| **排考模块**（`sql/exam-module/`） | 下游引用 | 考试主表直接关联 `teaching_section(section_id)`，无需绕连学期或教师；是否需要排期末笔试读取 `course.assessment_type` |
+| **排考模块**（`sql/05-exam-schema.sql`） | 下游引用 | 考试直接引用原开课学期和课程，同一学期同一门课的多个教学班可共用一场。考生经 `enrollment.section_id` 核对教学班归属。考试类别读取 `course.assessment_type`，节次冲突读取 `course_schedule` 和 `period_time` |
 | **成绩 / 评教模块** | 下游读取 | 成绩与评教锚定选课记录 `enrollment`；录分权限直接读取 `section_teacher.can_enter_score`，授课教师清单直接读 `section_teacher` 或 `course_schedule` |
 
 ---

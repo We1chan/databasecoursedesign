@@ -40,12 +40,23 @@ VALUES (@sec_se01, 'T1011', 'SUBSTITUTE', 0);
 
 -- ----------------------------------------------------------------------------
 -- 2. 生成仿真选课记录（软工 2401 班前 10 人选全 9 门教学班 + 退选/未选对照）
+--    注意：不在此 INSERT 语句内直接查询 teaching_section，避免与 02 选课触发器占座更新冲突（MySQL 1442）；
+--    teaching_section.enrolled_count 由选课触发器自动维护，无需手工 UPDATE。
 -- ----------------------------------------------------------------------------
 INSERT INTO enrollment (section_id, student_no, state, is_exempt)
-SELECT ts.section_id, s.student_no, 'ENROLLED', 0
+SELECT sec.section_id, s.student_no, 'ENROLLED', 0
   FROM student s
-  JOIN teaching_section ts
-    ON ts.section_id IN (@sec_se01, @sec_net01, @sec_ooad, @sec_comp, @sec_dbcd, @sec_cloud, @sec_bd, @sec_arch, @sec_pe)
+  CROSS JOIN (
+      SELECT @sec_se01  AS section_id UNION ALL
+      SELECT @sec_net01 UNION ALL
+      SELECT @sec_ooad  UNION ALL
+      SELECT @sec_comp  UNION ALL
+      SELECT @sec_dbcd  UNION ALL
+      SELECT @sec_cloud UNION ALL
+      SELECT @sec_bd    UNION ALL
+      SELECT @sec_arch  UNION ALL
+      SELECT @sec_pe
+  ) sec
  WHERE s.student_no BETWEEN '2024130101' AND '2024130110';
 
 -- 2024130115 退选 SE3006（用于验证已退选禁止录分、禁止评教）
@@ -55,16 +66,6 @@ VALUES (@sec_cloud, '2024130115', 'DROPPED', 0);
 -- 2024130120 仅选 SE3001，未选 SE3006（用于验证跨班选课记录冒充评教被拦截）
 INSERT INTO enrollment (section_id, student_no, state, is_exempt)
 VALUES (@sec_se01, '2024130120', 'ENROLLED', 0);
-
--- 同步更新占位选课人数，保持与 teaching_section.enrolled_count 一致
-UPDATE teaching_section ts
-   SET enrolled_count = (
-       SELECT COUNT(*)
-         FROM enrollment e
-        WHERE e.section_id = ts.section_id
-          AND e.state IN ('ENROLLED', 'COMPLETED')
-   )
- WHERE ts.term_code = '2026-2027-1';
 
 -- ----------------------------------------------------------------------------
 -- 3. 成绩录入（百分制正考/补考/草稿、五级制双师合录、二级制体育）

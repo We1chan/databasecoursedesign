@@ -49,11 +49,17 @@ ACCOUNT_FIELDS = """a.account_id, a.login_name, a.role_code, a.student_no, a.tea
                     COALESCE(s.student_name,t.teacher_name,a.login_name) AS display_name"""
 ACCOUNT_SOURCE = """user_account a
                     LEFT JOIN student s ON s.student_no=a.student_no
-                    LEFT JOIN teacher t ON t.teacher_no=a.teacher_no"""
-ACTIVE_ACCOUNT = """a.account_state='ACTIVE' AND a.password_hash IS NOT NULL
-                    AND (a.role_code<>'TEACHER' OR t.is_active=1)"""
+                    LEFT JOIN teacher t ON t.teacher_no=a.teacher_no
+                    LEFT JOIN exam_account_credential c ON c.account_id=a.account_id"""
+ACTIVE_ACCOUNT = """a.account_state='ACTIVE'
+                    AND COALESCE(a.password_hash, c.password_hash) IS NOT NULL
+                    AND (
+                        (a.role_code='ADMIN' AND a.student_no IS NULL AND a.teacher_no IS NULL)
+                        OR (a.role_code='STUDENT' AND s.student_no IS NOT NULL AND a.teacher_no IS NULL)
+                        OR (a.role_code='TEACHER' AND t.is_active=1 AND a.student_no IS NULL)
+                    )"""
 STUDENT_FIELDS = """a.account_id,a.login_name,a.student_no,s.student_name,a.account_state,a.last_login_at,
-                    a.password_hash IS NOT NULL AS has_password"""
+                    (a.password_hash IS NOT NULL OR c.password_hash IS NOT NULL) AS has_password"""
 
 
 def describe(account, token):
@@ -104,7 +110,8 @@ class Login(BaseModel):
 
 @router.post("/auth/login")
 def login(body: Login, db: DB, response: Response):
-    db.execute(f"""SELECT {ACCOUNT_FIELDS},a.password_hash FROM {ACCOUNT_SOURCE}
+    db.execute(f"""SELECT {ACCOUNT_FIELDS},COALESCE(a.password_hash,c.password_hash) AS password_hash
+                   FROM {ACCOUNT_SOURCE}
                    WHERE a.login_name=%s AND {ACTIVE_ACCOUNT} FOR UPDATE OF a""", (body.login_name,))
     account = db.fetchone()
     valid = matches(body.password.get_secret_value(), account.pop("password_hash") if account else DUMMY_HASH)
@@ -149,17 +156,28 @@ def change_password(body: PasswordChange, account: Account, request: Request, re
     db.execute("""SELECT password_hash FROM user_account
                   WHERE account_id=%s AND account_state='ACTIVE' FOR UPDATE""", (account_id,))
     row = db.fetchone()
+    db.execute("""SELECT password_hash FROM exam_account_credential
+                  WHERE account_id=%s FOR UPDATE""", (account_id,))
+    cred = db.fetchone()
     db.execute("""SELECT 1 FROM api_session WHERE token_hash=%s AND account_id=%s
                   AND expires_at>UTC_TIMESTAMP(3)""", (digest(request.cookies[COOKIE]), account_id))
-    if not row or row["password_hash"] is None or not db.fetchone():
+    effective_hash = (row["password_hash"] if row and row["password_hash"] is not None else None) or (
+        cred["password_hash"] if cred else None
+    )
+    if not row or effective_hash is None or not db.fetchone():
         raise HTTPException(401, "SESSION_REQUIRED")
-    if not matches(body.old_password.get_secret_value(), row["password_hash"]):
+    if not matches(body.old_password.get_secret_value(), effective_hash):
         raise HTTPException(403, "WRONG_CURRENT_PASSWORD")
 
-    db.execute("UPDATE user_account SET password_hash=%s WHERE account_id=%s",
-               (hash_password(body.new_password.get_secret_value()), account_id))
+    new_hash = hash_password(body.new_password.get_secret_value())
+    db.execute("UPDATE user_account SET password_hash=%s WHERE account_id=%s", (new_hash, account_id))
+    if cred is not None:
+        db.execute("UPDATE exam_account_credential SET password_hash=%s WHERE account_id=%s",
+                   (new_hash, account_id))
     db.execute("DELETE FROM api_session WHERE account_id=%s", (account_id,))
     log_account_action(db, account_id, "CHANGE_PASSWORD", account_id)
+    db.execute("""INSERT INTO operation_log(actor_id,action_code,target_kind,target_ref,result_code)
+                  VALUES (%s,'CHANGE_PASSWORD','user_account',%s,'OK')""", (account_id, str(account_id)))
     response.delete_cookie(COOKIE, **cookie_options())
     return {"data": {"logged_out": True}}
 
@@ -167,8 +185,11 @@ def change_password(body: PasswordChange, account: Account, request: Request, re
 def provision_account(db, login_name, role, identity, password_hash):
     student_no = identity if role == "STUDENT" else None
     teacher_no = identity if role == "TEACHER" else None
-    db.execute("""SELECT account_id,role_code,student_no,teacher_no,password_hash IS NOT NULL AS has_password
-                  FROM user_account WHERE login_name=%s FOR UPDATE""", (login_name,))
+    db.execute("""SELECT a.account_id,a.role_code,a.student_no,a.teacher_no,
+                         (a.password_hash IS NOT NULL OR c.password_hash IS NOT NULL) AS has_password
+                  FROM user_account a
+                  LEFT JOIN exam_account_credential c ON c.account_id=a.account_id
+                  WHERE a.login_name=%s FOR UPDATE OF a""", (login_name,))
     account = db.fetchone()
     if account is None:
         db.execute("""INSERT INTO user_account(login_name,role_code,student_no,teacher_no,password_hash)
@@ -184,7 +205,9 @@ def provision_account(db, login_name, role, identity, password_hash):
 
 
 def student_account(db, account_id, *, lock=False):
-    sql = f"""SELECT {STUDENT_FIELDS} FROM user_account a JOIN student s USING(student_no)
+    sql = f"""SELECT {STUDENT_FIELDS} FROM user_account a
+              JOIN student s USING(student_no)
+              LEFT JOIN exam_account_credential c ON c.account_id=a.account_id
               WHERE a.account_id=%s AND a.role_code='STUDENT'"""
     db.execute(sql + (" FOR UPDATE OF a" if lock else ""), (account_id,))
     row = db.fetchone()
@@ -197,7 +220,9 @@ def student_account(db, account_id, *, lock=False):
 def list_student_accounts(account: Admin, db: DB, student_no: str | None = None,
                           limit: Annotated[int, Field(ge=1, le=200)] = 50,
                           after_id: Annotated[int, Field(ge=0)] = 0):
-    db.execute(f"""SELECT {STUDENT_FIELDS} FROM user_account a JOIN student s USING(student_no)
+    db.execute(f"""SELECT {STUDENT_FIELDS} FROM user_account a
+                   JOIN student s USING(student_no)
+                   LEFT JOIN exam_account_credential c ON c.account_id=a.account_id
                    WHERE a.role_code='STUDENT' AND a.account_id>%s
                      AND (%s IS NULL OR a.student_no=%s)
                    ORDER BY a.account_id LIMIT %s""", (after_id, student_no, student_no, limit))
