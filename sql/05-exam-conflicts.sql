@@ -1,7 +1,9 @@
--- Install after the v2 course routines and 05-exam-schema.sql.
+-- Install after the v2 selection and course routines and 05-exam-schema.sql.
 SET NAMES utf8mb4;
 
 -- These definitions can be reapplied to a database that already has exam tables.
+-- Withdrawal policy is owned by the selection module.
+DROP TRIGGER IF EXISTS trg_exam_enrollment_withdrawal;
 DROP TRIGGER IF EXISTS trg_exam_course_schedule_insert;
 DROP TRIGGER IF EXISTS trg_exam_course_schedule_update;
 DROP TRIGGER IF EXISTS trg_exam_enrollment_insert;
@@ -155,8 +157,10 @@ BEGIN
     END IF;
 END$$
 
+-- Selection validates enrollment before the exam overlap check. Its AFTER
+-- triggers maintain the seat count and log once the row passes both checks.
 CREATE TRIGGER trg_exam_enrollment_insert
-BEFORE INSERT ON enrollment FOR EACH ROW
+BEFORE INSERT ON enrollment FOR EACH ROW FOLLOWS trg_enrollment_bi
 BEGIN
     IF NEW.state = 'ENROLLED' AND NOT NEW.is_exempt THEN
         CALL sp_exam_guard_enrollment(NEW.section_id, NEW.student_no);
@@ -164,24 +168,10 @@ BEGIN
 END$$
 
 CREATE TRIGGER trg_exam_enrollment_update
-BEFORE UPDATE ON enrollment FOR EACH ROW
+BEFORE UPDATE ON enrollment FOR EACH ROW FOLLOWS trg_enrollment_bu
 BEGIN
-    -- The selected student and original section are historical once used by an exam.
-    IF OLD.section_id <> NEW.section_id OR OLD.student_no <> NEW.student_no THEN
-        CALL sp_exam_lock_calendar();
-        IF EXISTS (
-            SELECT 1 FROM exam_candidate WHERE enrollment_id = OLD.enrollment_id FOR SHARE
-        ) OR EXISTS (
-            SELECT 1 FROM deferral_req WHERE enrollment_id = OLD.enrollment_id FOR SHARE
-        ) THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'EXAM_ENROLLMENT_SCOPE_FIXED';
-        END IF;
-    END IF;
-
-    IF NEW.state = 'ENROLLED' AND NOT NEW.is_exempt AND (
-        OLD.state <> 'ENROLLED' OR OLD.is_exempt
-        OR OLD.section_id <> NEW.section_id OR OLD.student_no <> NEW.student_no
-    ) THEN
+    IF NEW.state = 'ENROLLED' AND NOT NEW.is_exempt
+       AND (OLD.state <> 'ENROLLED' OR OLD.is_exempt) THEN
         CALL sp_exam_guard_enrollment(NEW.section_id, NEW.student_no);
     END IF;
 END$$

@@ -3,7 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pymysql import IntegrityError, OperationalError
 
-from . import auth, exam_corrections, exam_deferrals, exam_grades, exam_grading_config, exam_schedule, exams
+from . import auth, exam_deferrals, exam_schedule, exams
 from .db import DB
 
 app = FastAPI(title="教务考试 API", version="2.0.0")
@@ -54,7 +54,4 @@ api.include_router(auth.router)
 api.include_router(exams.router)
 api.include_router(exam_schedule.router)
 api.include_router(exam_deferrals.router)
-api.include_router(exam_grading_config.router)
-api.include_router(exam_grades.router)
-api.include_router(exam_corrections.router)
 app.include_router(api)

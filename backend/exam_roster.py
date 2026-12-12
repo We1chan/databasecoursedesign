@@ -1,6 +1,8 @@
-from datetime import timedelta
+from datetime import timedelta, timezone
 
 from fastapi import HTTPException
+from pymysql import ProgrammingError
+from pymysql.constants import ER
 
 from . import exam_common as exam
 
@@ -26,6 +28,27 @@ def regular_exam(db, term, course, period, *, lock=False):
     return original
 
 
+def _final_regular_results(db, exam_id, as_of):
+    as_of_utc = as_of.replace(tzinfo=exam.CAMPUS_TZ).astimezone(timezone.utc).replace(tzinfo=None)
+    try:
+        db.execute("""SELECT g.enrollment_id,
+                             CASE
+                                 WHEN g.grade_flag='ABSENT' THEN 'MAKEUP'
+                                 WHEN g.grade_flag<>'NORMAL' THEN 'INELIGIBLE'
+                                 WHEN g.total_score IS NULL AND g.level_code IS NULL THEN 'UNDECIDED'
+                                 WHEN g.is_passed=0 THEN 'MAKEUP'
+                                 ELSE 'INELIGIBLE'
+                             END AS participation_kind
+                      FROM grade g JOIN exam_candidate k ON k.enrollment_id=g.enrollment_id
+                      WHERE k.exam_id=%s AND g.exam_type='REGULAR' AND g.attempt_no=1
+                        AND g.status='SUBMITTED' AND g.submitted_at<=%s""", (exam_id, as_of_utc))
+    except ProgrammingError as error:
+        if error.args[0] != ER.NO_SUCH_TABLE:
+            raise
+        return {}
+    return {row["enrollment_id"]: row["participation_kind"] for row in db.fetchall()}
+
+
 def eligible(db, term, course, period, kind, starts_at=None, *, for_publication=False):
     if kind == "REGULAR":
         db.execute(f"""SELECT {ENROLLMENT_FIELDS},'REGULAR' AS participation_kind
@@ -41,44 +64,25 @@ def eligible(db, term, course, period, kind, starts_at=None, *, for_publication=
     if for_publication and now < original["starts_at"]:
         raise HTTPException(409, "ORIGINAL_DEFERRAL_WINDOW_OPEN")
     as_of = min(now, starts_at - timedelta(milliseconds=1)) if starts_at is not None else now
-    # The section-based published result, when present, is the authoritative
-    # course overall. Otherwise a scored regular exam sheet can supply it.
-    db.execute(f"""SELECT {ENROLLMENT_FIELDS},
-                          CASE
-                              WHEN d.enrollment_id IS NOT NULL THEN 'DEFERRED'
-                              WHEN %s<>'FINAL' THEN NULL
-                              WHEN attendance.grade_flag IS NULL THEN 'UNDECIDED'
-                              WHEN attendance.grade_flag IN ('NORMAL','ABSENT') THEN CASE
-                                  WHEN IF(overall.present=1,overall.passed,exam_result.passed) IS NULL THEN 'UNDECIDED'
-                                  WHEN IF(overall.present=1,overall.passed,exam_result.passed)=0 THEN 'MAKEUP'
-                              END
-                          END AS participation_kind
+    db.execute(f"""SELECT {ENROLLMENT_FIELDS}, d.enrollment_id IS NOT NULL AS has_deferral
                    FROM {ENROLLMENT_JOINS}
                    JOIN exam_candidate origin ON origin.enrollment_id=e.enrollment_id AND origin.exam_id=%s
                    LEFT JOIN deferral_req d ON d.enrollment_id=e.enrollment_id AND d.exam_period=%s
                         AND d.state='APPROVED' AND d.reviewed_at<=%s
-                   LEFT JOIN grade_sheet regular ON regular.exam_id=origin.exam_id AND regular.state='PUBLISHED'
-                        AND regular.published_at<=%s
-                   LEFT JOIN grade attendance ON attendance.sheet_id=regular.sheet_id
-                        AND attendance.enrollment_id=e.enrollment_id
-                   LEFT JOIN gpa_rule exam_result ON exam_result.rule_id=attendance.rule_id
-                        AND exam_result.scale_id=regular.scale_id
-                   LEFT JOIN LATERAL (
-                       SELECT 1 AS present,CASE WHEN g.grade_flag='ABSENT' THEN 0 ELSE rule.passed END AS passed
-                       FROM grade g JOIN grade_sheet sh USING (sheet_id) JOIN grade_input_window wi USING (window_id)
-                       LEFT JOIN gpa_rule rule ON rule.rule_id=g.rule_id AND rule.scale_id=sh.scale_id
-                       WHERE g.enrollment_id=e.enrollment_id AND sh.section_id=s.section_id
-                         AND sh.exam_id IS NULL AND sh.state='PUBLISHED' AND sh.published_at<=%s
-                         AND wi.term_code=s.term_code AND wi.attempt_kind='REGULAR'
-                       ORDER BY sh.published_at DESC,sh.sheet_id DESC LIMIT 1
-                   ) AS overall ON TRUE
                    WHERE s.term_code=%s AND s.course_code=%s AND {exam.EFFECTIVE}
                    ORDER BY e.enrollment_id""",
-               (period, original["exam_id"], period, as_of, as_of, as_of, term, course))
-    decisions = db.fetchall()
-    if for_publication and any(row["participation_kind"] == "UNDECIDED" for row in decisions):
-        raise HTTPException(409, "FINAL_COURSE_RESULTS_PENDING")
-    return [row for row in decisions if row["participation_kind"] in ("DEFERRED", "MAKEUP")]
+               (original["exam_id"], period, as_of, term, course))
+    candidates = db.fetchall()
+    final_results = _final_regular_results(db, original["exam_id"], as_of) if period == "FINAL" else {}
+    eligible_candidates = []
+    for candidate in candidates:
+        participation = ("DEFERRED" if candidate.pop("has_deferral")
+                         else final_results.get(candidate["enrollment_id"], "UNDECIDED"))
+        if for_publication and period == "FINAL" and participation == "UNDECIDED":
+            raise HTTPException(409, "FINAL_COURSE_RESULTS_PENDING")
+        if participation in ("DEFERRED", "MAKEUP"):
+            eligible_candidates.append(candidate | {"participation_kind": participation})
+    return eligible_candidates
 
 
 def assigned(db, exam_id):

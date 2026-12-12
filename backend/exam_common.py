@@ -133,12 +133,6 @@ def course_scope(db, term, course):
     return scope
 
 
-def no_grade_sheet(db, exam_id):
-    db.execute("SELECT 1 FROM grade_sheet WHERE exam_id=%s", (exam_id,))
-    if db.fetchone():
-        raise HTTPException(409, "EXAM_WITH_GRADE_SHEET")
-
-
 def prevent_regular_changes_after_follow_up(db, exam):
     if exam["attempt_kind"] == "REGULAR" and active_exam(
         db, exam["term_code"], exam["course_code"], exam["exam_period"], "FOLLOW_UP",

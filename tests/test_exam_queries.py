@@ -13,6 +13,7 @@ STUDENT_EXAMS = API + "/me/exams"
 INVIGILATIONS = API + "/teacher/invigilations"
 TERM = "2026-2027-1"
 PASSWORD = "example-exam-test-password"
+CAMPUS_BY_ROOM = {"A101": ("MAIN", "海淀校本部"), "A102": ("SHAHE", "沙河校区")}
 
 
 @pytest.fixture
@@ -59,6 +60,17 @@ def schedule(client, path, **params):
     return response.json()["data"]
 
 
+def campus_by_room(rows):
+    return {row["room_code"]: (row["campus_code"], row["campus_name"]) for row in rows}
+
+
+def test_exam_room_catalog_shows_campuses(exam_database):
+    with signed_in("exam-admin") as admin:
+        assert campus_by_room(schedule(admin, API + "/exam-rooms")) == {
+            **CAMPUS_BY_ROOM, "A103": ("MAIN", "海淀校本部"),
+        }
+
+
 def test_student_sees_only_own_published_exams(exam_database):
     with signed_in("S1") as student:
         rows = schedule(student, STUDENT_EXAMS, student_no="S3")
@@ -71,6 +83,7 @@ def test_student_sees_only_own_published_exams(exam_database):
             ("教学楼", "DB26", TERM),
         }
         assert {row["room_name"] for row in rows} == {"A101", "A102"}
+        assert campus_by_room(rows) == CAMPUS_BY_ROOM
         assert "ticket_no" not in rows[0] and "seat_no" not in rows[0]
 
     with signed_in("S3") as student:
@@ -108,6 +121,7 @@ def test_teacher_sees_own_published_rooms_once(exam_database):
             ("FINAL", "FOLLOW_UP", "A102"),
         ]
         assert {row["course_name"] for row in rows} == {"数据库原理"}
+        assert campus_by_room(rows) == CAMPUS_BY_ROOM
         assert all("student_no" not in row for row in rows)
         final = schedule(teacher, INVIGILATIONS, term=TERM, exam_period="FINAL")
         assert [row["attempt_kind"] for row in final] == ["REGULAR", "FOLLOW_UP"]

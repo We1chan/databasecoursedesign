@@ -3,6 +3,7 @@ SET NAMES utf8mb4;
 
 ALTER TABLE term
     ADD COLUMN normal_teaching_ends_on DATE NULL COMMENT '正常教学最后一日，NULL 表示从开学周起连续16周',
+    ADD COLUMN final_grade_correction_closes_at DATETIME(3) NULL COMMENT '原学期期末正考成绩更正截止时间（北京时间）',
     ADD CONSTRAINT ck_term_teaching_end CHECK (normal_teaching_ends_on >= start_date);
 
 DELIMITER $$

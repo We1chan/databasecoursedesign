@@ -6,12 +6,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from . import exam_common as exam, exam_roster as roster, exam_resources as resources
 from .auth import Account
-from .exam_grading_config import correction_window
 
 
 router = APIRouter(tags=["排考与监考"])
 CourseCode = Annotated[str, Path(min_length=1, max_length=20)]
 Term = Annotated[str, Query(min_length=1, max_length=11)]
+TermPath = Annotated[str, Path(min_length=1, max_length=11)]
 
 
 class TimeSlot(BaseModel):
@@ -29,6 +29,16 @@ class TimeSlot(BaseModel):
         if self.ends_at <= self.starts_at:
             raise ValueError("考试结束时间须晚于开始时间")
         return self
+
+
+class FollowUpCutoff(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    closes_at: datetime
+
+    @field_validator("closes_at")
+    @classmethod
+    def campus_time(cls, value):
+        return exam.local_time(value)
 
 
 class Assignment(BaseModel):
@@ -86,19 +96,21 @@ def _teacher_scope(db, account, term, course):
 def _mutable(db, context):
     if context["state"] == "CANCELLED":
         raise HTTPException(409, "EXAM_CANCELLED")
-    exam.no_grade_sheet(db, context["exam_id"])
     exam.prevent_regular_changes_after_follow_up(db, context)
 
 
 def _check_follow_up_correction_deadline(db, context):
     if context["exam_period"] != "FINAL" or context["attempt_kind"] != "FOLLOW_UP":
         return
-    # Share the regular exam lock with grade correction until publication commits.
+    # Publication already holds calendar and follow-up locks before the regular exam lock.
     roster.regular_exam(db, context["term_code"], context["course_code"], context["exam_period"], lock=True)
-    window = correction_window(db, context)
-    if exam.now() < window["closes_at"]:
+    db.execute("SELECT final_grade_correction_closes_at FROM term WHERE term_code=%s", (context["term_code"],))
+    closes_at = db.fetchone()["final_grade_correction_closes_at"]
+    if closes_at is None:
+        raise HTTPException(409, "EXAM_FOLLOW_UP_CUTOFF_NOT_CONFIGURED")
+    if exam.now() < closes_at:
         raise HTTPException(409, "ORIGINAL_CORRECTION_WINDOW_OPEN")
-    if context["starts_at"] < window["closes_at"]:
+    if context["starts_at"] < closes_at:
         raise HTTPException(409, "FOLLOW_UP_BEFORE_CORRECTION_WINDOW_END")
 
 
@@ -137,9 +149,33 @@ def course_roster(course_code: CourseCode, account: Account, db: exam.ExamDB, te
 def exam_rooms(account: Account, db: exam.ExamDB):
     if not exam.has_role(db, account, "ADMIN"):
         exam.role_identity(db, account, "TEACHER", "teacher_no")
-    db.execute("""SELECT room_code,room_name,NULL AS campus_code,NULL AS campus_name,building,exam_capacity
-                  FROM classroom WHERE is_active AND exam_capacity>0 ORDER BY building,room_code""")
+    db.execute("""SELECT r.room_code,r.room_name,r.campus_code,c.campus_name,r.building,r.exam_capacity
+                  FROM classroom r JOIN campus c USING (campus_code)
+                  WHERE r.is_active AND r.exam_capacity>0 ORDER BY r.building,r.room_code""")
     return {"data": db.fetchall()}
+
+
+@router.put("/admin/exam-follow-up-cutoffs/{term}")
+def save_follow_up_cutoff(term: TermPath, body: FollowUpCutoff, admin: exam.Admin, db: exam.ExamDB):
+    exam.lock_calendar(db)
+    db.execute("SELECT term_code,final_grade_correction_closes_at FROM term WHERE term_code=%s", (term,))
+    row = db.fetchone()
+    if row is None:
+        raise HTTPException(404, "TERM_NOT_FOUND")
+    previous_cutoff = row["final_grade_correction_closes_at"]
+    if body.closes_at > (previous_cutoff or exam.now()):
+        db.execute("""SELECT 1 FROM exam x JOIN exam_candidate k USING (exam_id)
+                      JOIN enrollment e USING (enrollment_id) JOIN teaching_section s USING (section_id)
+                      WHERE s.term_code=%s AND x.exam_period='FINAL' AND x.attempt_kind='FOLLOW_UP'
+                        AND (x.state='PUBLISHED' OR EXISTS (
+                            SELECT 1 FROM operation_log l WHERE l.action_code='EXAM_PUBLISH'
+                              AND l.target_kind='exam' AND l.target_ref=CAST(x.exam_id AS CHAR)
+                        )) LIMIT 1""", (term,))
+        if db.fetchone():
+            raise HTTPException(409, "EXAM_FOLLOW_UP_CUTOFF_LOCKED")
+    db.execute("UPDATE term SET final_grade_correction_closes_at=%s WHERE term_code=%s", (body.closes_at, term))
+    exam.audit(db, admin, "EXAM_FOLLOW_UP_CUTOFF_SAVE", "term", row["term_code"])
+    return {"data": {"term_code": row["term_code"], "closes_at": body.closes_at}}
 
 
 @router.put("/teacher/exam-courses/{course_code}/schedule")

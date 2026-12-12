@@ -48,8 +48,9 @@ def test_database_guards_exam_and_term_changes(lab):
 def test_final_exam_and_regular_lesson_cannot_overlap_in_either_direction(lab):
     lab.sql("UPDATE course_schedule SET week_mask=65536,week_desc='第17周' WHERE schedule_id=1")
     teacher = lab.actor("T-A")
-    rejects(write_schedule(teacher, [(1, "A103")], when=("2026-12-21T09:00", "2026-12-21T11:00")),
-            409, "EXAM_TEACHING_CONFLICT")
+    time = ("2026-12-21T09:00", "2026-12-21T11:00")
+    for room in ("A103", "A102"):
+        rejects(write_schedule(teacher, [(1, room)], when=time), 409, "EXAM_TEACHING_CONFLICT")
     assert lab.sql("SELECT COUNT(*) FROM exam") == [(0,)]
 
     lab.sql("UPDATE course_schedule SET week_mask=512,week_desc='第10周' WHERE schedule_id=1")

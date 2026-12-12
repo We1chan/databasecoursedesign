@@ -73,21 +73,30 @@ INSERT INTO teacher (teacher_no, teacher_name, department_code, job_title, is_ac
     ('T1012', '何军', 'MATH', '副教授', 1),
     ('T1099', '离职教师', 'CS', '讲师', 0);
 
-INSERT INTO classroom (room_code, building, room_name, seat_count, exam_capacity, room_type, is_active) VALUES
-    ('N206',   '教学实验综合楼', 'N206', 120, 60, 'MULTIMEDIA', 1),
-    ('N207',   '教学实验综合楼', 'N207', 100, 50, 'MULTIMEDIA', 1),
-    ('N208',   '教学实验综合楼', 'N208', 120, 60, 'MULTIMEDIA', 1),
-    ('N209',   '教学实验综合楼', 'N209', 100, 50, 'MULTIMEDIA', 1),
-    ('N307',   '教学实验综合楼', 'N307', 100, 50, 'MULTIMEDIA', 1),
-    ('N308',   '教学实验综合楼', 'N308', 110, 55, 'MULTIMEDIA', 1),
-    ('N310',   '教学实验综合楼', 'N310',  70, 35, 'MULTIMEDIA', 1),
-    ('S201',   '智慧教学楼',     'S201',  90, 45, 'SMART',      1),
-    ('LAB308', '工程实验楼',     '308',   96, 48, 'LAB',        1),
-    ('LAB314', '工程实验楼',     '314',   65, 32, 'LAB',        1),
-    ('LAB321', '工程实验楼',     '321',   50, 25, 'LAB',        1),
-    ('GEN101', '教三楼',         '101',   45, 22, 'GENERAL',    1),
-    ('GYM01',  '体育场',         '东区',  50, 50, 'SPORTS',     1),
-    ('OLD999', '旧教学楼',       '999',   80, 40, 'GENERAL',    0);
+INSERT INTO campus (campus_code, campus_name) VALUES
+    ('MAIN',  '海淀校本部'),
+    ('SHAHE', '沙河校区');
+
+-- 校本部与沙河沿用 v1 午休边界：第 5 节 12:15 下课，第 6 节 13:00 上课，禁止 5-6 节连排
+INSERT INTO timetable_break (campus_code, morning_end, afternoon_start) VALUES
+    ('MAIN',  '12:15:00', '13:00:00'),
+    ('SHAHE', '12:15:00', '13:00:00');
+
+INSERT INTO classroom (room_code, campus_code, building, room_name, seat_count, exam_capacity, room_type, is_active) VALUES
+    ('N206',   'MAIN',  '教学实验综合楼', 'N206', 120, 60, 'MULTIMEDIA', 1),
+    ('N207',   'MAIN',  '教学实验综合楼', 'N207', 100, 50, 'MULTIMEDIA', 1),
+    ('N208',   'MAIN',  '教学实验综合楼', 'N208', 120, 60, 'MULTIMEDIA', 1),
+    ('N209',   'MAIN',  '教学实验综合楼', 'N209', 100, 50, 'MULTIMEDIA', 1),
+    ('N307',   'MAIN',  '教学实验综合楼', 'N307', 100, 50, 'MULTIMEDIA', 1),
+    ('N308',   'MAIN',  '教学实验综合楼', 'N308', 110, 55, 'MULTIMEDIA', 1),
+    ('N310',   'MAIN',  '教学实验综合楼', 'N310',  70, 35, 'MULTIMEDIA', 1),
+    ('S201',   'MAIN',  '智慧教学楼',     'S201',  90, 45, 'SMART',      1),
+    ('LAB308', 'MAIN',  '工程实验楼',     '308',   96, 48, 'LAB',        1),
+    ('LAB314', 'MAIN',  '工程实验楼',     '314',   65, 32, 'LAB',        1),
+    ('LAB321', 'MAIN',  '工程实验楼',     '321',   50, 25, 'LAB',        1),
+    ('GEN101', 'MAIN',  '教三楼',         '101',   45, 22, 'GENERAL',    1),
+    ('GYM01',  'MAIN',  '体育场',         '东区',  50, 50, 'SPORTS',     1),
+    ('OLD999', 'MAIN',  '旧教学楼',       '999',   80, 40, 'GENERAL',    0);
 
 INSERT INTO user_account (login_name, role_code, teacher_no) VALUES
     ('jw_admin', 'ADMIN',   NULL),

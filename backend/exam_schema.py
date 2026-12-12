@@ -8,16 +8,14 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_FILES = (
     "00-base-schema.sql",
     "01-course-schema.sql",
-    "02-selection-placeholder.sql",
+    "02-selection-schema.sql",
+    "02-selection-routines.sql",
     "03-course-routines.sql",
     "04-course-views.sql",
     "05-exam-schema.sql",
     "05-exam-auth.sql",
     "05-exam-calendar.sql",
     "05-exam-conflicts.sql",
-    "05-exam-withdrawal.sql",
-    "06-exam-grading.sql",
-    "06-exam-correction-window.sql",
 )
 
 
