@@ -23,11 +23,23 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SQL_FILES = [
     "sql/00-base-schema.sql",
+    "sql/00-account-schema.sql",
     "sql/01-course-schema.sql",
     "sql/02-selection-schema.sql",
     "sql/02-selection-routines.sql",
     "sql/03-course-routines.sql",
     "sql/04-course-views.sql",
+    "sql/05-exam-schema.sql",
+    "sql/05-exam-auth.sql",
+    "sql/05-exam-calendar.sql",
+    "sql/05-exam-conflicts.sql",
+    "sql/06-grade-schema.sql",
+    "sql/06-grade-routines.sql",
+    "sql/06-grade-views.sql",
+    "sql/07-eval-schema.sql",
+    "sql/07-eval-routines.sql",
+    "sql/07-eval-views.sql",
+    "sql/08-thesis-schema.sql",
     "sql/seed/01-bupt-2026-autumn.sql",
 ]
 
@@ -133,6 +145,7 @@ def main() -> int:
     parser.add_argument("--password", default="devpass123")
     parser.add_argument("--db", default="course_mgmt_verify")
     parser.add_argument("--keep-db", action="store_true", help="跑完保留验收库供现场查询")
+    parser.add_argument("--with-exams", action="store_true", help="装载考试扩展后再验证课程管理")
     args = parser.parse_args()
 
     container = args.container or None
@@ -148,9 +161,10 @@ def main() -> int:
     )
 
     try:
-        for fname in SQL_FILES:
+        sql_files = SQL_FILES
+        for fname in sql_files:
             runner.load_file(REPO_ROOT / fname)
-        print(f"已依次加载 {len(SQL_FILES)} 份正式 SQL 脚本（公共基础、课程管理10表、触发器、存储过程、视图、2026秋真实软工数据）。")
+        print(f"已依次加载 {len(sql_files)} 份正式 SQL 脚本（公共基础、账号、课程、选课、考试、成绩、评教、毕设与正式种子）。")
 
         # ------------------------------------------------------------------
         # 组 A：培养方案 M:N 与方案 A「一码一规格」

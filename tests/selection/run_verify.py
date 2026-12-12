@@ -20,16 +20,6 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SQL_FILES = [
-    "sql/00-base-schema.sql",
-    "sql/01-course-schema.sql",
-    "sql/02-selection-schema.sql",
-    "sql/02-selection-routines.sql",
-    "sql/03-course-routines.sql",
-    "sql/04-course-views.sql",
-    "sql/seed/01-bupt-2026-autumn.sql",
-    "tests/selection/fixtures.sql",
-]
 
 _spec = importlib.util.spec_from_file_location(
     "course_management_verify", REPO_ROOT / "tests/course_management/run_verify.py"
@@ -37,6 +27,7 @@ _spec = importlib.util.spec_from_file_location(
 _cm = importlib.util.module_from_spec(_spec)
 assert _spec.loader is not None
 _spec.loader.exec_module(_cm)
+SQL_FILES = [*_cm.SQL_FILES, "tests/selection/fixtures.sql"]
 MySQLRunner = _cm.MySQLRunner
 section_banner = _cm.section_banner
 report_pass = _cm.report_pass
@@ -81,7 +72,7 @@ def main() -> int:
     try:
         for fname in SQL_FILES:
             db.load_file(REPO_ROOT / fname)
-        print(f"已依次加载 {len(SQL_FILES)} 份脚本（公共基础、课程管理、选课、2026 秋仿真数据、选课夹具）。")
+        print(f"已依次加载 {len(SQL_FILES)} 份脚本（公共基础、课程管理、选课、账号、毕设与测试数据）。")
 
         def one(sql: str) -> str:
             return db.must_ok(sql)
