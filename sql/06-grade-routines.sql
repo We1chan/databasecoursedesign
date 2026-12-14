@@ -469,6 +469,8 @@ CREATE PROCEDURE sp_request_grade_change(
 BEGIN
     DECLARE v_old_score DECIMAL(5,2);
     DECLARE v_ver       INT UNSIGNED;
+    DECLARE v_exam_type VARCHAR(16);
+    DECLARE v_closes_at DATETIME(3) DEFAULT NULL;
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
@@ -478,15 +480,26 @@ BEGIN
 
     START TRANSACTION;
 
-    SELECT total_score, version_no
-      INTO v_old_score, v_ver
-      FROM grade
-     WHERE grade_id = p_grade_id
+    SELECT g.total_score, g.version_no, g.exam_type, t.final_grade_correction_closes_at
+      INTO v_old_score, v_ver, v_exam_type, v_closes_at
+      FROM grade g
+      JOIN enrollment e        ON e.enrollment_id = g.enrollment_id
+      JOIN teaching_section ts ON ts.section_id   = e.section_id
+      JOIN term t              ON t.term_code     = ts.term_code
+     WHERE g.grade_id = p_grade_id
        FOR SHARE;
 
     IF v_ver IS NULL THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = '更正拦截：成绩记录不存在';
+    END IF;
+
+    -- 与考试模块 05-exam-calendar.sql 共用原学期期末正考改分截止时间（北京时间）
+    IF v_exam_type = 'REGULAR'
+       AND v_closes_at IS NOT NULL
+       AND DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 8 HOUR) >= v_closes_at THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '更正拦截：原学期期末正考成绩更正已截止，禁止发起正考改分申请';
     END IF;
 
     INSERT INTO grade_change_request (
@@ -531,6 +544,8 @@ BEGIN
     DECLARE v_old_gpa    DECIMAL(3,2);
     DECLARE v_mode       VARCHAR(16);
     DECLARE v_flag       VARCHAR(16);
+    DECLARE v_exam_type  VARCHAR(16);
+    DECLARE v_closes_at  DATETIME(3) DEFAULT NULL;
     DECLARE v_new_gpa    DECIMAL(3,2);
     DECLARE v_new_passed TINYINT;
 
@@ -587,11 +602,33 @@ BEGIN
          WHERE request_id = p_request_id;
         COMMIT;
     ELSE
-        SELECT version_no, total_score, gpa, grading_mode, grade_flag
-          INTO v_cur_ver, v_old_total, v_old_gpa, v_mode, v_flag
-          FROM grade
-         WHERE grade_id = v_grade_id
-           FOR UPDATE;
+        SELECT g.version_no, g.total_score, g.gpa, g.grading_mode, g.grade_flag,
+               g.exam_type, t.final_grade_correction_closes_at
+          INTO v_cur_ver, v_old_total, v_old_gpa, v_mode, v_flag,
+               v_exam_type, v_closes_at
+          FROM grade g
+          JOIN enrollment e        ON e.enrollment_id = g.enrollment_id
+          JOIN teaching_section ts ON ts.section_id   = e.section_id
+          JOIN term t              ON t.term_code     = ts.term_code
+         WHERE g.grade_id = v_grade_id
+           FOR UPDATE OF g;
+
+        -- 共享锁原学期校历记录，与补考发布串行化核对同一期末正考更正截止时间（北京时间）
+        SELECT t.final_grade_correction_closes_at
+          INTO v_closes_at
+          FROM grade g
+          JOIN enrollment e        ON e.enrollment_id = g.enrollment_id
+          JOIN teaching_section ts ON ts.section_id   = e.section_id
+          JOIN term t              ON t.term_code     = ts.term_code
+         WHERE g.grade_id = v_grade_id
+           FOR SHARE OF t;
+
+        IF v_exam_type = 'REGULAR'
+           AND v_closes_at IS NOT NULL
+           AND DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 8 HOUR) >= v_closes_at THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = '审批拦截：原学期期末正考成绩更正已截止，禁止批准正考改分';
+        END IF;
 
         IF v_cur_ver <> v_exp_ver THEN
             SIGNAL SQLSTATE '45000'

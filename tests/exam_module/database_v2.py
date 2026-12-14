@@ -74,12 +74,9 @@ def seed_accounts(connection, encoded_password, accounts):
     with connection.cursor() as cursor:
         for login, role, student_no, teacher_no in accounts:
             cursor.execute(
-                "INSERT INTO user_account(login_name,role_code,student_no,teacher_no) VALUES (%s,%s,%s,%s)",
-                (login, role, student_no, teacher_no),
-            )
-            cursor.execute(
-                "INSERT INTO exam_account_credential(account_id,password_hash) VALUES (%s,%s)",
-                (cursor.lastrowid, encoded_password),
+                "INSERT INTO user_account(login_name,role_code,student_no,teacher_no,password_hash) "
+                "VALUES (%s,%s,%s,%s,%s)",
+                (login, role, student_no, teacher_no, encoded_password),
             )
 
 

@@ -9,7 +9,7 @@
 ```text
 sql/
 ├── 00-base-schema.sql             # 公共基础表（院系/专业/行政班/学生/教师/校区/午休/教室/账户）
-├── 00-account-schema.sql          # 账户凭据、共享会话与账号操作日志
+├── 00-account-schema.sql          # 账户凭据（user_account.password_hash）、共享会话与统一操作日志（operation_log）
 ├── 01-course-schema.sql           # 课程管理 4 层 10 张核心表（培养方案/课程库/教学班/排课/调停课）
 ├── 02-selection-schema.sql        # 选课 5 张表（轮次/选课记录/选课日志/免听申请/重修补修申请）
 ├── 02-selection-routines.sql      # 选课触发器（名单、已选人数、日志一致）、存储过程与视图

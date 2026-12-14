@@ -80,7 +80,7 @@ ZONES = {
         "rect": (752, 716, 664, 568),
     },
     "account": {
-        "title": "学生与账户（6 张表）",
+        "title": "学生与账户（4 张表）",
         "header": "#6fae91",
         "tint": "#edf6f1",
         "rect": (24, 896, 664, 388),
@@ -139,13 +139,11 @@ TABLE_LAYOUT: dict[str, tuple[str, int, int, int]] = {
     "enroll_log":         ("selection", 1120, 960, 272),
     "exempt_application": ("selection", 1120, 1128, 272),
 
-    # ---- 学生与账户 (6) ----
-    "student":                 ("account", 40,  944, 184),
-    "user_account":            ("account", 264, 944, 184),
-    "api_session":             ("account", 488, 944, 184),
-    "exam_account_credential": ("account", 40,  1128, 184),
-    "account_operation_log":   ("account", 264, 1128, 184),
-    "operation_log":           ("account", 488, 1128, 184),
+    # ---- 学生与账户 (4) ----
+    "student":                 ("account", 48,  944, 264),
+    "user_account":            ("account", 392, 944, 272),
+    "api_session":             ("account", 48,  1116, 264),
+    "operation_log":           ("account", 392, 1116, 272),
 
     # ---- 毕业设计 (3) ----
     "graduation_topic":     ("thesis", 1496, 848, 224),
@@ -721,7 +719,10 @@ def build_svg(tables: dict[str, dict], boxes: dict[str, tuple[int, int, int, int
         f'  <rect x="0" y="0" width="{CANVAS_W - 48}" height="26" rx="4" '
         f'fill="#f8fafc" stroke="#d1d5db" stroke-width="1"/>'
     )
-    parts.append('  <text x="14" y="17" class="legend-txt" font-weight="700">教务系统 v2 全模块整合 EER 图（41 张基表 · 86 条外键 · 16 张视图未绘）</text>')
+    parts.append(
+        f'  <text x="14" y="17" class="legend-txt" font-weight="700">'
+        f'教务系统 v2 全模块整合 EER 图（{len(tables)} 张基表 · {len(routed)} 条外键 · 16 张视图未绘）</text>'
+    )
     lx = 540
     parts.append(f'  <line x1="{lx}" y1="13" x2="{lx+26}" y2="13" stroke="#111827" stroke-width="1.4"/>')
     parts.append(f'  <text x="{lx+32}" y="17" class="legend-txt">实线：标识关系（外键构成主键）</text>')
