@@ -118,7 +118,7 @@
 <text x="352" y="432" class="mono-m">+ section_id / student_no / round_id</text>
 <text x="352" y="447" class="mono-m">+ state: ENROLLED|DROPPED|COMPLETED</text>
 <text x="352" y="462" class="mono-m">+ is_exempt / study_type</text>
-<text x="352" y="487" class="mono-m" fill="#1d4f91">+ sp_sel_enroll() / drop()</text>
+<text x="352" y="487" class="mono-m" fill="#1d4f91">+ sp_select_course() / sp_drop_course()</text>
 <text x="352" y="502" class="mono-m" fill="#1d4f91">+ sp_sel_check_enroll()</text>
 <text x="352" y="517" class="mono-m" fill="#1d4f91">+ sp_sel_write_log()</text>
 </g>

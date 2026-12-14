@@ -4,6 +4,8 @@
 
 本仓库已完成 **v2 全模块整合**：所有模块的正式表结构、触发器、存储过程与视图统一按编号顺序部署在根目录 `sql/` 下，各模块测试与压测脚本统一归入 `tests/`。原 v1 历史版本仍保留在 Git 提交历史中。
 
+**正式文档以 `submit/` 下的三份 Word 为准**：`01-需求分析文档.docx`、`02-系统设计文档.docx`、`03-数据库测试与优化报告.docx`。`docs/` 下的需求、设计、测试与各模块说明 md 已作废，只作历史留档。
+
 ## 正式目录结构与模块接入编号
 
 ```text
@@ -27,14 +29,16 @@ tests/
 ├── course_management/             # 课程管理 21 项自动化验收与万级 EXPLAIN ANALYZE 压测套件
 ├── selection/                     # 选课 17 项验收（含 20 会话并发抢课）
 ├── exam_module/                   # 考试 HTTP 验收、测试数据与历史快照脚本
-├── grade_eval/                    # 成绩与评教 24 项验收与万级 EXPLAIN ANALYZE 压测套件
+├── grade_eval/                    # 成绩与评教 25 项验收与万级 EXPLAIN ANALYZE 压测套件
 └── integration/                   # 账号、毕设与 v2 全库合库验收
 
+submit/                            # 正式提交材料：三份 Word 文档、配图、建库与测试脚本副本
+
 docs/
-├── course-management.md           # 课程管理模块设计说明与全组契约
-├── selection.md                   # 选课模块设计说明、写入入口与对其他模块的约定
-├── exam-module/                   # 考试模块设计说明与实测留档
-├── grade-eval.md                  # 成绩与评教模块重构设计说明与压测报告
+├── course-management.md           # （已作废，仅留档）课程管理模块设计说明与全组契约
+├── selection.md                   # （已作废，仅留档）选课模块设计说明、写入入口与对其他模块的约定
+├── exam-module/                   # （说明已作废，仅留档）考试模块设计说明与实测留档
+├── grade-eval.md                  # （已作废，仅留档）成绩与评教模块重构设计说明与压测报告
 ├── 模块指导/                      # 12 月 8 日课堂审阅分模块整理
 └── 课程材料/                      # 课程基本信息、必做内容与评分标准
 ```
@@ -92,7 +96,7 @@ python3 tests/course_management/run_verify.py
 # 选课 17 项验收（含 20 会话并发抢课）
 python3 tests/selection/run_verify.py
 
-# 成绩与评教 24 项验收
+# 成绩与评教 25 项验收
 python3 tests/grade_eval/run_verify.py
 
 # 考试模块（含与成绩模块联调）与账号/毕设 pytest 验收

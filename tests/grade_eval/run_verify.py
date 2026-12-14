@@ -5,7 +5,7 @@
 特点：
   - 零第三方 Python 依赖（仅使用 Python 标准库），支持 Docker MySQL 8.0 或本机直连；
   - 每次执行创建独立验收库，按正式部署顺序加载 00~04 课程主干 + 06 成绩 + 07 评教 + 双种子脚本；
-  - 跑通 24 项业务流转、并发乐观锁、匿名隔离、先评教后查分闸门与 MySQL 原生中文报错拦截实测。
+  - 跑通 25 项业务流转、并发乐观锁、匿名隔离、先评教后查分闸门与 MySQL 原生中文报错拦截实测。
 
 用法示例：
   python3 tests/grade_eval/run_verify.py
@@ -518,7 +518,7 @@ def main() -> int:
     assert bottom_row.endswith("\t1\t10\t1"), bottom_row
     report_pass(idx, "教务查询评教成绩后 10% 教师名单（10 位教师截断 Rank<=1）", f"精准定位：{bottom_row.replace(chr(9), ' | ')}")
 
-    # #24 批次关闭后不可重开、不可改时间、不可补评，且查分闸门自动解封避免永久死锁
+    # #24 批次关闭后不可重开、不可改时间、不可补评；评教只有一次，关批后没评完的学生一直查不到该学期成绩
     idx += 1
     runner.must_ok(
         "SET @adm = (SELECT account_id FROM user_account WHERE login_name='jw_admin'); "
@@ -540,11 +540,17 @@ def main() -> int:
         "未开放或已截止",
     )
     vis_06_after_close = int(runner.must_ok("SELECT COUNT(*) FROM v_student_grade WHERE student_no='2024130106';"))
-    assert vis_06_after_close == 1, vis_06_after_close
+    vis_01_after_close = int(runner.must_ok("SELECT COUNT(*) FROM v_student_grade WHERE student_no='2024130101';"))
+    vis_02_after_close = int(runner.must_ok("SELECT COUNT(*) FROM v_student_grade WHERE student_no='2024130102';"))
+    pend_06_after_close = int(runner.must_ok("SELECT COUNT(*) FROM v_student_pending_eval WHERE student_no='2024130106';"))
+    assert vis_06_after_close == 0, vis_06_after_close
+    assert vis_01_after_close == 4 and vis_02_after_close == 4, (vis_01_after_close, vis_02_after_close)
+    assert pend_06_after_close == 0, pend_06_after_close
     report_pass(
         idx,
-        "关闭批次不可重开/改时间/补评，且查分闸门随批次关闭解封",
-        f"{err_reopen} | 06号未评学生关批后成绩可见={vis_06_after_close}",
+        "关闭批次不可重开/改时间/补评；关批后没评完的学生仍查不到该学期成绩",
+        f"{err_reopen} | 06号未评完：关批后成绩可见={vis_06_after_close}、待评清单={pend_06_after_close}；"
+        f"01、02号已评完：成绩可见={vis_01_after_close}/{vis_02_after_close}",
     )
 
     # #25 跨模块联防：原学期期末正考改分截止时间（term.final_grade_correction_closes_at）

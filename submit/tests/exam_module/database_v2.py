@@ -73,10 +73,12 @@ def sandbox(options):
 def seed_accounts(connection, encoded_password, accounts):
     with connection.cursor() as cursor:
         for login, role, student_no, teacher_no in accounts:
+            # ck_user_login_identity：没关联学号/工号的学生、教师账号不能设口令，因此登录必然失败
+            linked = role == "ADMIN" or (role == "STUDENT" and student_no) or (role == "TEACHER" and teacher_no)
             cursor.execute(
                 "INSERT INTO user_account(login_name,role_code,student_no,teacher_no,password_hash) "
                 "VALUES (%s,%s,%s,%s,%s)",
-                (login, role, student_no, teacher_no, encoded_password),
+                (login, role, student_no, teacher_no, encoded_password if linked else None),
             )
 
 
