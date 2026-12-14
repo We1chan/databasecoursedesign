@@ -9,7 +9,8 @@
 --      不暴露任何学号或选课 ID，保证评教匿名性。
 --   3. v_eval_bottom_decile：教务查某学期评教成绩后 10% 教师名单（窗口函数处理并列）。
 --   4. v_student_grade：学生可见成绩视图，内置“先评教后查成绩”实时闸门（同课程合讲多位教师
---      须全部评完后方可见该学期成绩）。
+--      须全部评完后方可见该学期成绩）。评教每学期只有一次、过期不可补评：批次关闭后仍未评完的
+--      学生在网上一直查不到该学期成绩，需要时打印纸质成绩单（本校实际做法）。
 -- ============================================================================
 
 SET NAMES utf8mb4;
@@ -123,6 +124,8 @@ SELECT term_code,
  WHERE low_rank <= CEIL(teacher_count * 0.10);
 
 -- 4. 学生查成绩视图（内置“先评教后查成绩”实时闸门，不依赖物化待评表）
+--    批次开放（OPEN）和已关闭（CLOSED）都拦：关闭后没评完的学生不能补评，也一直看不到该学期成绩；
+--    批次还是草稿（DRAFT）时不拦。
 CREATE OR REPLACE VIEW v_student_grade AS
 SELECT e.student_no,
        ts.term_code,
@@ -160,7 +163,7 @@ SELECT e.student_no,
          JOIN section_teacher st2  ON st2.section_id = ts2.section_id
                                   AND st2.role <> 'SUBSTITUTE'
         WHERE b.term_code = ts.term_code
-          AND b.status = 'OPEN'
+          AND b.status IN ('OPEN', 'CLOSED')
           AND NOT EXISTS (
               SELECT 1
                 FROM evaluation ev

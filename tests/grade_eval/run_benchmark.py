@@ -356,7 +356,7 @@ def main() -> int:
              JOIN section_teacher st2  ON st2.section_id = ts2.section_id
                                       AND st2.role <> 'SUBSTITUTE'
             WHERE b.term_code = ts.term_code
-              AND b.status = 'OPEN'
+              AND b.status IN ('OPEN', 'CLOSED')
               AND NOT EXISTS (
                   SELECT 1 FROM evaluation_noindex ev
                    WHERE ev.batch_id = b.batch_id
