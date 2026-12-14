@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="680" viewBox="0 0 1320 680">
+<defs>
+  <style>
+    .title   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 18px; font-weight: 700; fill: #18212d; }
+    .sub     { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 12px; fill: #5a6577; }
+    .h2      { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 13.5px; font-weight: 700; fill: #1f2937; }
+    .lbl     { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11.5px; fill: #1f2937; }
+    .lbl-b   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11.5px; font-weight: 700; fill: #111827; }
+    .small   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 10px; fill: #4b5563; }
+    .mono    { font-family: "Liberation Mono", Consolas, monospace; font-size: 10.5px; fill: #1f2937; }
+    .mono-b  { font-family: "Liberation Mono", Consolas, monospace; font-size: 11px; font-weight: 700; fill: #111827; }
+    .mono-m  { font-family: "Liberation Mono", Consolas, monospace; font-size: 9.5px; fill: #5a6577; }
+    .stereo  { font-family: "Liberation Sans", "Microsoft YaHei", sans-serif; font-size: 9.5px; font-style: italic; fill: #4b5563; }
+  </style>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151"/>
+  </marker>
+  <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#4b5563" stroke-width="1.5"/>
+  </marker>
+  <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#1d4f91"/>
+  </marker>
+  <marker id="diamond-fill" viewBox="0 0 12 10" refX="0" refY="5" markerWidth="9" markerHeight="8" orient="auto">
+    <path d="M 0 5 L 6 1 L 12 5 L 6 9 z" fill="#374151"/>
+  </marker>
+  <marker id="diamond-open" viewBox="0 0 12 10" refX="0" refY="5" markerWidth="9" markerHeight="8" orient="auto">
+    <path d="M 0 5 L 6 1 L 12 5 L 6 9 z" fill="#ffffff" stroke="#374151" stroke-width="1.2"/>
+  </marker>
+  <filter id="shadow" x="-3%" y="-3%" width="106%" height="110%">
+    <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.08"/>
+  </filter>
+  
+</defs>
+<rect x="0" y="0" width="1320" height="680" fill="#ffffff"/>
+<text x="660.0" y="34" text-anchor="middle" class="title">核心业务 UML 时序图①：排课发布与高并发选课抢座事务流程</text>
+<text x="660.0" y="54" text-anchor="middle" class="sub">体现 MySQL 8.0 底层触发器 5 道安检、木桶容量联动、FOR UPDATE 原子占座与失败整笔回滚</text>
+<line x1="110" y1="122" x2="110" y2="638" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="28" y="84" width="164" height="38" rx="5" fill="#eef2f8" stroke="#7e9bc8" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="110" y="100" text-anchor="middle" class="lbl-b">教务管理员</text>
+<text x="110" y="115" text-anchor="middle" class="mono-m">ADMIN</text>
+<line x1="330" y1="122" x2="330" y2="638" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="248" y="84" width="164" height="38" rx="5" fill="#fbf1e8" stroke="#d08a4e" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="330" y="100" text-anchor="middle" class="lbl-b">排课存储过程</text>
+<text x="330" y="115" text-anchor="middle" class="mono-m">sp_assign / publish</text>
+<line x1="550" y1="122" x2="550" y2="638" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="468" y="84" width="164" height="38" rx="5" fill="#fbf1e8" stroke="#d08a4e" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="550" y="100" text-anchor="middle" class="lbl-b">教学班与排课表</text>
+<text x="550" y="115" text-anchor="middle" class="mono-m">teaching_section</text>
+<line x1="770" y1="122" x2="770" y2="638" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="688" y="84" width="164" height="38" rx="5" fill="#fbf6e6" stroke="#c9a33c" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="770" y="100" text-anchor="middle" class="lbl-b">选课存储过程</text>
+<text x="770" y="115" text-anchor="middle" class="mono-m">sp_sel_enroll</text>
+<line x1="990" y1="122" x2="990" y2="638" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="908" y="84" width="164" height="38" rx="5" fill="#fbf6e6" stroke="#c9a33c" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="990" y="100" text-anchor="middle" class="lbl-b">选课与日志表</text>
+<text x="990" y="115" text-anchor="middle" class="mono-m">enrollment / log</text>
+<line x1="1210" y1="122" x2="1210" y2="638" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="1128" y="84" width="164" height="38" rx="5" fill="#edf6f1" stroke="#6fae91" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="1210" y="100" text-anchor="middle" class="lbl-b">学生端</text>
+<text x="1210" y="115" text-anchor="middle" class="mono-m">STUDENT</text>
+<line x1="110" y1="150.0" x2="330" y2="150.0" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="119.0" y="133.0" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="220.0" y="144.0" text-anchor="middle" class="small" font-weight="700">1. 调用 sp_assign_schedule(section, room, week_mask)</text>
+<line x1="330" y1="199.2" x2="550" y2="199.2" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="339.0" y="182.2" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="440.0" y="193.2" text-anchor="middle" class="small" font-weight="700">2. 触发 5 道安检（教室/午休/教师/行政班/必修底线）+ 重算木桶容量</text>
+<line x1="330" y1="248.4" x2="110" y2="248.4" stroke="#475569" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-open)"/>
+<rect x="119.0" y="231.4" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="220.0" y="242.4" text-anchor="middle" class="small" font-weight="400">3. 冲突则 SIGNAL 45000 整笔回滚；通过则写入 ACTIVE 排课段</text>
+<line x1="110" y1="297.6" x2="330" y2="297.6" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="119.0" y="280.6" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="220.0" y="291.6" text-anchor="middle" class="small" font-weight="700">4. 调用 sp_publish_section → BIT_COUNT 核对理论/实验学时齐平后发布</text>
+<line x1="1210" y1="346.8" x2="770" y2="346.8" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="779.0" y="329.8" width="422" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="990.0" y="340.8" text-anchor="middle" class="small" font-weight="700">5. 20 会话并发调用 sp_sel_enroll(student_no, section_id, round_id)</text>
+<line x1="770" y1="396.0" x2="550" y2="396.0" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="559.0" y="379.0" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="660.0" y="390.0" text-anchor="middle" class="small" font-weight="700">6. SELECT ... FOR UPDATE 锁定教学班行，核对时间窗与选课资格</text>
+<line x1="770" y1="445.20000000000005" x2="990" y2="445.20000000000005" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="779.0" y="428.20000000000005" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="880.0" y="439.20000000000005" text-anchor="middle" class="small" font-weight="700">7. INSERT enrollment → 触发 sp_sel_check_enroll（学籍/重复课/撞课）</text>
+<line x1="990" y1="494.40000000000003" x2="550" y2="494.40000000000003" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="559.0" y="477.40000000000003" width="422" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="770.0" y="488.40000000000003" text-anchor="middle" class="small" font-weight="700">8. AFTER INSERT 触发 sp_sel_take_seat：UPDATE enrolled_count+1 WHERE &lt; effective_capacity</text>
+<path d="M 990,537.6 L 1036,537.6 L 1036,553.6 L 994,553.6" fill="none" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="1042" y="535.6" width="381.5" height="18" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="1046" y="548.6" class="small" fill="#18212d">9. 占座成功同步写 enroll_log；名额满(0行)抛错整笔回滚</text>
+<line x1="770" y1="592.8" x2="1210" y2="592.8" stroke="#475569" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-open)"/>
+<rect x="820.5" y="575.8" width="339.0" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="990.0" y="586.8" text-anchor="middle" class="small" font-weight="400">10. 返回选课成功或 MySQL 原生中文报错（不超卖、不丢日志）</text>
+</svg>

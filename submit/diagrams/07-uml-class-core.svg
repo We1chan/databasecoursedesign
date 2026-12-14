@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="940" viewBox="0 0 1560 940">
+<defs>
+  <style>
+    .title   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 18px; font-weight: 700; fill: #18212d; }
+    .sub     { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 12px; fill: #5a6577; }
+    .h2      { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 13.5px; font-weight: 700; fill: #1f2937; }
+    .lbl     { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11.5px; fill: #1f2937; }
+    .lbl-b   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11.5px; font-weight: 700; fill: #111827; }
+    .small   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 10px; fill: #4b5563; }
+    .mono    { font-family: "Liberation Mono", Consolas, monospace; font-size: 10.5px; fill: #1f2937; }
+    .mono-b  { font-family: "Liberation Mono", Consolas, monospace; font-size: 11px; font-weight: 700; fill: #111827; }
+    .mono-m  { font-family: "Liberation Mono", Consolas, monospace; font-size: 9.5px; fill: #5a6577; }
+    .stereo  { font-family: "Liberation Sans", "Microsoft YaHei", sans-serif; font-size: 9.5px; font-style: italic; fill: #4b5563; }
+  </style>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151"/>
+  </marker>
+  <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#4b5563" stroke-width="1.5"/>
+  </marker>
+  <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#1d4f91"/>
+  </marker>
+  <marker id="diamond-fill" viewBox="0 0 12 10" refX="0" refY="5" markerWidth="9" markerHeight="8" orient="auto">
+    <path d="M 0 5 L 6 1 L 12 5 L 6 9 z" fill="#374151"/>
+  </marker>
+  <marker id="diamond-open" viewBox="0 0 12 10" refX="0" refY="5" markerWidth="9" markerHeight="8" orient="auto">
+    <path d="M 0 5 L 6 1 L 12 5 L 6 9 z" fill="#ffffff" stroke="#374151" stroke-width="1.2"/>
+  </marker>
+  <filter id="shadow" x="-3%" y="-3%" width="106%" height="110%">
+    <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.08"/>
+  </filter>
+  
+</defs>
+<rect x="0" y="0" width="1560" height="940" fill="#ffffff"/>
+<text x="780.0" y="34" text-anchor="middle" class="title">高校教务管理系统 v2 · 核心业务域 UML 类图</text>
+<text x="780.0" y="54" text-anchor="middle" class="sub">标准 UML 三段式类框：领域实体属性、数据库存储过程/后端服务操作及类间组合/关联多重性</text>
+<g filter="url(#shadow)">
+<rect x="32" y="86" width="250" height="136" rx="4" fill="#ffffff" stroke="#d08a4e" stroke-width="1.4"/>
+<rect x="32" y="86" width="250" height="26" rx="4" fill="#fbf1e8" stroke="#d08a4e" stroke-width="1.2"/>
+<text x="157.0" y="103" text-anchor="middle" class="mono-b">Course</text>
+<line x1="32" y1="182" x2="282" y2="182" stroke="#d08a4e" stroke-width="0.9"/>
+<text x="40" y="127" class="mono-m">+ course_code: VARCHAR(20) {PK}</text>
+<text x="40" y="142" class="mono-m">+ course_name: VARCHAR(100)</text>
+<text x="40" y="157" class="mono-m">+ credits / lecture_hours / lab_hours</text>
+<text x="40" y="172" class="mono-m">+ assessment_type: EXAM|ASSESSMENT</text>
+<text x="40" y="197" class="mono-m" fill="#1d4f91">+ getProgramCourses()</text>
+<text x="40" y="212" class="mono-m" fill="#1d4f91">+ getTotalHours()</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="344" y="86" width="275" height="151" rx="4" fill="#ffffff" stroke="#d08a4e" stroke-width="1.4"/>
+<rect x="344" y="86" width="275" height="26" rx="4" fill="#fbf1e8" stroke="#d08a4e" stroke-width="1.2"/>
+<text x="481.5" y="103" text-anchor="middle" class="mono-b">TeachingSection</text>
+<line x1="344" y1="182" x2="619" y2="182" stroke="#d08a4e" stroke-width="0.9"/>
+<text x="352" y="127" class="mono-m">+ section_id: BIGINT {PK}</text>
+<text x="352" y="142" class="mono-m">+ term_code / course_code / section_no</text>
+<text x="352" y="157" class="mono-m">+ planned_capacity / effective_capacity</text>
+<text x="352" y="172" class="mono-m">+ enrolled_count / status</text>
+<text x="352" y="197" class="mono-m" fill="#1d4f91">+ sp_publish_section()</text>
+<text x="352" y="212" class="mono-m" fill="#1d4f91">+ recalcBarrelCapacity()</text>
+<text x="352" y="227" class="mono-m" fill="#1d4f91">+ sp_sel_take_seat()</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="682" y="86" width="280" height="151" rx="4" fill="#ffffff" stroke="#d08a4e" stroke-width="1.4"/>
+<rect x="682" y="86" width="280" height="26" rx="4" fill="#fbf1e8" stroke="#d08a4e" stroke-width="1.2"/>
+<text x="822.0" y="103" text-anchor="middle" class="mono-b">CourseSchedule</text>
+<line x1="682" y1="182" x2="962" y2="182" stroke="#d08a4e" stroke-width="0.9"/>
+<text x="690" y="127" class="mono-m">+ schedule_id: BIGINT {PK}</text>
+<text x="690" y="142" class="mono-m">+ section_id / teacher_no / room_code</text>
+<text x="690" y="157" class="mono-m">+ day_of_week / start..end_period</text>
+<text x="690" y="172" class="mono-m">+ week_mask: INT (30-bit) / segment_type</text>
+<text x="690" y="197" class="mono-m" fill="#1d4f91">+ sp_assign_schedule()</text>
+<text x="690" y="212" class="mono-m" fill="#1d4f91">+ sp_approve_adjustment()</text>
+<text x="690" y="227" class="mono-m" fill="#1d4f91">+ sp_recommend_rooms()</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="1030" y="86" width="224" height="136" rx="4" fill="#ffffff" stroke="#4e9fb0" stroke-width="1.4"/>
+<rect x="1030" y="86" width="224" height="26" rx="4" fill="#eaf5f7" stroke="#4e9fb0" stroke-width="1.2"/>
+<text x="1142.0" y="103" text-anchor="middle" class="mono-b">EvalBatch</text>
+<line x1="1030" y1="182" x2="1254" y2="182" stroke="#4e9fb0" stroke-width="0.9"/>
+<text x="1038" y="127" class="mono-m">+ batch_id: BIGINT {PK}</text>
+<text x="1038" y="142" class="mono-m">+ term_code / batch_name</text>
+<text x="1038" y="157" class="mono-m">+ opens_at / closes_at</text>
+<text x="1038" y="172" class="mono-m">+ status: DRAFT|OPEN|CLOSED</text>
+<text x="1038" y="197" class="mono-m" fill="#1d4f91">+ sp_open_eval_batch()</text>
+<text x="1038" y="212" class="mono-m" fill="#1d4f91">+ sp_close_eval_batch()</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="1316" y="86" width="214" height="136" rx="4" fill="#ffffff" stroke="#4e9fb0" stroke-width="1.4"/>
+<rect x="1316" y="86" width="214" height="26" rx="4" fill="#eaf5f7" stroke="#4e9fb0" stroke-width="1.2"/>
+<text x="1423.0" y="103" text-anchor="middle" class="mono-b">Evaluation</text>
+<line x1="1316" y1="182" x2="1530" y2="182" stroke="#4e9fb0" stroke-width="0.9"/>
+<text x="1324" y="127" class="mono-m">+ eval_id: BIGINT {PK}</text>
+<text x="1324" y="142" class="mono-m">+ batch_id / enrollment_id</text>
+<text x="1324" y="157" class="mono-m">+ section_id / teacher_no</text>
+<text x="1324" y="172" class="mono-m">+ 4_scores / total_score {STORED}</text>
+<text x="1324" y="197" class="mono-m" fill="#1d4f91">+ sp_submit_evaluation()</text>
+<text x="1324" y="212" class="mono-m" fill="#1d4f91">+ getAnonymousSummary()</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="32" y="376" width="250" height="121" rx="4" fill="#ffffff" stroke="#6fae91" stroke-width="1.4"/>
+<rect x="32" y="376" width="250" height="26" rx="4" fill="#edf6f1" stroke="#6fae91" stroke-width="1.2"/>
+<text x="157.0" y="393" text-anchor="middle" class="mono-b">Student</text>
+<line x1="32" y1="457" x2="282" y2="457" stroke="#6fae91" stroke-width="0.9"/>
+<text x="40" y="417" class="mono-m">+ student_no: CHAR(10) {PK}</text>
+<text x="40" y="432" class="mono-m">+ class_no / student_name</text>
+<text x="40" y="447" class="mono-m">+ academic_state: ACTIVE|...</text>
+<text x="40" y="472" class="mono-m" fill="#1d4f91">+ getTimetable()</text>
+<text x="40" y="487" class="mono-m" fill="#1d4f91">+ getPendingEvals()</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="344" y="376" width="275" height="151" rx="4" fill="#ffffff" stroke="#c9a33c" stroke-width="1.4"/>
+<rect x="344" y="376" width="275" height="26" rx="4" fill="#fbf6e6" stroke="#c9a33c" stroke-width="1.2"/>
+<text x="481.5" y="393" text-anchor="middle" class="mono-b">Enrollment</text>
+<line x1="344" y1="472" x2="619" y2="472" stroke="#c9a33c" stroke-width="0.9"/>
+<text x="352" y="417" class="mono-m">+ enrollment_id: BIGINT {PK}</text>
+<text x="352" y="432" class="mono-m">+ section_id / student_no / round_id</text>
+<text x="352" y="447" class="mono-m">+ state: ENROLLED|DROPPED|COMPLETED</text>
+<text x="352" y="462" class="mono-m">+ is_exempt / study_type</text>
+<text x="352" y="487" class="mono-m" fill="#1d4f91">+ sp_sel_enroll() / drop()</text>
+<text x="352" y="502" class="mono-m" fill="#1d4f91">+ sp_sel_check_enroll()</text>
+<text x="352" y="517" class="mono-m" fill="#1d4f91">+ sp_sel_write_log()</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="682" y="376" width="280" height="151" rx="4" fill="#ffffff" stroke="#9a7fc0" stroke-width="1.4"/>
+<rect x="682" y="376" width="280" height="26" rx="4" fill="#f3eff8" stroke="#9a7fc0" stroke-width="1.2"/>
+<text x="822.0" y="393" text-anchor="middle" class="mono-b">Exam</text>
+<line x1="682" y1="472" x2="962" y2="472" stroke="#9a7fc0" stroke-width="0.9"/>
+<text x="690" y="417" class="mono-m">+ exam_id: BIGINT {PK}</text>
+<text x="690" y="432" class="mono-m">+ term_code / course_code</text>
+<text x="690" y="447" class="mono-m">+ exam_period / attempt_kind</text>
+<text x="690" y="462" class="mono-m">+ starts_at / ends_at / state</text>
+<text x="690" y="487" class="mono-m" fill="#1d4f91">+ save_schedule() / publish()</text>
+<text x="690" y="502" class="mono-m" fill="#1d4f91">+ sp_exam_check_final_window()</text>
+<text x="690" y="517" class="mono-m" fill="#1d4f91">+ check_conflicts()</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="1030" y="376" width="232" height="136" rx="4" fill="#ffffff" stroke="#c46b6b" stroke-width="1.4"/>
+<rect x="1030" y="376" width="232" height="26" rx="4" fill="#f9eded" stroke="#c46b6b" stroke-width="1.2"/>
+<text x="1146.0" y="393" text-anchor="middle" class="mono-b">Grade</text>
+<line x1="1030" y1="472" x2="1262" y2="472" stroke="#c46b6b" stroke-width="0.9"/>
+<text x="1038" y="417" class="mono-m">+ grade_id: BIGINT {PK}</text>
+<text x="1038" y="432" class="mono-m">+ enrollment_id / exam_type / attempt</text>
+<text x="1038" y="447" class="mono-m">+ regular/midterm/final/total_score</text>
+<text x="1038" y="462" class="mono-m">+ gpa / is_passed / version_no</text>
+<text x="1038" y="487" class="mono-m" fill="#1d4f91">+ sp_upsert_grade()</text>
+<text x="1038" y="502" class="mono-m" fill="#1d4f91">+ fn_calc_bupt_gpa()</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="1316" y="376" width="214" height="136" rx="4" fill="#ffffff" stroke="#c46b6b" stroke-width="1.4"/>
+<rect x="1316" y="376" width="214" height="26" rx="4" fill="#f9eded" stroke="#c46b6b" stroke-width="1.2"/>
+<text x="1423.0" y="393" text-anchor="middle" class="mono-b">GradeChangeFlow</text>
+<line x1="1316" y1="457" x2="1530" y2="457" stroke="#c46b6b" stroke-width="0.9"/>
+<text x="1324" y="417" class="mono-m">+ review_id / request_id / log_id</text>
+<text x="1324" y="432" class="mono-m">+ expected_ver / old..new_score</text>
+<text x="1324" y="447" class="mono-m">+ status / active_guard</text>
+<text x="1324" y="472" class="mono-m" fill="#1d4f91">+ sp_submit_grade_review()</text>
+<text x="1324" y="487" class="mono-m" fill="#1d4f91">+ sp_request_grade_change()</text>
+<text x="1324" y="502" class="mono-m" fill="#1d4f91">+ sp_approve_grade_change()</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="32" y="668" width="265" height="151" rx="4" fill="#ffffff" stroke="#6fae91" stroke-width="1.4"/>
+<rect x="32" y="668" width="265" height="26" rx="4" fill="#edf6f1" stroke="#6fae91" stroke-width="1.2"/>
+<text x="164.5" y="685" text-anchor="middle" class="mono-b">UserAccount</text>
+<line x1="32" y1="764" x2="297" y2="764" stroke="#6fae91" stroke-width="0.9"/>
+<text x="40" y="709" class="mono-m">+ account_id: BIGINT {PK}</text>
+<text x="40" y="724" class="mono-m">+ login_name / role_code / state</text>
+<text x="40" y="739" class="mono-m">+ password_hash / last_login_at</text>
+<text x="40" y="754" class="mono-m">+ student_no | teacher_no (互斥)</text>
+<text x="40" y="779" class="mono-m" fill="#1d4f91">+ login() / logout() / change_pwd()</text>
+<text x="40" y="794" class="mono-m" fill="#1d4f91">+ provision_account()</text>
+<text x="40" y="809" class="mono-m" fill="#1d4f91">+ log_operation()</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="365" y="668" width="290" height="121" rx="4" fill="#ffffff" stroke="#6fae91" stroke-width="1.4"/>
+<rect x="365" y="668" width="290" height="26" rx="4" fill="#edf6f1" stroke="#6fae91" stroke-width="1.2"/>
+<text x="510.0" y="685" text-anchor="middle" class="mono-b">OperationLog</text>
+<line x1="365" y1="764" x2="655" y2="764" stroke="#6fae91" stroke-width="0.9"/>
+<text x="373" y="709" class="mono-m">+ log_id: BIGINT {PK}</text>
+<text x="373" y="724" class="mono-m">+ actor_id: BIGINT {FK}</text>
+<text x="373" y="739" class="mono-m">+ action_code / target_kind / target_ref</text>
+<text x="373" y="754" class="mono-m">+ result_code / acted_at</text>
+<text x="373" y="779" class="mono-m" fill="#1d4f91">+ appendAuditRecord() {immutable}</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="735" y="668" width="320" height="151" rx="4" fill="#ffffff" stroke="#8c8c8c" stroke-width="1.4"/>
+<rect x="735" y="668" width="320" height="26" rx="4" fill="#f2f2f2" stroke="#8c8c8c" stroke-width="1.2"/>
+<text x="895.0" y="685" text-anchor="middle" class="mono-b">GraduationSelection</text>
+<line x1="735" y1="764" x2="1055" y2="764" stroke="#8c8c8c" stroke-width="0.9"/>
+<text x="743" y="709" class="mono-m">+ selection_id: BIGINT {PK}</text>
+<text x="743" y="724" class="mono-m">+ student_no {UQ} / topic_id / advisor_no</text>
+<text x="743" y="739" class="mono-m">+ task_doc / proposal / midterm_check</text>
+<text x="743" y="754" class="mono-m">+ defense_record / thesis / defense_score</text>
+<text x="743" y="779" class="mono-m" fill="#1d4f91">+ accept_nomination()</text>
+<text x="743" y="794" class="mono-m" fill="#1d4f91">+ submit_materials() / grade()</text>
+<text x="743" y="809" class="mono-m" fill="#1d4f91">+ request_change() / vote()</text>
+</g>
+<g filter="url(#shadow)">
+<rect x="1145" y="668" width="300" height="121" rx="4" fill="#ffffff" stroke="#7e9bc8" stroke-width="1.4"/>
+<rect x="1145" y="668" width="300" height="26" rx="4" fill="#eef2f8" stroke="#7e9bc8" stroke-width="1.2"/>
+<text x="1295.0" y="685" text-anchor="middle" class="mono-b">Teacher</text>
+<line x1="1145" y1="749" x2="1445" y2="749" stroke="#7e9bc8" stroke-width="0.9"/>
+<text x="1153" y="709" class="mono-m">+ teacher_no: VARCHAR(20) {PK}</text>
+<text x="1153" y="724" class="mono-m">+ teacher_name / department_code</text>
+<text x="1153" y="739" class="mono-m">+ job_title / is_active</text>
+<text x="1153" y="764" class="mono-m" fill="#1d4f91">+ enterGrade() / handleReview()</text>
+<text x="1153" y="779" class="mono-m" fill="#1d4f91">+ publishTopic() / invigilate()</text>
+</g>
+<path d="M 282.0,154.0 L 344.0,161.5" fill="none" stroke="#374151" stroke-width="1.25" marker-start="url(#diamond-open)"/>
+<rect x="298.5" y="152.0" width="29.0" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="313.0" y="163.0" text-anchor="middle" class="small">开设</text>
+<text x="296.0" y="166.0" text-anchor="middle" class="mono-m">1</text>
+<text x="330.0" y="156.5" text-anchor="middle" class="mono-m">0..*</text>
+<path d="M 619.0,161.5 L 682.0,161.5" fill="none" stroke="#374151" stroke-width="1.25" marker-start="url(#diamond-fill)"/>
+<rect x="630.8" y="152.0" width="38.5" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="650.0" y="163.0" text-anchor="middle" class="small">排课段</text>
+<text x="633.0" y="156.5" text-anchor="middle" class="mono-m">1</text>
+<text x="668.0" y="156.5" text-anchor="middle" class="mono-m">1..*</text>
+<path d="M 1254.0,154.0 L 1316.0,154.0" fill="none" stroke="#374151" stroke-width="1.25" marker-start="url(#diamond-open)"/>
+<rect x="1270.5" y="152.0" width="29.0" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="1285.0" y="163.0" text-anchor="middle" class="small">批次</text>
+<text x="1268.0" y="149.0" text-anchor="middle" class="mono-m">1</text>
+<text x="1302.0" y="149.0" text-anchor="middle" class="mono-m">0..*</text>
+<path d="M 481.5,237.0 L 481.5,376.0" fill="none" stroke="#374151" stroke-width="1.25" marker-start="url(#diamond-open)"/>
+<rect x="467.5" y="318.0" width="29.0" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="482.0" y="329.0" text-anchor="middle" class="small">选修</text>
+<text x="491.5" y="249.0" text-anchor="middle" class="mono-m">1</text>
+<text x="491.5" y="371.0" text-anchor="middle" class="mono-m">0..*</text>
+<path d="M 282.0,436.5 L 344.0,451.5" fill="none" stroke="#374151" stroke-width="1.25"/>
+<rect x="298.5" y="437.0" width="29.0" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="313.0" y="448.0" text-anchor="middle" class="small">选课</text>
+<text x="296.0" y="448.5" text-anchor="middle" class="mono-m">1</text>
+<text x="330.0" y="446.5" text-anchor="middle" class="mono-m">0..*</text>
+<path d="M 619.0,451.5 L 682.0,451.5" fill="none" stroke="#374151" stroke-width="1.25"/>
+<rect x="635.5" y="437.0" width="29.0" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="650.0" y="448.0" text-anchor="middle" class="small">参考</text>
+<text x="633.0" y="446.5" text-anchor="middle" class="mono-m">0..*</text>
+<text x="668.0" y="446.5" text-anchor="middle" class="mono-m">0..*</text>
+<path d="M 1262.0,444.0 L 1316.0,444.0" fill="none" stroke="#374151" stroke-width="1.25" marker-start="url(#diamond-fill)"/>
+<rect x="1260.2" y="437.0" width="57.5" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="1289.0" y="448.0" text-anchor="middle" class="small">复核/更正</text>
+<text x="1276.0" y="439.0" text-anchor="middle" class="mono-m">1</text>
+<text x="1302.0" y="439.0" text-anchor="middle" class="mono-m">0..*</text>
+<path d="M 157.0,497.0 L 164.5,668.0" fill="none" stroke="#374151" stroke-width="1.25"/>
+<rect x="133.0" y="602.0" width="48.0" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="157.0" y="613.0" text-anchor="middle" class="small">登录身份</text>
+<text x="171.0" y="509.0" text-anchor="middle" class="mono-m">0..1</text>
+<text x="150.5" y="663.0" text-anchor="middle" class="mono-m">0..1</text>
+<path d="M 297.0,743.5 L 365.0,728.5" fill="none" stroke="#374151" stroke-width="1.25"/>
+<rect x="307.0" y="737.0" width="48.0" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="331.0" y="748.0" text-anchor="middle" class="small">操作审计</text>
+<text x="311.0" y="738.5" text-anchor="middle" class="mono-m">1</text>
+<text x="351.0" y="740.5" text-anchor="middle" class="mono-m">0..*</text>
+<path d="M 1055.0,743.5 L 1145.0,728.5" fill="none" stroke="#374151" stroke-width="1.25"/>
+<rect x="1085.5" y="737.0" width="29.0" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="1100.0" y="748.0" text-anchor="middle" class="small">指导</text>
+<text x="1069.0" y="738.5" text-anchor="middle" class="mono-m">0..*</text>
+<text x="1131.0" y="740.5" text-anchor="middle" class="mono-m">1</text>
+<path d="M 521.5,527.0 L 521.5,618.0 L 1116.0,618.0 L 1116.0,512.0" fill="none" stroke="#374151" stroke-width="1.25" marker-start="url(#diamond-fill)"/>
+<rect x="796.5" y="610.0" width="67.0" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="830.0" y="621.0" text-anchor="middle" class="small">成绩 1:N</text>
+<text x="531.5" y="539.0" text-anchor="middle" class="mono-m">1</text>
+<text x="1126.0" y="524.0" text-anchor="middle" class="mono-m">0..*</text>
+<path d="M 546.5,376.0 L 546.5,312.0 L 1423.0,312.0 L 1423.0,222.0" fill="none" stroke="#374151" stroke-width="1.25" stroke-dasharray="4,3" marker-end="url(#arrow-open)"/>
+<rect x="946.5" y="304.0" width="67.0" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="980.0" y="315.0" text-anchor="middle" class="small">评教资格锚点</text>
+<text x="556.5" y="371.0" text-anchor="middle" class="mono-m">1</text>
+<text x="1433.0" y="234.0" text-anchor="middle" class="mono-m">0..*</text>
+<path d="M 217.0,497.0 L 217.0,638.0 L 835.0,638.0 L 835.0,668.0" fill="none" stroke="#374151" stroke-width="1.25"/>
+<rect x="496.0" y="630.0" width="48.0" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="520.0" y="641.0" text-anchor="middle" class="small">毕设选题</text>
+<text x="227.0" y="509.0" text-anchor="middle" class="mono-m">1</text>
+<text x="845.0" y="663.0" text-anchor="middle" class="mono-m">0..1</text>
+<path d="M 1255.0,668.0 L 1255.0,618.0 L 1176.0,618.0 L 1176.0,512.0" fill="none" stroke="#374151" stroke-width="1.25"/>
+<rect x="1191.2" y="610.0" width="57.5" height="15" rx="2" fill="#ffffff" opacity="0.94"/><text x="1220.0" y="621.0" text-anchor="middle" class="small">录分/复核</text>
+<text x="1265.0" y="663.0" text-anchor="middle" class="mono-m">1</text>
+<text x="1186.0" y="524.0" text-anchor="middle" class="mono-m">0..*</text>
+</svg>

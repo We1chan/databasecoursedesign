@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+  <style>
+    .title   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 18px; font-weight: 700; fill: #18212d; }
+    .sub     { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 12px; fill: #5a6577; }
+    .h2      { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 13.5px; font-weight: 700; fill: #1f2937; }
+    .lbl     { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11.5px; fill: #1f2937; }
+    .lbl-b   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11.5px; font-weight: 700; fill: #111827; }
+    .small   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 10px; fill: #4b5563; }
+    .mono    { font-family: "Liberation Mono", Consolas, monospace; font-size: 10.5px; fill: #1f2937; }
+    .mono-b  { font-family: "Liberation Mono", Consolas, monospace; font-size: 11px; font-weight: 700; fill: #111827; }
+    .mono-m  { font-family: "Liberation Mono", Consolas, monospace; font-size: 9.5px; fill: #5a6577; }
+    .stereo  { font-family: "Liberation Sans", "Microsoft YaHei", sans-serif; font-size: 9.5px; font-style: italic; fill: #4b5563; }
+  </style>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151"/>
+  </marker>
+  <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#4b5563" stroke-width="1.5"/>
+  </marker>
+  <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#1d4f91"/>
+  </marker>
+  <marker id="diamond-fill" viewBox="0 0 12 10" refX="0" refY="5" markerWidth="9" markerHeight="8" orient="auto">
+    <path d="M 0 5 L 6 1 L 12 5 L 6 9 z" fill="#374151"/>
+  </marker>
+  <marker id="diamond-open" viewBox="0 0 12 10" refX="0" refY="5" markerWidth="9" markerHeight="8" orient="auto">
+    <path d="M 0 5 L 6 1 L 12 5 L 6 9 z" fill="#ffffff" stroke="#374151" stroke-width="1.2"/>
+  </marker>
+  <filter id="shadow" x="-3%" y="-3%" width="106%" height="110%">
+    <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.08"/>
+  </filter>
+  
+</defs>
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="640" y="34" text-anchor="middle" class="title">高校教务管理系统 v2 · 8 大模块与 00～08 分层部署架构图</text>
+<text x="640" y="54" text-anchor="middle" class="sub">自底向上零循环依赖：39 张 InnoDB 基表 + 16 张实时视图 + 统一 FastAPI 认证与路由层</text>
+<rect x="30" y="80" width="1220" height="108" rx="8" fill="#f8fafc" stroke="#1d4f91" stroke-width="1.3"/>
+<text x="48" y="102" class="h2" fill="#1d4f91">应用与验收接口层（FastAPI + 自动化测试）</text>
+<rect x="80.0" y="112" width="270" height="66" rx="6" fill="#edf6f1" stroke="#6fae91" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="80.0" y="112" width="270" height="6" rx="3" fill="#6fae91"/>
+<text x="215" y="143.0" text-anchor="middle" class="lbl-b">统一认证与会话</text>
+<text x="215" y="160.0" text-anchor="middle" class="small">backend/auth.py (scrypt+CSRF)</text>
+<rect x="380.0" y="112" width="270" height="66" rx="6" fill="#f3eff8" stroke="#9a7fc0" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="380.0" y="112" width="270" height="6" rx="3" fill="#9a7fc0"/>
+<text x="515" y="143.0" text-anchor="middle" class="lbl-b">排考与补缓考服务</text>
+<text x="515" y="160.0" text-anchor="middle" class="small">backend/exams + exam_schedule</text>
+<rect x="680.0" y="112" width="270" height="66" rx="6" fill="#f2f2f2" stroke="#8c8c8c" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="680.0" y="112" width="270" height="6" rx="3" fill="#8c8c8c"/>
+<text x="815" y="143.0" text-anchor="middle" class="lbl-b">毕业设计双选服务</text>
+<text x="815" y="160.0" text-anchor="middle" class="small">backend/graduation.py + Redis</text>
+<rect x="970.0" y="112" width="270" height="66" rx="6" fill="#eef2f8" stroke="#1d4f91" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="970.0" y="112" width="270" height="6" rx="3" fill="#1d4f91"/>
+<text x="1105" y="143.0" text-anchor="middle" class="lbl-b">全库 SQL 验收与压测</text>
+<text x="1105" y="160.0" text-anchor="middle" class="small">90+ 实测用例 / 万级压测</text>
+<rect x="30" y="212" width="1220" height="118" rx="8" fill="#fffaf5" stroke="#b45309" stroke-width="1.3"/>
+<text x="48" y="234" class="h2" fill="#b45309">数据库视图与业务存储过程层（16 张视图 + 原生触发器防线）</text>
+<rect x="90.0" y="244" width="270" height="76" rx="6" fill="#fbf1e8" stroke="#d08a4e" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="90.0" y="244" width="270" height="6" rx="3" fill="#d08a4e"/>
+<text x="225" y="280.0" text-anchor="middle" class="lbl-b">课表与学时对账视图</text>
+<text x="225" y="297.0" text-anchor="middle" class="small">4 视图 + 5 道排课安检</text>
+<rect x="380.0" y="244" width="270" height="76" rx="6" fill="#fbf6e6" stroke="#c9a33c" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="380.0" y="244" width="270" height="6" rx="3" fill="#c9a33c"/>
+<text x="515" y="280.0" text-anchor="middle" class="lbl-b">选课余量与名单视图</text>
+<text x="515" y="297.0" text-anchor="middle" class="small">3 视图 + 并发占座触发器</text>
+<rect x="680.0" y="244" width="270" height="76" rx="6" fill="#f9eded" stroke="#c46b6b" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="680.0" y="244" width="270" height="6" rx="3" fill="#c46b6b"/>
+<text x="815" y="280.0" text-anchor="middle" class="lbl-b">成绩统计与不及格视图</text>
+<text x="815" y="297.0" text-anchor="middle" class="small">4 视图 + GPA/截止时间/防篡改</text>
+<rect x="970.0" y="244" width="270" height="76" rx="6" fill="#eaf5f7" stroke="#4e9fb0" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="970.0" y="244" width="270" height="6" rx="3" fill="#4e9fb0"/>
+<text x="1105" y="280.0" text-anchor="middle" class="lbl-b">评教匿名与查分闸门视图</text>
+<text x="1105" y="297.0" text-anchor="middle" class="small">4 视图 + 五道评教安检</text>
+<rect x="30" y="354" width="1220" height="152" rx="8" fill="#f9fbfd" stroke="#475569" stroke-width="1.3"/>
+<text x="48" y="376" class="h2" fill="#475569">核心业务基表层（sql/02 ～ sql/08，严格按编号向后零冲突挂载）</text>
+<rect x="70.0" y="386" width="216" height="110" rx="6" fill="#fbf6e6" stroke="#c9a33c" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="70.0" y="386" width="216" height="6" rx="3" fill="#c9a33c"/>
+<text x="178" y="431.0" text-anchor="middle" class="lbl-b">02 选课模块 (5 表)</text>
+<text x="178" y="448.0" text-anchor="middle" class="small">selection_round / enrollment</text>
+<text x="178" y="465.0" text-anchor="middle" class="small">enroll_log / exempt / retake</text>
+<rect x="304.0" y="386" width="216" height="110" rx="6" fill="#f3eff8" stroke="#9a7fc0" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="304.0" y="386" width="216" height="6" rx="3" fill="#9a7fc0"/>
+<text x="412" y="431.0" text-anchor="middle" class="lbl-b">05 考试模块 (4 表)</text>
+<text x="412" y="448.0" text-anchor="middle" class="small">exam / exam_candidate</text>
+<text x="412" y="465.0" text-anchor="middle" class="small">invigilation / deferral_req</text>
+<rect x="538.0" y="386" width="216" height="110" rx="6" fill="#f9eded" stroke="#c46b6b" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="538.0" y="386" width="216" height="6" rx="3" fill="#c46b6b"/>
+<text x="646" y="431.0" text-anchor="middle" class="lbl-b">06 成绩模块 (4 表)</text>
+<text x="646" y="448.0" text-anchor="middle" class="small">grade / review_req</text>
+<text x="646" y="465.0" text-anchor="middle" class="small">change_req / change_log</text>
+<rect x="772.0" y="386" width="216" height="110" rx="6" fill="#eaf5f7" stroke="#4e9fb0" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="772.0" y="386" width="216" height="6" rx="3" fill="#4e9fb0"/>
+<text x="880" y="431.0" text-anchor="middle" class="lbl-b">07 评教模块 (2 表)</text>
+<text x="880" y="448.0" text-anchor="middle" class="small">eval_batch</text>
+<text x="880" y="465.0" text-anchor="middle" class="small">evaluation (STORED总分)</text>
+<rect x="1006.0" y="386" width="216" height="110" rx="6" fill="#f2f2f2" stroke="#8c8c8c" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="1006.0" y="386" width="216" height="6" rx="3" fill="#8c8c8c"/>
+<text x="1114" y="431.0" text-anchor="middle" class="lbl-b">08 毕设模块 (3 表)</text>
+<text x="1114" y="448.0" text-anchor="middle" class="small">graduation_topic</text>
+<text x="1114" y="465.0" text-anchor="middle" class="small">selection / change</text>
+<rect x="30" y="530" width="1220" height="156" rx="8" fill="#eef2f8" stroke="#1e3a8a" stroke-width="1.3"/>
+<text x="48" y="552" class="h2" fill="#1e3a8a">共享基础与开课底座层（sql/00 ～ sql/01，21 张基表）</text>
+<rect x="107.5" y="562" width="345" height="114" rx="6" fill="#ffffff" stroke="#7e9bc8" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="107.5" y="562" width="345" height="6" rx="3" fill="#7e9bc8"/>
+<text x="280" y="609.0" text-anchor="middle" class="lbl-b">00 基础数据 (9 表)</text>
+<text x="280" y="626.0" text-anchor="middle" class="small">department / major / admin_class / campus / timetable_break</text>
+<text x="280" y="643.0" text-anchor="middle" class="small">classroom / teacher / term / period_time</text>
+<rect x="507.5" y="562" width="345" height="114" rx="6" fill="#ffffff" stroke="#6fae91" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="507.5" y="562" width="345" height="6" rx="3" fill="#6fae91"/>
+<text x="680" y="609.0" text-anchor="middle" class="lbl-b">00 学生与统一账号 (4 表)</text>
+<text x="680" y="626.0" text-anchor="middle" class="small">student / user_account (password_hash)</text>
+<text x="680" y="643.0" text-anchor="middle" class="small">api_session / operation_log (全系统唯一审计)</text>
+<rect x="882.5" y="562" width="345" height="114" rx="6" fill="#ffffff" stroke="#d08a4e" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="882.5" y="562" width="345" height="6" rx="3" fill="#d08a4e"/>
+<text x="1055" y="609.0" text-anchor="middle" class="lbl-b">01 课程与排课 (8 表)</text>
+<text x="1055" y="626.0" text-anchor="middle" class="small">program / program_course / course / teaching_section</text>
+<text x="1055" y="643.0" text-anchor="middle" class="small">section_teacher / section_class / schedule / adjustment</text>
+<line x1="280" y1="530" x2="280" y2="508" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="280" y1="354" x2="280" y2="332" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="280" y1="212" x2="280" y2="190" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="640" y1="530" x2="640" y2="508" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="640" y1="354" x2="640" y2="332" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="640" y1="212" x2="640" y2="190" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="1000" y1="530" x2="1000" y2="508" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="1000" y1="354" x2="1000" y2="332" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="1000" y1="212" x2="1000" y2="190" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+</svg>

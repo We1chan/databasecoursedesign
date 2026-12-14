@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="680" viewBox="0 0 1320 680">
+<defs>
+  <style>
+    .title   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 18px; font-weight: 700; fill: #18212d; }
+    .sub     { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 12px; fill: #5a6577; }
+    .h2      { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 13.5px; font-weight: 700; fill: #1f2937; }
+    .lbl     { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11.5px; fill: #1f2937; }
+    .lbl-b   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11.5px; font-weight: 700; fill: #111827; }
+    .small   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 10px; fill: #4b5563; }
+    .mono    { font-family: "Liberation Mono", Consolas, monospace; font-size: 10.5px; fill: #1f2937; }
+    .mono-b  { font-family: "Liberation Mono", Consolas, monospace; font-size: 11px; font-weight: 700; fill: #111827; }
+    .mono-m  { font-family: "Liberation Mono", Consolas, monospace; font-size: 9.5px; fill: #5a6577; }
+    .stereo  { font-family: "Liberation Sans", "Microsoft YaHei", sans-serif; font-size: 9.5px; font-style: italic; fill: #4b5563; }
+  </style>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151"/>
+  </marker>
+  <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#4b5563" stroke-width="1.5"/>
+  </marker>
+  <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#1d4f91"/>
+  </marker>
+  <marker id="diamond-fill" viewBox="0 0 12 10" refX="0" refY="5" markerWidth="9" markerHeight="8" orient="auto">
+    <path d="M 0 5 L 6 1 L 12 5 L 6 9 z" fill="#374151"/>
+  </marker>
+  <marker id="diamond-open" viewBox="0 0 12 10" refX="0" refY="5" markerWidth="9" markerHeight="8" orient="auto">
+    <path d="M 0 5 L 6 1 L 12 5 L 6 9 z" fill="#ffffff" stroke="#374151" stroke-width="1.2"/>
+  </marker>
+  <filter id="shadow" x="-3%" y="-3%" width="106%" height="110%">
+    <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.08"/>
+  </filter>
+  
+</defs>
+<rect x="0" y="0" width="1320" height="680" fill="#ffffff"/>
+<text x="660.0" y="34" text-anchor="middle" class="title">核心业务 UML 时序图②：成绩更正截止联防与“先评教后查分”实时闸门</text>
+<text x="660.0" y="54" text-anchor="middle" class="sub">体现成绩×考试共享原学期改分截止时间、乐观锁防覆盖、追责日志不可改删及实时查分闸门</text>
+<line x1="110" y1="122" x2="110" y2="638" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="28" y="84" width="164" height="38" rx="5" fill="#fbf1e8" stroke="#d08a4e" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="110" y="100" text-anchor="middle" class="lbl-b">任课教师</text>
+<text x="110" y="115" text-anchor="middle" class="mono-m">TEACHER</text>
+<line x1="330" y1="122" x2="330" y2="638" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="248" y="84" width="164" height="38" rx="5" fill="#f9eded" stroke="#c46b6b" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="330" y="100" text-anchor="middle" class="lbl-b">成绩存储过程</text>
+<text x="330" y="115" text-anchor="middle" class="mono-m">06-grade-routines</text>
+<line x1="550" y1="122" x2="550" y2="638" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="468" y="84" width="164" height="38" rx="5" fill="#f9eded" stroke="#c46b6b" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="550" y="100" text-anchor="middle" class="lbl-b">学期校历与成绩表</text>
+<text x="550" y="115" text-anchor="middle" class="mono-m">term / grade</text>
+<line x1="770" y1="122" x2="770" y2="638" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="688" y="84" width="164" height="38" rx="5" fill="#eef2f8" stroke="#7e9bc8" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="770" y="100" text-anchor="middle" class="lbl-b">教务管理员</text>
+<text x="770" y="115" text-anchor="middle" class="mono-m">ADMIN</text>
+<line x1="990" y1="122" x2="990" y2="638" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="908" y="84" width="164" height="38" rx="5" fill="#eaf5f7" stroke="#4e9fb0" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="990" y="100" text-anchor="middle" class="lbl-b">评教与查分视图</text>
+<text x="990" y="115" text-anchor="middle" class="mono-m">evaluation / v_student_grade</text>
+<line x1="1210" y1="122" x2="1210" y2="638" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<rect x="1128" y="84" width="164" height="38" rx="5" fill="#edf6f1" stroke="#6fae91" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="1210" y="100" text-anchor="middle" class="lbl-b">学生端</text>
+<text x="1210" y="115" text-anchor="middle" class="mono-m">STUDENT</text>
+<line x1="110" y1="150.0" x2="330" y2="150.0" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="119.0" y="133.0" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="220.0" y="144.0" text-anchor="middle" class="small" font-weight="700">1. 调用 sp_upsert_grade 录分 → 校验 can_enter_score=1 + 自动算北邮 GPA</text>
+<line x1="1210" y1="199.2" x2="990" y2="199.2" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="999.0" y="182.2" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="1100.0" y="193.2" text-anchor="middle" class="small" font-weight="700">2. 评教批次 OPEN 时查询 v_student_grade（尚未评完本学期所有任课教师）</text>
+<line x1="990" y1="248.4" x2="1210" y2="248.4" stroke="#475569" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-open)"/>
+<rect x="999.0" y="231.4" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="1100.0" y="242.4" text-anchor="middle" class="small" font-weight="400">3. 反连接检测到待评任务 &gt; 0 → 实时隐藏本学期成绩（返回 0 行）</text>
+<line x1="1210" y1="297.6" x2="990" y2="297.6" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="999.0" y="280.6" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="1100.0" y="291.6" text-anchor="middle" class="small" font-weight="700">4. 调用 sp_submit_evaluation → 触发五道评教安检（选课/退选/时间窗/非代课）</text>
+<line x1="990" y1="346.8" x2="1210" y2="346.8" stroke="#475569" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-open)"/>
+<rect x="999.0" y="329.8" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="1100.0" y="340.8" text-anchor="middle" class="small" font-weight="400">5. 评完最后一位合讲教师后再次查 v_student_grade → 成绩瞬间解锁可见</text>
+<line x1="1210" y1="396.0" x2="330" y2="396.0" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="538.75" y="379.0" width="462.5" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="770.0" y="390.0" text-anchor="middle" class="small" font-weight="700">6. 学生对已提交成绩发起查卷复核 sp_submit_grade_review → 教师核查</text>
+<line x1="110" y1="445.20000000000005" x2="330" y2="445.20000000000005" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="119.0" y="428.20000000000005" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="220.0" y="439.20000000000005" text-anchor="middle" class="small" font-weight="700">7. 教师发起更正 sp_request_grade_change（记录 expected_version 乐观锁）</text>
+<line x1="330" y1="494.40000000000003" x2="550" y2="494.40000000000003" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="339.0" y="477.40000000000003" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="440.0" y="488.40000000000003" text-anchor="middle" class="small" font-weight="700">8. FOR SHARE 查 term.final_grade_correction_closes_at（过截止直接拦截）</text>
+<line x1="770" y1="543.6" x2="330" y2="543.6" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="339.0" y="526.6" width="422" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="550.0" y="537.6" text-anchor="middle" class="small" font-weight="700">9. 管理员调用 sp_approve_grade_change：校验 ADMIN + 截止时间 + 乐观锁</text>
+<line x1="330" y1="592.8" x2="550" y2="592.8" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
+<rect x="339.0" y="575.8" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
+<text x="440.0" y="586.8" text-anchor="middle" class="small" font-weight="700">10. 单事务更新 grade(version+1, 重算GPA) 并写入不可篡改 grade_change_log</text>
+</svg>
