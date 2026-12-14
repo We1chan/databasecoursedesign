@@ -65,7 +65,7 @@
 <text x="220.0" y="144.0" text-anchor="middle" class="small" font-weight="700">1. 调用 sp_upsert_grade 录分 → 校验 can_enter_score=1 + 自动算北邮 GPA</text>
 <line x1="1210" y1="199.2" x2="990" y2="199.2" stroke="#1d4f91" stroke-width="1.4" marker-end="url(#arrow-blue)"/>
 <rect x="999.0" y="182.2" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
-<text x="1100.0" y="193.2" text-anchor="middle" class="small" font-weight="700">2. 评教批次 OPEN 时查询 v_student_grade（尚未评完本学期所有任课教师）</text>
+<text x="1100.0" y="193.2" text-anchor="middle" class="small" font-weight="700">2. 查询 v_student_grade（评教批次开放或已关闭，且本学期还有没评的任课教师）</text>
 <line x1="990" y1="248.4" x2="1210" y2="248.4" stroke="#475569" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arrow-open)"/>
 <rect x="999.0" y="231.4" width="202" height="15" rx="3" fill="#ffffff" opacity="0.95"/>
 <text x="1100.0" y="242.4" text-anchor="middle" class="small" font-weight="400">3. 反连接检测到待评任务 &gt; 0 → 实时隐藏本学期成绩（返回 0 行）</text>
