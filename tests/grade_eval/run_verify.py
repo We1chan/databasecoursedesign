@@ -547,6 +547,45 @@ def main() -> int:
         f"{err_reopen} | 06号未评学生关批后成绩可见={vis_06_after_close}",
     )
 
+    # #25 跨模块联防：原学期期末正考改分截止时间（term.final_grade_correction_closes_at）
+    idx += 1
+    # 1) 先在截止前发起一条 PENDING 正考更正申请
+    runner.must_ok(
+        "SET @g02 = (SELECT g.grade_id FROM grade g JOIN enrollment e ON e.enrollment_id=g.enrollment_id "
+        "            JOIN teaching_section ts ON ts.section_id=e.section_id "
+        "            WHERE e.student_no='2024130102' AND ts.course_code='SE3001' AND g.exam_type='REGULAR'); "
+        "CALL sp_request_grade_change(@g02, 'T1001', 96, 94, 96, 96, NULL, '截止前提交更正', @req_cutoff);"
+    )
+    # 2) 将原学期期末正考改分截止时间设为已过期（早于当前北京时间）
+    runner.must_ok(
+        "UPDATE term SET final_grade_correction_closes_at = '2026-01-01 00:00:00.000' WHERE term_code = '2026-2027-1';"
+    )
+    # 3) 过期后：发起新正考更正被拦截、审批既有正考更正被拦截
+    err_req_cut = runner.expect_error(
+        "SET @g01 = (SELECT g.grade_id FROM grade g JOIN enrollment e ON e.enrollment_id=g.enrollment_id "
+        "            JOIN teaching_section ts ON ts.section_id=e.section_id "
+        "            WHERE e.student_no='2024130101' AND ts.course_code='SE3001' AND g.exam_type='REGULAR'); "
+        "CALL sp_request_grade_change(@g01, 'T1001', 90, 90, 90, 90, NULL, '截止后试图改正考', @c);",
+        "期末正考成绩更正已截止",
+    )
+    err_app_cut = runner.expect_error(
+        "SET @adm = (SELECT account_id FROM user_account WHERE login_name='jw_admin'); "
+        "SET @req = (SELECT request_id FROM grade_change_request WHERE status='PENDING' ORDER BY request_id DESC LIMIT 1); "
+        "CALL sp_approve_grade_change(@req, @adm, 'APPROVED', '截止后试图放行正考改分');",
+        "期末正考成绩更正已截止",
+    )
+    # 4) 但补考（MAKEUP）成绩不受期末正考改分截止时间限制，仍可正常发起更正
+    runner.must_ok(
+        "SET @g_mk = (SELECT g.grade_id FROM grade g JOIN enrollment e ON e.enrollment_id=g.enrollment_id "
+        "             WHERE e.student_no='2024130105' AND g.exam_type='MAKEUP' LIMIT 1); "
+        "CALL sp_request_grade_change(@g_mk, 'T1001', NULL, NULL, 70, 70, NULL, '补考卷面核分更正', @req_mk);"
+    )
+    report_pass(
+        idx,
+        "成绩×考试跨模块截止时间联防（过期拦正考申请与审批，不误伤补考）",
+        f"{err_req_cut} | {err_app_cut}",
+    )
+
     if not args.keep_db:
         runner.must_ok(f"DROP DATABASE IF EXISTS `{args.db}`;", use_db=False)
 

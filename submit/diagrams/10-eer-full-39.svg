@@ -1,0 +1,841 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2040" height="1336" viewBox="0 0 2040 1336">
+<defs>
+  <style>
+    .zone-title { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 13px; font-weight: 700; fill: #1f2937; }
+    .tbl-name   { font-family: "Liberation Sans", "Microsoft YaHei", sans-serif; font-size: 11.5px; font-weight: 700; fill: #111827; }
+    .col-name   { font-family: "Liberation Sans", "Microsoft YaHei", sans-serif; font-size: 10px; fill: #111827; }
+    .col-type   { font-family: "Liberation Sans", "Microsoft YaHei", sans-serif; font-size: 9.2px; fill: #666666; }
+    .card-lbl   { font-family: "Liberation Sans", sans-serif; font-size: 8.8px; font-weight: 600; fill: #374151; paint-order: stroke; stroke: #ffffff; stroke-width: 2.6px; stroke-linejoin: round; }
+    .legend-txt { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11px; fill: #4b5563; }
+  </style>
+  <filter id="card-shadow" x="-3%" y="-3%" width="106%" height="110%">
+    <feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="#000000" flood-opacity="0.08"/>
+  </filter>
+</defs>
+<rect x="0" y="0" width="2040" height="1336" fill="#ffffff"/>
+<g id="zones">
+  <rect x="24" y="20" width="664" height="484" rx="3" fill="#eef2f8" stroke="#cccccc" stroke-width="1"/>
+  <rect x="24" y="20" width="154" height="24" rx="2" fill="#d9d9d9" stroke="#cccccc" stroke-width="1"/>
+  <text x="34" y="36" class="zone-title">基础数据（9 张表）</text>
+  <rect x="752" y="20" width="664" height="644" rx="3" fill="#fbf1e8" stroke="#cccccc" stroke-width="1"/>
+  <rect x="752" y="20" width="166" height="24" rx="2" fill="#d9d9d9" stroke="#cccccc" stroke-width="1"/>
+  <text x="762" y="36" class="zone-title">课程与排课（8 张表）</text>
+  <rect x="1480" y="20" width="536" height="224" rx="3" fill="#eaf5f7" stroke="#cccccc" stroke-width="1"/>
+  <rect x="1480" y="20" width="130" height="24" rx="2" fill="#d9d9d9" stroke="#cccccc" stroke-width="1"/>
+  <text x="1490" y="36" class="zone-title">评教（2 张表）</text>
+  <rect x="1480" y="296" width="536" height="452" rx="3" fill="#f9eded" stroke="#cccccc" stroke-width="1"/>
+  <rect x="1480" y="296" width="130" height="24" rx="2" fill="#d9d9d9" stroke="#cccccc" stroke-width="1"/>
+  <text x="1490" y="312" class="zone-title">成绩（4 张表）</text>
+  <rect x="24" y="556" width="664" height="288" rx="3" fill="#f3eff8" stroke="#cccccc" stroke-width="1"/>
+  <rect x="24" y="556" width="130" height="24" rx="2" fill="#d9d9d9" stroke="#cccccc" stroke-width="1"/>
+  <text x="34" y="572" class="zone-title">考试（4 张表）</text>
+  <rect x="752" y="716" width="664" height="568" rx="3" fill="#fbf6e6" stroke="#cccccc" stroke-width="1"/>
+  <rect x="752" y="716" width="130" height="24" rx="2" fill="#d9d9d9" stroke="#cccccc" stroke-width="1"/>
+  <text x="762" y="732" class="zone-title">选课（5 张表）</text>
+  <rect x="24" y="896" width="664" height="388" rx="3" fill="#edf6f1" stroke="#cccccc" stroke-width="1"/>
+  <rect x="24" y="896" width="166" height="24" rx="2" fill="#d9d9d9" stroke="#cccccc" stroke-width="1"/>
+  <text x="34" y="912" class="zone-title">学生与账户（4 张表）</text>
+  <rect x="1480" y="800" width="536" height="484" rx="3" fill="#f2f2f2" stroke="#cccccc" stroke-width="1"/>
+  <rect x="1480" y="800" width="154" height="24" rx="2" fill="#d9d9d9" stroke="#cccccc" stroke-width="1"/>
+  <text x="1490" y="816" class="zone-title">毕业设计（3 张表）</text>
+</g>
+<g id="relations" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M 528,816 L 528,928 L 568,928 L 568,944" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>deferral_req(reviewed_by) -&gt; user_account(account_id)</title></path>
+  <path d="M 768,480 L 688,480 L 688,384 L 672,384" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>course_schedule(end_period) -&gt; period_time(period_no)</title></path>
+  <path d="M 768,512 L 696,512 L 696,392 L 672,392" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>course_schedule(start_period) -&gt; period_time(period_no)</title></path>
+  <path d="M 176,600 L 176,456 L 328,456 L 328,424" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>exam(term_code) -&gt; term(term_code)</title></path>
+  <path d="M 776,1048 L 680,1048 L 680,1000 L 664,1000" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>retake_application(reviewer_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 528,600 L 528,440 L 472,440 L 472,304 L 608,304 L 608,288" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>exam_candidate(room_code) -&gt; classroom(room_code)</title></path>
+  <path d="M 768,96 L 696,96 L 696,152 L 464,152 L 464,112 L 448,112" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>program(major_code) -&gt; major(major_code)</title></path>
+  <path d="M 768,440 L 704,440 L 704,240 L 672,240" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>course_schedule(room_code) -&gt; classroom(room_code)</title></path>
+  <path d="M 1776,128 L 1736,128 L 1736,256 L 1400,256" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>evaluation(section_id,teacher_no) -&gt; section_teacher(section_id,teacher_no)</title></path>
+  <path d="M 1216,764 L 1216,584 L 1072,584 L 1072,336 L 1112,336 L 1112,312" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>enrollment(section_id) -&gt; teaching_section(section_id)</title></path>
+  <path d="M 1120,1024 L 1080,1024 L 1080,944 L 680,944 L 680,992 L 664,992" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>enroll_log(actor_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 1096,448 L 1056,448 L 1056,384 L 712,384 L 712,400 L 672,400" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>schedule_adjustment(new_end_period) -&gt; period_time(period_no)</title></path>
+  <path d="M 1096,464 L 1064,464 L 1064,376 L 720,376 L 720,408 L 672,408" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>schedule_adjustment(new_start_period) -&gt; period_time(period_no)</title></path>
+  <path d="M 776,1008 L 688,1008 L 688,1056 L 328,1056 L 328,1000 L 312,1000" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>retake_application(student_no) -&gt; student(student_no)</title></path>
+  <path d="M 1576,432 L 1576,512 L 1416,512 L 1416,744 L 1296,744 L 1296,764" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade(enrollment_id) -&gt; enrollment(enrollment_id)</title></path>
+  <path d="M 992,280 L 968,280 L 968,352 L 464,352 L 464,400 L 448,400" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>teaching_section(term_code) -&gt; term(term_code)</title></path>
+  <path d="M 1096,424 L 1056,424 L 1056,336 L 688,336 L 688,264 L 672,264" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>schedule_adjustment(new_room_code) -&gt; classroom(room_code)</title></path>
+  <path d="M 1120,1168 L 696,1168 L 696,1000 L 688,1000 L 688,1008 L 664,1008" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>exempt_application(applicant_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 1120,1192 L 704,1192 L 704,1016 L 664,1016" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>exempt_application(reviewer_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 240,728 L 240,704 L 336,704 L 336,440 L 248,440 L 248,312 L 552,312 L 552,288" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>invigilation(room_code) -&gt; classroom(room_code)</title></path>
+  <path d="M 776,800 L 680,800 L 680,448 L 464,448 L 464,408 L 448,408" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>selection_round(term_code) -&gt; term(term_code)</title></path>
+  <path d="M 488,944 L 488,832 L 344,832 L 344,464 L 160,464 L 160,440" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>user_account(teacher_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 1216,80 L 1192,80 L 1192,48 L 248,48 L 248,104 L 240,104 L 240,96 L 224,96" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>course(department_code) -&gt; department(department_code)</title></path>
+  <path d="M 848,960 L 848,848 L 704,848 L 704,456 L 384,456 L 384,424" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>retake_application(term_code) -&gt; term(term_code)</title></path>
+  <path d="M 1096,480 L 1064,480 L 1064,568 L 240,568 L 240,392 L 224,392" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>schedule_adjustment(applicant_teacher_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 1096,504 L 1080,504 L 1080,576 L 728,576 L 728,344 L 240,344 L 240,400 L 224,400" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>schedule_adjustment(new_teacher_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 1096,544 L 1056,544 L 1056,736 L 688,736 L 688,960 L 664,960" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>schedule_adjustment(reviewer_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 1120,840 L 1080,840 L 1080,920 L 328,920 L 328,968 L 312,968" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>enrollment(student_no) -&gt; student(student_no)</title></path>
+  <path d="M 176,944 L 176,832 L 16,832 L 16,160 L 576,160 L 576,136" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>student(class_no) -&gt; admin_class(class_no)</title></path>
+  <path d="M 1776,160 L 1424,160 L 1424,824 L 1392,824" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>evaluation(enrollment_id) -&gt; enrollment(enrollment_id)</title></path>
+  <path d="M 912,960 L 912,904 L 1432,904 L 1432,152 L 1280,152 L 1280,136" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>retake_application(course_code) -&gt; course(course_code)</title></path>
+  <path d="M 976,960 L 976,912 L 1440,912 L 1440,168 L 1336,168 L 1336,136" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>retake_application(replacement_course_code) -&gt; course(course_code)</title></path>
+  <path d="M 1496,592 L 696,592 L 696,968 L 664,968" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>grade_change_request(reviewer_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 1496,384 L 1088,384 L 1088,360 L 688,360 L 688,336 L 264,336 L 264,352 L 248,352 L 248,384 L 224,384" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade(entered_by) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 1496,112 L 1416,112 L 1416,208 L 696,208 L 696,320 L 464,320 L 464,384 L 448,384" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>eval_batch(term_code) -&gt; term(term_code)</title></path>
+  <path d="M 1496,568 L 1448,568 L 1448,600 L 712,600 L 712,472 L 248,472 L 248,400 L 224,400" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade_change_request(applicant_teacher_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 312,632 L 376,632 L 376,464 L 752,464 L 752,152 L 1192,152 L 1192,120 L 1216,120" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>exam(course_code) -&gt; course(course_code)</title></path>
+  <path d="M 1776,616 L 1736,616 L 1736,728 L 712,728 L 712,976 L 664,976" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>grade_change_log(reviewer_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 1776,400 L 1736,400 L 1736,328 L 1200,328 L 1200,368 L 736,368 L 736,488 L 256,488 L 256,440 L 240,440 L 240,392 L 224,392" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade_review_request(handler_teacher_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 1776,920 L 1736,920 L 1736,952 L 1416,952 L 1416,928 L 568,928 L 568,912 L 336,912 L 336,968 L 328,968 L 328,976 L 312,976" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_selection(student_no) -&gt; student(student_no)</title></path>
+  <path d="M 1776,576 L 1744,576 L 1744,648 L 688,648 L 688,480 L 264,480 L 264,448 L 240,448 L 240,408 L 224,408" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade_change_log(teacher_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 1496,880 L 1408,880 L 1408,704 L 352,704 L 352,448 L 248,448 L 248,416 L 224,416" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_topic(teacher_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 1776,880 L 1744,880 L 1744,712 L 360,712 L 360,496 L 232,496 L 232,456 L 240,456 L 240,416 L 224,416" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_selection(advisor_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 1776,416 L 1752,416 L 1752,720 L 720,720 L 720,904 L 344,904 L 344,960 L 312,960" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade_review_request(student_no) -&gt; student(student_no)</title></path>
+  <path d="M 1608,1080 L 1448,1080 L 1448,608 L 720,608 L 720,504 L 272,504 L 272,440 L 248,440 L 248,424 L 224,424" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_change(from_advisor_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 1608,1120 L 1456,1120 L 1456,616 L 736,616 L 736,520 L 248,520 L 248,432 L 240,432 L 240,424 L 224,424" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_change(to_advisor_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 120,728 L 120,704 L 32,704 L 32,456 L 104,456 L 104,440" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>invigilation(teacher_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 768,256 L 688,256 L 688,96 L 672,96" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>section_class(class_no) -&gt; admin_class(class_no)</title></path>
+  <path d="M 664,768 L 760,768 L 760,744 L 1104,744 L 1104,808 L 1120,808" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>deferral_req(enrollment_id) -&gt; enrollment(enrollment_id)</title></path>
+  <path d="M 664,640 L 1096,640 L 1096,792 L 1120,792" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>exam_candidate(enrollment_id) -&gt; enrollment(enrollment_id)</title></path>
+  <path d="M 1216,256 L 1200,256 L 1200,280 L 1192,280 L 1192,344 L 728,344 L 728,328 L 256,328 L 256,352 L 240,352 L 240,384 L 224,384" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>section_teacher(teacher_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 528,1116 L 528,1032" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>operation_log(actor_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 1256,960 L 1256,896 L 1216,896 L 1216,884" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>enroll_log(enrollment_id) -&gt; enrollment(enrollment_id)</title></path>
+  <path d="M 1608,528 L 1608,448 L 1640,448 L 1640,432" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>grade_change_request(grade_id) -&gt; grade(grade_id)</title></path>
+  <path d="M 488,96 L 464,96 L 464,88 L 448,88" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>admin_class(major_code) -&gt; major(major_code)</title></path>
+  <path d="M 264,96 L 240,96 L 240,88 L 224,88" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>major(department_code) -&gt; department(department_code)</title></path>
+  <path d="M 1776,600 L 1736,600 L 1736,576 L 1720,576" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>grade_change_log(request_id) -&gt; grade_change_request(request_id)</title></path>
+  <path d="M 1776,376 L 1720,376" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>grade_review_request(grade_id) -&gt; grade(grade_id)</title></path>
+  <path d="M 1776,896 L 1736,896 L 1736,880 L 1720,880" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>graduation_selection(topic_id) -&gt; graduation_topic(topic_id)</title></path>
+  <path d="M 1776,104 L 1736,104 L 1736,112 L 1720,112" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>evaluation(batch_id) -&gt; eval_batch(batch_id)</title></path>
+  <path d="M 128,368 L 128,288 L 24,288 L 24,136 L 128,136 L 128,120" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>teacher(department_code) -&gt; department(department_code)</title></path>
+  <path d="M 1800,1032 L 1800,968 L 1888,968 L 1888,952" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>graduation_change(selection_id) -&gt; graduation_selection(selection_id)</title></path>
+  <path d="M 1680,1032 L 1680,936 L 1576,936 L 1576,920" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>graduation_change(from_topic_id) -&gt; graduation_topic(topic_id)</title></path>
+  <path d="M 1744,1032 L 1744,944 L 1640,944 L 1640,920" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>graduation_change(to_topic_id) -&gt; graduation_topic(topic_id)</title></path>
+  <path d="M 1096,520 L 1056,520 L 1056,496 L 1040,496" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>schedule_adjustment(schedule_id) -&gt; course_schedule(schedule_id)</title></path>
+  <path d="M 1256,1128 L 1256,1080 L 1408,1080 L 1408,896 L 1296,896 L 1296,884" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>exempt_application(enrollment_id) -&gt; enrollment(enrollment_id)</title></path>
+  <path d="M 392,976 L 328,976 L 328,992 L 312,992" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>user_account(student_no) -&gt; student(student_no)</title></path>
+  <path d="M 1120,824 L 1064,824 L 1064,792 L 1048,792" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>enrollment(round_id) -&gt; selection_round(round_id)</title></path>
+  <path d="M 904,400 L 904,328 L 1056,328 L 1056,312" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>course_schedule(section_id,term_code) -&gt; teaching_section(section_id,term_code)</title></path>
+  <path d="M 1176,256 L 1200,256 L 1200,104 L 1216,104" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>teaching_section(course_code) -&gt; course(course_code)</title></path>
+  <path d="M 488,256 L 464,256 L 464,288 L 240,288 L 240,248 L 224,248" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>classroom(campus_code) -&gt; campus(campus_code)</title></path>
+  <path d="M 1776,560 L 1736,560 L 1736,400 L 1720,400" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>grade_change_log(grade_id) -&gt; grade(grade_id)</title></path>
+  <path d="M 312,1152 L 376,1152 L 376,1000 L 392,1000" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>api_session(account_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 1120,856 L 1064,856 L 1064,1024 L 1048,1024" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>enrollment(retake_app_id) -&gt; retake_application(application_id)</title></path>
+  <path d="M 1120,1000 L 1072,1000 L 1072,808 L 1048,808" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>enroll_log(round_id) -&gt; selection_round(round_id)</title></path>
+  <path d="M 1040,456 L 1080,456 L 1080,328 L 1200,328 L 1200,272 L 1216,272" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>course_schedule(section_id,teacher_no) -&gt; section_teacher(section_id,teacher_no)</title></path>
+  <path d="M 176,728 L 176,688" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>invigilation(exam_id) -&gt; exam(exam_id)</title></path>
+  <path d="M 1176,96 L 1216,96" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>program_course(course_code) -&gt; course(course_code)</title></path>
+  <path d="M 992,96 L 952,96" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>program_course(program_id) -&gt; program(program_id)</title></path>
+  <path d="M 264,240 L 224,240" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>timetable_break(campus_code) -&gt; campus(campus_code)</title></path>
+  <path d="M 952,256 L 992,256" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>section_class(section_id) -&gt; teaching_section(section_id)</title></path>
+  <path d="M 1216,248 L 1192,248 L 1192,280 L 1176,280" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>section_teacher(section_id) -&gt; teaching_section(section_id)</title></path>
+  <path d="M 392,640 L 328,640 L 328,656 L 312,656" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>exam_candidate(exam_id) -&gt; exam(exam_id)</title></path>
+</g>
+<g id="tables">
+  <g id="tbl-department" filter="url(#card-shadow)">
+    <rect x="40" y="64" width="184" height="56" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M40,68 Q40,64 44,64 L220,64 Q224,64 224,68 L224,86 L40,86 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="48" y="79" class="tbl-name">department</text>
+    <polygon points="212,73 218,73 215,78" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(46.0,93.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="60" y="102" class="col-name">department_code <tspan class="col-type">VARCHAR(10)</tspan></text>
+    <line x1="41" y1="114" x2="223" y2="114" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M40,115 L224,115 L224,117 Q224,120 221,120 L43,120 Q40,120 40,117 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-major" filter="url(#card-shadow)">
+    <rect x="264" y="64" width="184" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M264,68 Q264,64 268,64 L444,64 Q448,64 448,68 L448,86 L264,86 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="272" y="79" class="tbl-name">major</text>
+    <polygon points="436,73 442,73 439,78" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(270.0,93.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="284" y="102" class="col-name">major_code <tspan class="col-type">VARCHAR(16)</tspan></text>
+    <polygon points="274.5,110.7 278.0,114.0 274.5,117.3 271.0,114.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="284" y="118" class="col-name">department_code <tspan class="col-type">VARCHAR(10)</tspan></text>
+    <line x1="265" y1="130" x2="447" y2="130" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M264,131 L448,131 L448,133 Q448,136 445,136 L267,136 Q264,136 264,133 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-admin_class" filter="url(#card-shadow)">
+    <rect x="488" y="64" width="184" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M488,68 Q488,64 492,64 L668,64 Q672,64 672,68 L672,86 L488,86 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="496" y="79" class="tbl-name">admin_class</text>
+    <polygon points="660,73 666,73 663,78" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(494.0,93.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="508" y="102" class="col-name">class_no <tspan class="col-type">CHAR(10)</tspan></text>
+    <polygon points="498.5,110.7 502.0,114.0 498.5,117.3 495.0,114.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="508" y="118" class="col-name">major_code <tspan class="col-type">VARCHAR(16)</tspan></text>
+    <line x1="489" y1="130" x2="671" y2="130" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M488,131 L672,131 L672,133 Q672,136 669,136 L491,136 Q488,136 488,133 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-campus" filter="url(#card-shadow)">
+    <rect x="40" y="216" width="184" height="56" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M40,220 Q40,216 44,216 L220,216 Q224,216 224,220 L224,238 L40,238 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="48" y="231" class="tbl-name">campus</text>
+    <polygon points="212,225 218,225 215,230" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(46.0,245.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="60" y="254" class="col-name">campus_code <tspan class="col-type">VARCHAR(10)</tspan></text>
+    <line x1="41" y1="266" x2="223" y2="266" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M40,267 L224,267 L224,269 Q224,272 221,272 L43,272 Q40,272 40,269 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-timetable_break" filter="url(#card-shadow)">
+    <rect x="264" y="216" width="184" height="56" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M264,220 Q264,216 268,216 L444,216 Q448,216 448,220 L448,238 L264,238 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="272" y="231" class="tbl-name">timetable_break</text>
+    <polygon points="436,225 442,225 439,230" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(270.0,245.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="284" y="254" class="col-name">campus_code <tspan class="col-type">VARCHAR(10)</tspan></text>
+    <line x1="265" y1="266" x2="447" y2="266" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M264,267 L448,267 L448,269 Q448,272 445,272 L267,272 Q264,272 264,269 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-classroom" filter="url(#card-shadow)">
+    <rect x="488" y="216" width="184" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M488,220 Q488,216 492,216 L668,216 Q672,216 672,220 L672,238 L488,238 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="496" y="231" class="tbl-name">classroom</text>
+    <polygon points="660,225 666,225 663,230" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(494.0,245.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="508" y="254" class="col-name">room_code <tspan class="col-type">VARCHAR(24)</tspan></text>
+    <polygon points="498.5,262.7 502.0,266.0 498.5,269.3 495.0,266.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="508" y="270" class="col-name">campus_code <tspan class="col-type">VARCHAR(10)</tspan></text>
+    <line x1="489" y1="282" x2="671" y2="282" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M488,283 L672,283 L672,285 Q672,288 669,288 L491,288 Q488,288 488,285 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-teacher" filter="url(#card-shadow)">
+    <rect x="40" y="368" width="184" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M40,372 Q40,368 44,368 L220,368 Q224,368 224,372 L224,390 L40,390 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="48" y="383" class="tbl-name">teacher</text>
+    <polygon points="212,377 218,377 215,382" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(46.0,397.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="60" y="406" class="col-name">teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <polygon points="50.5,414.7 54.0,418.0 50.5,421.3 47.0,418.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="60" y="422" class="col-name">department_code <tspan class="col-type">VARCHAR(10)</tspan></text>
+    <line x1="41" y1="434" x2="223" y2="434" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M40,435 L224,435 L224,437 Q224,440 221,440 L43,440 Q40,440 40,437 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-term" filter="url(#card-shadow)">
+    <rect x="264" y="368" width="184" height="56" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M264,372 Q264,368 268,368 L444,368 Q448,368 448,372 L448,390 L264,390 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="272" y="383" class="tbl-name">term</text>
+    <polygon points="436,377 442,377 439,382" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(270.0,397.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="284" y="406" class="col-name">term_code <tspan class="col-type">CHAR(11)</tspan></text>
+    <line x1="265" y1="418" x2="447" y2="418" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M264,419 L448,419 L448,421 Q448,424 445,424 L267,424 Q264,424 264,421 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-period_time" filter="url(#card-shadow)">
+    <rect x="488" y="368" width="184" height="56" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M488,372 Q488,368 492,368 L668,368 Q672,368 672,372 L672,390 L488,390 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="496" y="383" class="tbl-name">period_time</text>
+    <polygon points="660,377 666,377 663,382" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(494.0,397.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="508" y="406" class="col-name">period_no <tspan class="col-type">TINYINT</tspan></text>
+    <line x1="489" y1="418" x2="671" y2="418" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M488,419 L672,419 L672,421 Q672,424 669,424 L491,424 Q488,424 488,421 Z" fill="#7e9bc8" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-program" filter="url(#card-shadow)">
+    <rect x="768" y="64" width="184" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M768,68 Q768,64 772,64 L948,64 Q952,64 952,68 L952,86 L768,86 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="776" y="79" class="tbl-name">program</text>
+    <polygon points="940,73 946,73 943,78" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(774.0,93.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="788" y="102" class="col-name">program_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="778.5,110.7 782.0,114.0 778.5,117.3 775.0,114.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="788" y="118" class="col-name">major_code <tspan class="col-type">VARCHAR(16)</tspan></text>
+    <line x1="769" y1="130" x2="951" y2="130" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M768,131 L952,131 L952,133 Q952,136 949,136 L771,136 Q768,136 768,133 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-program_course" filter="url(#card-shadow)">
+    <rect x="992" y="64" width="184" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M992,68 Q992,64 996,64 L1172,64 Q1176,64 1176,68 L1176,86 L992,86 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1000" y="79" class="tbl-name">program_course</text>
+    <polygon points="1164,73 1170,73 1167,78" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(998.0,93.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1012" y="102" class="col-name">program_id <tspan class="col-type">BIGINT</tspan></text>
+    <g transform="translate(998.0,109.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1012" y="118" class="col-name">course_code <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <line x1="993" y1="130" x2="1175" y2="130" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M992,131 L1176,131 L1176,133 Q1176,136 1173,136 L995,136 Q992,136 992,133 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-course" filter="url(#card-shadow)">
+    <rect x="1216" y="64" width="184" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1216,68 Q1216,64 1220,64 L1396,64 Q1400,64 1400,68 L1400,86 L1216,86 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1224" y="79" class="tbl-name">course</text>
+    <polygon points="1388,73 1394,73 1391,78" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1222.0,93.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1236" y="102" class="col-name">course_code <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <polygon points="1226.5,110.7 1230.0,114.0 1226.5,117.3 1223.0,114.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1236" y="118" class="col-name">department_code <tspan class="col-type">VARCHAR(10)</tspan></text>
+    <line x1="1217" y1="130" x2="1399" y2="130" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1216,131 L1400,131 L1400,133 Q1400,136 1397,136 L1219,136 Q1216,136 1216,133 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-section_class" filter="url(#card-shadow)">
+    <rect x="768" y="224" width="184" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M768,228 Q768,224 772,224 L948,224 Q952,224 952,228 L952,246 L768,246 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="776" y="239" class="tbl-name">section_class</text>
+    <polygon points="940,233 946,233 943,238" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(774.0,253.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="788" y="262" class="col-name">section_id <tspan class="col-type">BIGINT</tspan></text>
+    <g transform="translate(774.0,269.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="788" y="278" class="col-name">class_no <tspan class="col-type">CHAR(10)</tspan></text>
+    <line x1="769" y1="290" x2="951" y2="290" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M768,291 L952,291 L952,293 Q952,296 949,296 L771,296 Q768,296 768,293 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-teaching_section" filter="url(#card-shadow)">
+    <rect x="992" y="224" width="184" height="88" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M992,228 Q992,224 996,224 L1172,224 Q1176,224 1176,228 L1176,246 L992,246 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1000" y="239" class="tbl-name">teaching_section</text>
+    <polygon points="1164,233 1170,233 1167,238" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(998.0,253.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1012" y="262" class="col-name">section_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1002.5,270.7 1006.0,274.0 1002.5,277.3 999.0,274.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1012" y="278" class="col-name">term_code <tspan class="col-type">CHAR(11)</tspan></text>
+    <polygon points="1002.5,286.7 1006.0,290.0 1002.5,293.3 999.0,290.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1012" y="294" class="col-name">course_code <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <line x1="993" y1="306" x2="1175" y2="306" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M992,307 L1176,307 L1176,309 Q1176,312 1173,312 L995,312 Q992,312 992,309 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-section_teacher" filter="url(#card-shadow)">
+    <rect x="1216" y="224" width="184" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1216,228 Q1216,224 1220,224 L1396,224 Q1400,224 1400,228 L1400,246 L1216,246 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1224" y="239" class="tbl-name">section_teacher</text>
+    <polygon points="1388,233 1394,233 1391,238" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1222.0,253.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1236" y="262" class="col-name">section_id <tspan class="col-type">BIGINT</tspan></text>
+    <g transform="translate(1222.0,269.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1236" y="278" class="col-name">teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <line x1="1217" y1="290" x2="1399" y2="290" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1216,291 L1400,291 L1400,293 Q1400,296 1397,296 L1219,296 Q1216,296 1216,293 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-course_schedule" filter="url(#card-shadow)">
+    <rect x="768" y="400" width="272" height="152" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M768,404 Q768,400 772,400 L1036,400 Q1040,400 1040,404 L1040,422 L768,422 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="776" y="415" class="tbl-name">course_schedule</text>
+    <polygon points="1028,409 1034,409 1031,414" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(774.0,429.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="788" y="438" class="col-name">schedule_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="778.5,446.7 782.0,450.0 778.5,453.3 775.0,450.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="788" y="454" class="col-name">section_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="778.5,462.7 782.0,466.0 778.5,469.3 775.0,466.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="788" y="470" class="col-name">term_code <tspan class="col-type">CHAR(11)</tspan></text>
+    <polygon points="778.5,478.7 782.0,482.0 778.5,485.3 775.0,482.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="788" y="486" class="col-name">teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <polygon points="778.5,494.7 782.0,498.0 778.5,501.3 775.0,498.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="788" y="502" class="col-name">room_code <tspan class="col-type">VARCHAR(24)</tspan></text>
+    <polygon points="778.5,510.7 782.0,514.0 778.5,517.3 775.0,514.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="788" y="518" class="col-name">start_period <tspan class="col-type">TINYINT</tspan></text>
+    <polygon points="778.5,526.7 782.0,530.0 778.5,533.3 775.0,530.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="788" y="534" class="col-name">end_period <tspan class="col-type">TINYINT</tspan></text>
+    <line x1="769" y1="546" x2="1039" y2="546" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M768,547 L1040,547 L1040,549 Q1040,552 1037,552 L771,552 Q768,552 768,549 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-schedule_adjustment" filter="url(#card-shadow)">
+    <rect x="1096" y="400" width="304" height="168" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1096,404 Q1096,400 1100,400 L1396,400 Q1400,400 1400,404 L1400,422 L1096,422 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1104" y="415" class="tbl-name">schedule_adjustment</text>
+    <polygon points="1388,409 1394,409 1391,414" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1102.0,429.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1116" y="438" class="col-name">adjustment_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1106.5,446.7 1110.0,450.0 1106.5,453.3 1103.0,450.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1116" y="454" class="col-name">schedule_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1106.5,462.7 1110.0,466.0 1106.5,469.3 1103.0,466.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1116" y="470" class="col-name">applicant_teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <polygon points="1106.5,478.7 1110.0,482.0 1106.5,485.3 1103.0,482.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1116" y="486" class="col-name">new_room_code <tspan class="col-type">VARCHAR(24)</tspan></text>
+    <polygon points="1106.5,494.7 1110.0,498.0 1106.5,501.3 1103.0,498.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1116" y="502" class="col-name">new_start_period <tspan class="col-type">TINYINT</tspan></text>
+    <polygon points="1106.5,510.7 1110.0,514.0 1106.5,517.3 1103.0,514.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1116" y="518" class="col-name">new_end_period <tspan class="col-type">TINYINT</tspan></text>
+    <polygon points="1106.5,526.7 1110.0,530.0 1106.5,533.3 1103.0,530.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1116" y="534" class="col-name">new_teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <polygon points="1106.5,542.7 1110.0,546.0 1106.5,549.3 1103.0,546.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1116" y="550" class="col-name">reviewer_id <tspan class="col-type">BIGINT</tspan></text>
+    <line x1="1097" y1="562" x2="1399" y2="562" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1096,563 L1400,563 L1400,565 Q1400,568 1397,568 L1099,568 Q1096,568 1096,565 Z" fill="#d08a4e" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-eval_batch" filter="url(#card-shadow)">
+    <rect x="1496" y="72" width="224" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1496,76 Q1496,72 1500,72 L1716,72 Q1720,72 1720,76 L1720,94 L1496,94 Z" fill="#4e9fb0" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1504" y="87" class="tbl-name">eval_batch</text>
+    <polygon points="1708,81 1714,81 1711,86" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1502.0,101.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1516" y="110" class="col-name">batch_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1506.5,118.7 1510.0,122.0 1506.5,125.3 1503.0,122.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1516" y="126" class="col-name">term_code <tspan class="col-type">CHAR(11)</tspan></text>
+    <line x1="1497" y1="138" x2="1719" y2="138" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1496,139 L1720,139 L1720,141 Q1720,144 1717,144 L1499,144 Q1496,144 1496,141 Z" fill="#4e9fb0" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-evaluation" filter="url(#card-shadow)">
+    <rect x="1776" y="72" width="224" height="120" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1776,76 Q1776,72 1780,72 L1996,72 Q2000,72 2000,76 L2000,94 L1776,94 Z" fill="#4e9fb0" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1784" y="87" class="tbl-name">evaluation</text>
+    <polygon points="1988,81 1994,81 1991,86" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1782.0,101.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1796" y="110" class="col-name">eval_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1786.5,118.7 1790.0,122.0 1786.5,125.3 1783.0,122.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="126" class="col-name">batch_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1786.5,134.7 1790.0,138.0 1786.5,141.3 1783.0,138.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="142" class="col-name">enrollment_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1786.5,150.7 1790.0,154.0 1786.5,157.3 1783.0,154.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="158" class="col-name">section_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1786.5,166.7 1790.0,170.0 1786.5,173.3 1783.0,170.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="174" class="col-name">teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <line x1="1777" y1="186" x2="1999" y2="186" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1776,187 L2000,187 L2000,189 Q2000,192 1997,192 L1779,192 Q1776,192 1776,189 Z" fill="#4e9fb0" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-grade" filter="url(#card-shadow)">
+    <rect x="1496" y="344" width="224" height="88" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1496,348 Q1496,344 1500,344 L1716,344 Q1720,344 1720,348 L1720,366 L1496,366 Z" fill="#c46b6b" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1504" y="359" class="tbl-name">grade</text>
+    <polygon points="1708,353 1714,353 1711,358" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1502.0,373.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1516" y="382" class="col-name">grade_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1506.5,390.7 1510.0,394.0 1506.5,397.3 1503.0,394.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1516" y="398" class="col-name">enrollment_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1506.5,406.7 1510.0,410.0 1506.5,413.3 1503.0,410.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1516" y="414" class="col-name">entered_by <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <line x1="1497" y1="426" x2="1719" y2="426" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1496,427 L1720,427 L1720,429 Q1720,432 1717,432 L1499,432 Q1496,432 1496,429 Z" fill="#c46b6b" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-grade_review_request" filter="url(#card-shadow)">
+    <rect x="1776" y="344" width="224" height="104" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1776,348 Q1776,344 1780,344 L1996,344 Q2000,344 2000,348 L2000,366 L1776,366 Z" fill="#c46b6b" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1784" y="359" class="tbl-name">grade_review_request</text>
+    <polygon points="1988,353 1994,353 1991,358" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1782.0,373.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1796" y="382" class="col-name">review_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1786.5,390.7 1790.0,394.0 1786.5,397.3 1783.0,394.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="398" class="col-name">grade_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1786.5,406.7 1790.0,410.0 1786.5,413.3 1783.0,410.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="414" class="col-name">student_no <tspan class="col-type">CHAR(10)</tspan></text>
+    <polygon points="1786.5,422.7 1790.0,426.0 1786.5,429.3 1783.0,426.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="430" class="col-name">handler_teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <line x1="1777" y1="442" x2="1999" y2="442" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1776,443 L2000,443 L2000,445 Q2000,448 1997,448 L1779,448 Q1776,448 1776,445 Z" fill="#c46b6b" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-grade_change_request" filter="url(#card-shadow)">
+    <rect x="1496" y="528" width="224" height="104" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1496,532 Q1496,528 1500,528 L1716,528 Q1720,528 1720,532 L1720,550 L1496,550 Z" fill="#c46b6b" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1504" y="543" class="tbl-name">grade_change_request</text>
+    <polygon points="1708,537 1714,537 1711,542" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1502.0,557.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1516" y="566" class="col-name">request_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1506.5,574.7 1510.0,578.0 1506.5,581.3 1503.0,578.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1516" y="582" class="col-name">grade_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1506.5,590.7 1510.0,594.0 1506.5,597.3 1503.0,594.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1516" y="598" class="col-name">applicant_teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <polygon points="1506.5,606.7 1510.0,610.0 1506.5,613.3 1503.0,610.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1516" y="614" class="col-name">reviewer_id <tspan class="col-type">BIGINT</tspan></text>
+    <line x1="1497" y1="626" x2="1719" y2="626" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1496,627 L1720,627 L1720,629 Q1720,632 1717,632 L1499,632 Q1496,632 1496,629 Z" fill="#c46b6b" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-grade_change_log" filter="url(#card-shadow)">
+    <rect x="1776" y="528" width="224" height="120" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1776,532 Q1776,528 1780,528 L1996,528 Q2000,528 2000,532 L2000,550 L1776,550 Z" fill="#c46b6b" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1784" y="543" class="tbl-name">grade_change_log</text>
+    <polygon points="1988,537 1994,537 1991,542" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1782.0,557.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1796" y="566" class="col-name">log_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1786.5,574.7 1790.0,578.0 1786.5,581.3 1783.0,578.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="582" class="col-name">grade_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1786.5,590.7 1790.0,594.0 1786.5,597.3 1783.0,594.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="598" class="col-name">request_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1786.5,606.7 1790.0,610.0 1786.5,613.3 1783.0,610.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="614" class="col-name">teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <polygon points="1786.5,622.7 1790.0,626.0 1786.5,629.3 1783.0,626.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="630" class="col-name">reviewer_id <tspan class="col-type">BIGINT</tspan></text>
+    <line x1="1777" y1="642" x2="1999" y2="642" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1776,643 L2000,643 L2000,645 Q2000,648 1997,648 L1779,648 Q1776,648 1776,645 Z" fill="#c46b6b" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-exam" filter="url(#card-shadow)">
+    <rect x="48" y="600" width="264" height="88" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M48,604 Q48,600 52,600 L308,600 Q312,600 312,604 L312,622 L48,622 Z" fill="#9a7fc0" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="56" y="615" class="tbl-name">exam</text>
+    <polygon points="300,609 306,609 303,614" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(54.0,629.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="68" y="638" class="col-name">exam_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="58.5,646.7 62.0,650.0 58.5,653.3 55.0,650.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="68" y="654" class="col-name">term_code <tspan class="col-type">CHAR(11)</tspan></text>
+    <polygon points="58.5,662.7 62.0,666.0 58.5,669.3 55.0,666.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="68" y="670" class="col-name">course_code <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <line x1="49" y1="682" x2="311" y2="682" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M48,683 L312,683 L312,685 Q312,688 309,688 L51,688 Q48,688 48,685 Z" fill="#9a7fc0" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-exam_candidate" filter="url(#card-shadow)">
+    <rect x="392" y="600" width="272" height="88" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M392,604 Q392,600 396,600 L660,600 Q664,600 664,604 L664,622 L392,622 Z" fill="#9a7fc0" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="400" y="615" class="tbl-name">exam_candidate</text>
+    <polygon points="652,609 658,609 655,614" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(398.0,629.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="412" y="638" class="col-name">exam_id <tspan class="col-type">BIGINT</tspan></text>
+    <g transform="translate(398.0,645.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="412" y="654" class="col-name">enrollment_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="402.5,662.7 406.0,666.0 402.5,669.3 399.0,666.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="412" y="670" class="col-name">room_code <tspan class="col-type">VARCHAR(24)</tspan></text>
+    <line x1="393" y1="682" x2="663" y2="682" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M392,683 L664,683 L664,685 Q664,688 661,688 L395,688 Q392,688 392,685 Z" fill="#9a7fc0" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-invigilation" filter="url(#card-shadow)">
+    <rect x="48" y="728" width="264" height="88" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M48,732 Q48,728 52,728 L308,728 Q312,728 312,732 L312,750 L48,750 Z" fill="#9a7fc0" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="56" y="743" class="tbl-name">invigilation</text>
+    <polygon points="300,737 306,737 303,742" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(54.0,757.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="68" y="766" class="col-name">exam_id <tspan class="col-type">BIGINT</tspan></text>
+    <g transform="translate(54.0,773.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="68" y="782" class="col-name">teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <polygon points="58.5,790.7 62.0,794.0 58.5,797.3 55.0,794.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="68" y="798" class="col-name">room_code <tspan class="col-type">VARCHAR(24)</tspan></text>
+    <line x1="49" y1="810" x2="311" y2="810" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M48,811 L312,811 L312,813 Q312,816 309,816 L51,816 Q48,816 48,813 Z" fill="#9a7fc0" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-deferral_req" filter="url(#card-shadow)">
+    <rect x="392" y="728" width="272" height="88" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M392,732 Q392,728 396,728 L660,728 Q664,728 664,732 L664,750 L392,750 Z" fill="#9a7fc0" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="400" y="743" class="tbl-name">deferral_req</text>
+    <polygon points="652,737 658,737 655,742" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(398.0,757.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="412" y="766" class="col-name">enrollment_id <tspan class="col-type">BIGINT</tspan></text>
+    <g transform="translate(398.0,773.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="412" y="782" class="col-name">exam_period <tspan class="col-type">ENUM(...)</tspan></text>
+    <polygon points="402.5,790.7 406.0,794.0 402.5,797.3 399.0,794.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="412" y="798" class="col-name">reviewed_by <tspan class="col-type">BIGINT</tspan></text>
+    <line x1="393" y1="810" x2="663" y2="810" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M392,811 L664,811 L664,813 Q664,816 661,816 L395,816 Q392,816 392,813 Z" fill="#9a7fc0" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-selection_round" filter="url(#card-shadow)">
+    <rect x="776" y="764" width="272" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M776,768 Q776,764 780,764 L1044,764 Q1048,764 1048,768 L1048,786 L776,786 Z" fill="#c9a33c" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="784" y="779" class="tbl-name">selection_round</text>
+    <polygon points="1036,773 1042,773 1039,778" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(782.0,793.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="796" y="802" class="col-name">round_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="786.5,810.7 790.0,814.0 786.5,817.3 783.0,814.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="796" y="818" class="col-name">term_code <tspan class="col-type">CHAR(11)</tspan></text>
+    <line x1="777" y1="830" x2="1047" y2="830" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M776,831 L1048,831 L1048,833 Q1048,836 1045,836 L779,836 Q776,836 776,833 Z" fill="#c9a33c" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-enrollment" filter="url(#card-shadow)">
+    <rect x="1120" y="764" width="272" height="120" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1120,768 Q1120,764 1124,764 L1388,764 Q1392,764 1392,768 L1392,786 L1120,786 Z" fill="#c9a33c" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1128" y="779" class="tbl-name">enrollment</text>
+    <polygon points="1380,773 1386,773 1383,778" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1126.0,793.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1140" y="802" class="col-name">enrollment_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1130.5,810.7 1134.0,814.0 1130.5,817.3 1127.0,814.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1140" y="818" class="col-name">section_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1130.5,826.7 1134.0,830.0 1130.5,833.3 1127.0,830.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1140" y="834" class="col-name">student_no <tspan class="col-type">CHAR(10)</tspan></text>
+    <polygon points="1130.5,842.7 1134.0,846.0 1130.5,849.3 1127.0,846.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1140" y="850" class="col-name">round_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1130.5,858.7 1134.0,862.0 1130.5,865.3 1127.0,862.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1140" y="866" class="col-name">retake_app_id <tspan class="col-type">BIGINT</tspan></text>
+    <line x1="1121" y1="878" x2="1391" y2="878" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1120,879 L1392,879 L1392,881 Q1392,884 1389,884 L1123,884 Q1120,884 1120,881 Z" fill="#c9a33c" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-retake_application" filter="url(#card-shadow)">
+    <rect x="776" y="960" width="272" height="136" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M776,964 Q776,960 780,960 L1044,960 Q1048,960 1048,964 L1048,982 L776,982 Z" fill="#c9a33c" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="784" y="975" class="tbl-name">retake_application</text>
+    <polygon points="1036,969 1042,969 1039,974" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(782.0,989.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="796" y="998" class="col-name">application_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="786.5,1006.7 790.0,1010.0 786.5,1013.3 783.0,1010.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="796" y="1014" class="col-name">student_no <tspan class="col-type">CHAR(10)</tspan></text>
+    <polygon points="786.5,1022.7 790.0,1026.0 786.5,1029.3 783.0,1026.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="796" y="1030" class="col-name">course_code <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <polygon points="786.5,1038.7 790.0,1042.0 786.5,1045.3 783.0,1042.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="796" y="1046" class="col-name">term_code <tspan class="col-type">CHAR(11)</tspan></text>
+    <polygon points="786.5,1054.7 790.0,1058.0 786.5,1061.3 783.0,1058.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="796" y="1062" class="col-name">replacement_course_code <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <polygon points="786.5,1070.7 790.0,1074.0 786.5,1077.3 783.0,1074.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="796" y="1078" class="col-name">reviewer_id <tspan class="col-type">BIGINT</tspan></text>
+    <line x1="777" y1="1090" x2="1047" y2="1090" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M776,1091 L1048,1091 L1048,1093 Q1048,1096 1045,1096 L779,1096 Q776,1096 776,1093 Z" fill="#c9a33c" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-enroll_log" filter="url(#card-shadow)">
+    <rect x="1120" y="960" width="272" height="104" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1120,964 Q1120,960 1124,960 L1388,960 Q1392,960 1392,964 L1392,982 L1120,982 Z" fill="#c9a33c" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1128" y="975" class="tbl-name">enroll_log</text>
+    <polygon points="1380,969 1386,969 1383,974" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1126.0,989.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1140" y="998" class="col-name">log_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1130.5,1006.7 1134.0,1010.0 1130.5,1013.3 1127.0,1010.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1140" y="1014" class="col-name">enrollment_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1130.5,1022.7 1134.0,1026.0 1130.5,1029.3 1127.0,1026.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1140" y="1030" class="col-name">round_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1130.5,1038.7 1134.0,1042.0 1130.5,1045.3 1127.0,1042.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1140" y="1046" class="col-name">actor_id <tspan class="col-type">BIGINT</tspan></text>
+    <line x1="1121" y1="1058" x2="1391" y2="1058" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1120,1059 L1392,1059 L1392,1061 Q1392,1064 1389,1064 L1123,1064 Q1120,1064 1120,1061 Z" fill="#c9a33c" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-exempt_application" filter="url(#card-shadow)">
+    <rect x="1120" y="1128" width="272" height="104" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1120,1132 Q1120,1128 1124,1128 L1388,1128 Q1392,1128 1392,1132 L1392,1150 L1120,1150 Z" fill="#c9a33c" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1128" y="1143" class="tbl-name">exempt_application</text>
+    <polygon points="1380,1137 1386,1137 1383,1142" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1126.0,1157.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1140" y="1166" class="col-name">application_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1130.5,1174.7 1134.0,1178.0 1130.5,1181.3 1127.0,1178.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1140" y="1182" class="col-name">enrollment_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1130.5,1190.7 1134.0,1194.0 1130.5,1197.3 1127.0,1194.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1140" y="1198" class="col-name">applicant_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1130.5,1206.7 1134.0,1210.0 1130.5,1213.3 1127.0,1210.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1140" y="1214" class="col-name">reviewer_id <tspan class="col-type">BIGINT</tspan></text>
+    <line x1="1121" y1="1226" x2="1391" y2="1226" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1120,1227 L1392,1227 L1392,1229 Q1392,1232 1389,1232 L1123,1232 Q1120,1232 1120,1229 Z" fill="#c9a33c" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-student" filter="url(#card-shadow)">
+    <rect x="48" y="944" width="264" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M48,948 Q48,944 52,944 L308,944 Q312,944 312,948 L312,966 L48,966 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="56" y="959" class="tbl-name">student</text>
+    <polygon points="300,953 306,953 303,958" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(54.0,973.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="68" y="982" class="col-name">student_no <tspan class="col-type">CHAR(10)</tspan></text>
+    <polygon points="58.5,990.7 62.0,994.0 58.5,997.3 55.0,994.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="68" y="998" class="col-name">class_no <tspan class="col-type">CHAR(10)</tspan></text>
+    <line x1="49" y1="1010" x2="311" y2="1010" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M48,1011 L312,1011 L312,1013 Q312,1016 309,1016 L51,1016 Q48,1016 48,1013 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-user_account" filter="url(#card-shadow)">
+    <rect x="392" y="944" width="272" height="88" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M392,948 Q392,944 396,944 L660,944 Q664,944 664,948 L664,966 L392,966 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="400" y="959" class="tbl-name">user_account</text>
+    <polygon points="652,953 658,953 655,958" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(398.0,973.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="412" y="982" class="col-name">account_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="402.5,990.7 406.0,994.0 402.5,997.3 399.0,994.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="412" y="998" class="col-name">student_no <tspan class="col-type">CHAR(10)</tspan></text>
+    <polygon points="402.5,1006.7 406.0,1010.0 402.5,1013.3 399.0,1010.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="412" y="1014" class="col-name">teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <line x1="393" y1="1026" x2="663" y2="1026" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M392,1027 L664,1027 L664,1029 Q664,1032 661,1032 L395,1032 Q392,1032 392,1029 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-api_session" filter="url(#card-shadow)">
+    <rect x="48" y="1116" width="264" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M48,1120 Q48,1116 52,1116 L308,1116 Q312,1116 312,1120 L312,1138 L48,1138 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="56" y="1131" class="tbl-name">api_session</text>
+    <polygon points="300,1125 306,1125 303,1130" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(54.0,1145.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="68" y="1154" class="col-name">token_hash <tspan class="col-type">BINARY(32)</tspan></text>
+    <polygon points="58.5,1162.7 62.0,1166.0 58.5,1169.3 55.0,1166.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="68" y="1170" class="col-name">account_id <tspan class="col-type">BIGINT</tspan></text>
+    <line x1="49" y1="1182" x2="311" y2="1182" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M48,1183 L312,1183 L312,1185 Q312,1188 309,1188 L51,1188 Q48,1188 48,1185 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-operation_log" filter="url(#card-shadow)">
+    <rect x="392" y="1116" width="272" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M392,1120 Q392,1116 396,1116 L660,1116 Q664,1116 664,1120 L664,1138 L392,1138 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="400" y="1131" class="tbl-name">operation_log</text>
+    <polygon points="652,1125 658,1125 655,1130" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(398.0,1145.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="412" y="1154" class="col-name">log_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="402.5,1162.7 406.0,1166.0 402.5,1169.3 399.0,1166.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="412" y="1170" class="col-name">actor_id <tspan class="col-type">BIGINT</tspan></text>
+    <line x1="393" y1="1182" x2="663" y2="1182" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M392,1183 L664,1183 L664,1185 Q664,1188 661,1188 L395,1188 Q392,1188 392,1185 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-graduation_topic" filter="url(#card-shadow)">
+    <rect x="1496" y="848" width="224" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1496,852 Q1496,848 1500,848 L1716,848 Q1720,848 1720,852 L1720,870 L1496,870 Z" fill="#8c8c8c" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1504" y="863" class="tbl-name">graduation_topic</text>
+    <polygon points="1708,857 1714,857 1711,862" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1502.0,877.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1516" y="886" class="col-name">topic_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1506.5,894.7 1510.0,898.0 1506.5,901.3 1503.0,898.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1516" y="902" class="col-name">teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <line x1="1497" y1="914" x2="1719" y2="914" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1496,915 L1720,915 L1720,917 Q1720,920 1717,920 L1499,920 Q1496,920 1496,917 Z" fill="#8c8c8c" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-graduation_selection" filter="url(#card-shadow)">
+    <rect x="1776" y="848" width="224" height="104" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1776,852 Q1776,848 1780,848 L1996,848 Q2000,848 2000,852 L2000,870 L1776,870 Z" fill="#8c8c8c" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1784" y="863" class="tbl-name">graduation_selection</text>
+    <polygon points="1988,857 1994,857 1991,862" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1782.0,877.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1796" y="886" class="col-name">selection_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1786.5,894.7 1790.0,898.0 1786.5,901.3 1783.0,898.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="902" class="col-name">student_no <tspan class="col-type">CHAR(10)</tspan></text>
+    <polygon points="1786.5,910.7 1790.0,914.0 1786.5,917.3 1783.0,914.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="918" class="col-name">topic_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1786.5,926.7 1790.0,930.0 1786.5,933.3 1783.0,930.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1796" y="934" class="col-name">advisor_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <line x1="1777" y1="946" x2="1999" y2="946" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1776,947 L2000,947 L2000,949 Q2000,952 1997,952 L1779,952 Q1776,952 1776,949 Z" fill="#8c8c8c" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+  <g id="tbl-graduation_change" filter="url(#card-shadow)">
+    <rect x="1608" y="1032" width="264" height="136" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M1608,1036 Q1608,1032 1612,1032 L1868,1032 Q1872,1032 1872,1036 L1872,1054 L1608,1054 Z" fill="#8c8c8c" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="1616" y="1047" class="tbl-name">graduation_change</text>
+    <polygon points="1860,1041 1866,1041 1863,1046" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(1614.0,1061.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="1628" y="1070" class="col-name">change_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1618.5,1078.7 1622.0,1082.0 1618.5,1085.3 1615.0,1082.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1628" y="1086" class="col-name">selection_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1618.5,1094.7 1622.0,1098.0 1618.5,1101.3 1615.0,1098.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1628" y="1102" class="col-name">from_topic_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1618.5,1110.7 1622.0,1114.0 1618.5,1117.3 1615.0,1114.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1628" y="1118" class="col-name">to_topic_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="1618.5,1126.7 1622.0,1130.0 1618.5,1133.3 1615.0,1130.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1628" y="1134" class="col-name">from_advisor_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <polygon points="1618.5,1142.7 1622.0,1146.0 1618.5,1149.3 1615.0,1146.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="1628" y="1150" class="col-name">to_advisor_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <line x1="1609" y1="1162" x2="1871" y2="1162" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M1608,1163 L1872,1163 L1872,1165 Q1872,1168 1869,1168 L1611,1168 Q1608,1168 1608,1165 Z" fill="#8c8c8c" stroke="#7f7f7f" stroke-width="0.7"/>
+  </g>
+</g>
+<g id="cardinality-labels">
+  <text x="764.0" y="477.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="676.0" y="381.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="764.0" y="509.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="676.0" y="402.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="180.0" y="596.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="332.0" y="435.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="532.0" y="596.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="612.0" y="299.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="764.0" y="93.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="452.0" y="109.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="764.0" y="437.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="676.0" y="237.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1772.0" y="125.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1404.0" y="253.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1220.0" y="760.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1116.0" y="323.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1092.0" y="445.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="688.0" y="397.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="1092.0" y="461.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="676.0" y="418.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="772.0" y="1005.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="316.0" y="997.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1580.0" y="443.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1300.0" y="760.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="988.0" y="277.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="452.0" y="397.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1092.0" y="421.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="676.0" y="261.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="244.0" y="724.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="556.0" y="299.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="772.0" y="797.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="452.0" y="418.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="492.0" y="940.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="164.0" y="451.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="1212.0" y="77.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="228.0" y="93.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="852.0" y="956.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="388.0" y="435.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1092.0" y="477.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="228.0" y="389.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1092.0" y="501.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="228.0" y="410.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="1116.0" y="837.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="316.0" y="965.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="180.0" y="940.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="580.0" y="147.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1772.0" y="157.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1396.0" y="821.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="916.0" y="956.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1284.0" y="147.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="980.0" y="956.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1340.0" y="147.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="1492.0" y="381.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="240.0" y="381.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1492.0" y="109.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="452.0" y="381.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1492.0" y="565.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="240.0" y="397.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="316.0" y="629.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1212.0" y="117.0" text-anchor="end" class="card-lbl">1</text>
+  <text x="1772.0" y="397.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1772.0" y="917.0" text-anchor="end" class="card-lbl">1</text>
+  <text x="316.0" y="986.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1772.0" y="573.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1492.0" y="877.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="228.0" y="426.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1772.0" y="877.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="240.0" y="426.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1772.0" y="413.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="328.0" y="957.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1604.0" y="1077.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1604.0" y="1117.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="124.0" y="724.0" text-anchor="start" class="card-lbl">1..*</text>
+  <text x="108.0" y="451.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="764.0" y="253.0" text-anchor="end" class="card-lbl">1..*</text>
+  <text x="676.0" y="93.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="668.0" y="765.0" text-anchor="start" class="card-lbl">1..*</text>
+  <text x="1116.0" y="805.0" text-anchor="end" class="card-lbl">1</text>
+  <text x="668.0" y="637.0" text-anchor="start" class="card-lbl">1..*</text>
+  <text x="1116.0" y="789.0" text-anchor="end" class="card-lbl">1</text>
+  <text x="1212.0" y="253.0" text-anchor="end" class="card-lbl">1..*</text>
+  <text x="532.0" y="1112.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="532.0" y="1043.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1260.0" y="956.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1220.0" y="895.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1612.0" y="524.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1644.0" y="443.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="484.0" y="93.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="452.0" y="85.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="260.0" y="93.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1772.0" y="597.0" text-anchor="end" class="card-lbl">1</text>
+  <text x="1724.0" y="573.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1772.0" y="373.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1724.0" y="373.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1772.0" y="893.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1724.0" y="877.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1772.0" y="101.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1724.0" y="109.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="132.0" y="364.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="132.0" y="131.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1804.0" y="1028.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1892.0" y="963.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1684.0" y="1028.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1580.0" y="931.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1748.0" y="1028.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1644.0" y="931.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1092.0" y="517.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1044.0" y="493.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1260.0" y="1124.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1300.0" y="895.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="388.0" y="973.0" text-anchor="end" class="card-lbl">0..1</text>
+  <text x="328.0" y="989.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="1116.0" y="821.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1052.0" y="789.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="908.0" y="396.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1060.0" y="323.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1180.0" y="266.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1212.0" y="101.0" text-anchor="end" class="card-lbl">1</text>
+  <text x="484.0" y="253.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="228.0" y="245.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1772.0" y="557.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1724.0" y="397.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="316.0" y="1149.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="388.0" y="997.0" text-anchor="end" class="card-lbl">1</text>
+  <text x="1116.0" y="853.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1052.0" y="1021.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="1116.0" y="997.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="1052.0" y="805.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="1044.0" y="453.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="1212.0" y="269.0" text-anchor="end" class="card-lbl">1</text>
+  <text x="180.0" y="724.0" text-anchor="start" class="card-lbl">1..*</text>
+  <text x="180.0" y="699.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1180.0" y="93.0" text-anchor="start" class="card-lbl">1..*</text>
+  <text x="1200.0" y="106.0" text-anchor="end" class="card-lbl">1</text>
+  <text x="988.0" y="93.0" text-anchor="end" class="card-lbl">1..*</text>
+  <text x="956.0" y="93.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="260.0" y="237.0" text-anchor="end" class="card-lbl">1</text>
+  <text x="240.0" y="237.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="956.0" y="253.0" text-anchor="start" class="card-lbl">1..*</text>
+  <text x="988.0" y="253.0" text-anchor="end" class="card-lbl">1</text>
+  <text x="1180.0" y="277.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="388.0" y="637.0" text-anchor="end" class="card-lbl">1..*</text>
+  <text x="316.0" y="653.0" text-anchor="start" class="card-lbl">1</text>
+</g>
+<g id="legend" transform="translate(24,1300)">
+  <rect x="0" y="0" width="1992" height="26" rx="4" fill="#f8fafc" stroke="#d1d5db" stroke-width="1"/>
+  <text x="14" y="17" class="legend-txt" font-weight="700">教务系统 v2 全模块整合 EER 图（39 张基表 · 83 条外键 · 16 张视图未绘）</text>
+  <line x1="540" y1="13" x2="566" y2="13" stroke="#111827" stroke-width="1.4"/>
+  <text x="572" y="17" class="legend-txt">实线：标识关系（外键构成主键）</text>
+  <line x1="766" y1="13" x2="792" y2="13" stroke="#374151" stroke-width="1.2" stroke-dasharray="4.5,3"/>
+  <text x="798" y="17" class="legend-txt">虚线：非标识关系</text>
+  <g transform="translate(924.0,8.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="939" y="17" class="legend-txt">主键 PK</text>
+  <g transform="translate(1004.0,8.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="1019" y="17" class="legend-txt">联合主键+外键</text>
+  <polygon points="1126.5,9.2 1130.0,12.5 1126.5,15.8 1123.0,12.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="1135" y="17" class="legend-txt">非空外键</text>
+  <polygon points="1210.5,9.2 1214.0,12.5 1210.5,15.8 1207.0,12.5" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="1219" y="17" class="legend-txt">可空外键</text>
+  <line x1="1294" y1="13" x2="1316" y2="13" stroke="#6b7280" stroke-width="1" stroke-opacity="0.58" stroke-dasharray="4.5,3"/>
+  <text x="1322" y="17" class="legend-txt">浅灰虚线：跨模块审计/审批人指向 user_account</text>
+</g>
+</svg>

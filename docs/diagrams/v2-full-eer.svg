@@ -35,71 +35,68 @@
   <text x="762" y="732" class="zone-title">选课（5 张表）</text>
   <rect x="24" y="896" width="664" height="388" rx="3" fill="#edf6f1" stroke="#cccccc" stroke-width="1"/>
   <rect x="24" y="896" width="166" height="24" rx="2" fill="#d9d9d9" stroke="#cccccc" stroke-width="1"/>
-  <text x="34" y="912" class="zone-title">学生与账户（6 张表）</text>
+  <text x="34" y="912" class="zone-title">学生与账户（4 张表）</text>
   <rect x="1480" y="800" width="536" height="484" rx="3" fill="#f2f2f2" stroke="#cccccc" stroke-width="1"/>
   <rect x="1480" y="800" width="154" height="24" rx="2" fill="#d9d9d9" stroke="#cccccc" stroke-width="1"/>
   <text x="1490" y="816" class="zone-title">毕业设计（3 张表）</text>
 </g>
 <g id="relations" fill="none" stroke-linejoin="round" stroke-linecap="round">
-  <path d="M 528,816 L 528,928 L 384,928 L 384,944" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>deferral_req(reviewed_by) -&gt; user_account(account_id)</title></path>
+  <path d="M 528,816 L 528,928 L 568,928 L 568,944" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>deferral_req(reviewed_by) -&gt; user_account(account_id)</title></path>
   <path d="M 768,480 L 688,480 L 688,384 L 672,384" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>course_schedule(end_period) -&gt; period_time(period_no)</title></path>
   <path d="M 768,512 L 696,512 L 696,392 L 672,392" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>course_schedule(start_period) -&gt; period_time(period_no)</title></path>
   <path d="M 176,600 L 176,456 L 328,456 L 328,424" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>exam(term_code) -&gt; term(term_code)</title></path>
+  <path d="M 776,1048 L 680,1048 L 680,1000 L 664,1000" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>retake_application(reviewer_id) -&gt; user_account(account_id)</title></path>
   <path d="M 528,600 L 528,440 L 472,440 L 472,304 L 608,304 L 608,288" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>exam_candidate(room_code) -&gt; classroom(room_code)</title></path>
   <path d="M 768,96 L 696,96 L 696,152 L 464,152 L 464,112 L 448,112" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>program(major_code) -&gt; major(major_code)</title></path>
   <path d="M 768,440 L 704,440 L 704,240 L 672,240" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>course_schedule(room_code) -&gt; classroom(room_code)</title></path>
-  <path d="M 776,1048 L 472,1048 L 472,992 L 448,992" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>retake_application(reviewer_id) -&gt; user_account(account_id)</title></path>
   <path d="M 1776,128 L 1736,128 L 1736,256 L 1400,256" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>evaluation(section_id,teacher_no) -&gt; section_teacher(section_id,teacher_no)</title></path>
   <path d="M 1216,764 L 1216,584 L 1072,584 L 1072,336 L 1112,336 L 1112,312" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>enrollment(section_id) -&gt; teaching_section(section_id)</title></path>
+  <path d="M 1120,1024 L 1080,1024 L 1080,944 L 680,944 L 680,992 L 664,992" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>enroll_log(actor_id) -&gt; user_account(account_id)</title></path>
   <path d="M 1096,448 L 1056,448 L 1056,384 L 712,384 L 712,400 L 672,400" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>schedule_adjustment(new_end_period) -&gt; period_time(period_no)</title></path>
   <path d="M 1096,464 L 1064,464 L 1064,376 L 720,376 L 720,408 L 672,408" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>schedule_adjustment(new_start_period) -&gt; period_time(period_no)</title></path>
+  <path d="M 776,1008 L 688,1008 L 688,1056 L 328,1056 L 328,1000 L 312,1000" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>retake_application(student_no) -&gt; student(student_no)</title></path>
   <path d="M 1576,432 L 1576,512 L 1416,512 L 1416,744 L 1296,744 L 1296,764" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade(enrollment_id) -&gt; enrollment(enrollment_id)</title></path>
-  <path d="M 328,944 L 328,656 L 336,656 L 336,464 L 160,464 L 160,440" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>user_account(teacher_no) -&gt; teacher(teacher_no)</title></path>
-  <path d="M 776,1008 L 688,1008 L 688,1056 L 240,1056 L 240,1000 L 224,1000" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>retake_application(student_no) -&gt; student(student_no)</title></path>
   <path d="M 992,280 L 968,280 L 968,352 L 464,352 L 464,400 L 448,400" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>teaching_section(term_code) -&gt; term(term_code)</title></path>
   <path d="M 1096,424 L 1056,424 L 1056,336 L 688,336 L 688,264 L 672,264" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>schedule_adjustment(new_room_code) -&gt; classroom(room_code)</title></path>
-  <path d="M 240,728 L 240,704 L 344,704 L 344,440 L 248,440 L 248,312 L 552,312 L 552,288" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>invigilation(room_code) -&gt; classroom(room_code)</title></path>
-  <path d="M 1120,1024 L 1080,1024 L 1080,920 L 472,920 L 472,984 L 464,984 L 464,992 L 448,992" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>enroll_log(actor_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 1120,1168 L 696,1168 L 696,1000 L 688,1000 L 688,1008 L 664,1008" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>exempt_application(applicant_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 1120,1192 L 704,1192 L 704,1016 L 664,1016" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>exempt_application(reviewer_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 240,728 L 240,704 L 336,704 L 336,440 L 248,440 L 248,312 L 552,312 L 552,288" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>invigilation(room_code) -&gt; classroom(room_code)</title></path>
   <path d="M 776,800 L 680,800 L 680,448 L 464,448 L 464,408 L 448,408" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>selection_round(term_code) -&gt; term(term_code)</title></path>
-  <path d="M 1120,1168 L 696,1168 L 696,1032 L 464,1032 L 464,1008 L 448,1008" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>exempt_application(applicant_id) -&gt; user_account(account_id)</title></path>
-  <path d="M 1120,1192 L 704,1192 L 704,1040 L 472,1040 L 472,1016 L 448,1016" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>exempt_application(reviewer_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 488,944 L 488,832 L 344,832 L 344,464 L 160,464 L 160,440" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>user_account(teacher_no) -&gt; teacher(teacher_no)</title></path>
   <path d="M 1216,80 L 1192,80 L 1192,48 L 248,48 L 248,104 L 240,104 L 240,96 L 224,96" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>course(department_code) -&gt; department(department_code)</title></path>
   <path d="M 848,960 L 848,848 L 704,848 L 704,456 L 384,456 L 384,424" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>retake_application(term_code) -&gt; term(term_code)</title></path>
   <path d="M 1096,480 L 1064,480 L 1064,568 L 240,568 L 240,392 L 224,392" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>schedule_adjustment(applicant_teacher_no) -&gt; teacher(teacher_no)</title></path>
   <path d="M 1096,504 L 1080,504 L 1080,576 L 728,576 L 728,344 L 240,344 L 240,400 L 224,400" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>schedule_adjustment(new_teacher_no) -&gt; teacher(teacher_no)</title></path>
-  <path d="M 1120,840 L 1080,840 L 1080,912 L 240,912 L 240,968 L 224,968" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>enrollment(student_no) -&gt; student(student_no)</title></path>
+  <path d="M 1096,544 L 1056,544 L 1056,736 L 688,736 L 688,960 L 664,960" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>schedule_adjustment(reviewer_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 1120,840 L 1080,840 L 1080,920 L 328,920 L 328,968 L 312,968" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>enrollment(student_no) -&gt; student(student_no)</title></path>
+  <path d="M 176,944 L 176,832 L 16,832 L 16,160 L 576,160 L 576,136" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>student(class_no) -&gt; admin_class(class_no)</title></path>
   <path d="M 1776,160 L 1424,160 L 1424,824 L 1392,824" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>evaluation(enrollment_id) -&gt; enrollment(enrollment_id)</title></path>
   <path d="M 912,960 L 912,904 L 1432,904 L 1432,152 L 1280,152 L 1280,136" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>retake_application(course_code) -&gt; course(course_code)</title></path>
-  <path d="M 976,960 L 976,928 L 1440,928 L 1440,168 L 1336,168 L 1336,136" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>retake_application(replacement_course_code) -&gt; course(course_code)</title></path>
-  <path d="M 128,944 L 128,832 L 16,832 L 16,160 L 576,160 L 576,136" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>student(class_no) -&gt; admin_class(class_no)</title></path>
-  <path d="M 1096,544 L 1056,544 L 1056,736 L 688,736 L 688,904 L 464,904 L 464,960 L 448,960" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>schedule_adjustment(reviewer_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 976,960 L 976,912 L 1440,912 L 1440,168 L 1336,168 L 1336,136" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>retake_application(replacement_course_code) -&gt; course(course_code)</title></path>
+  <path d="M 1496,592 L 696,592 L 696,968 L 664,968" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>grade_change_request(reviewer_id) -&gt; user_account(account_id)</title></path>
   <path d="M 1496,384 L 1088,384 L 1088,360 L 688,360 L 688,336 L 264,336 L 264,352 L 248,352 L 248,384 L 224,384" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade(entered_by) -&gt; teacher(teacher_no)</title></path>
   <path d="M 1496,112 L 1416,112 L 1416,208 L 696,208 L 696,320 L 464,320 L 464,384 L 448,384" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>eval_batch(term_code) -&gt; term(term_code)</title></path>
-  <path d="M 1496,568 L 1448,568 L 1448,592 L 712,592 L 712,472 L 248,472 L 248,400 L 224,400" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade_change_request(applicant_teacher_no) -&gt; teacher(teacher_no)</title></path>
-  <path d="M 1496,592 L 1448,592 L 1448,728 L 696,728 L 696,896 L 472,896 L 472,960 L 464,960 L 464,968 L 448,968" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>grade_change_request(reviewer_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 1496,568 L 1448,568 L 1448,600 L 712,600 L 712,472 L 248,472 L 248,400 L 224,400" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade_change_request(applicant_teacher_no) -&gt; teacher(teacher_no)</title></path>
   <path d="M 312,632 L 376,632 L 376,464 L 752,464 L 752,152 L 1192,152 L 1192,120 L 1216,120" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>exam(course_code) -&gt; course(course_code)</title></path>
+  <path d="M 1776,616 L 1736,616 L 1736,728 L 712,728 L 712,976 L 664,976" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>grade_change_log(reviewer_id) -&gt; user_account(account_id)</title></path>
   <path d="M 1776,400 L 1736,400 L 1736,328 L 1200,328 L 1200,368 L 736,368 L 736,488 L 256,488 L 256,440 L 240,440 L 240,392 L 224,392" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade_review_request(handler_teacher_no) -&gt; teacher(teacher_no)</title></path>
-  <path d="M 1776,920 L 1736,920 L 1736,952 L 1416,952 L 1416,936 L 704,936 L 704,888 L 248,888 L 248,968 L 240,968 L 240,976 L 224,976" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_selection(student_no) -&gt; student(student_no)</title></path>
-  <path d="M 1776,616 L 1736,616 L 1736,720 L 712,720 L 712,880 L 456,880 L 456,928 L 464,928 L 464,976 L 448,976" stroke="#6b7280" stroke-width="1.0" stroke-opacity="0.58" stroke-dasharray="4.5,3"><title>grade_change_log(reviewer_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 1776,920 L 1736,920 L 1736,952 L 1416,952 L 1416,928 L 568,928 L 568,912 L 336,912 L 336,968 L 328,968 L 328,976 L 312,976" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_selection(student_no) -&gt; student(student_no)</title></path>
   <path d="M 1776,576 L 1744,576 L 1744,648 L 688,648 L 688,480 L 264,480 L 264,448 L 240,448 L 240,408 L 224,408" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade_change_log(teacher_no) -&gt; teacher(teacher_no)</title></path>
   <path d="M 1496,880 L 1408,880 L 1408,704 L 352,704 L 352,448 L 248,448 L 248,416 L 224,416" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_topic(teacher_no) -&gt; teacher(teacher_no)</title></path>
   <path d="M 1776,880 L 1744,880 L 1744,712 L 360,712 L 360,496 L 232,496 L 232,456 L 240,456 L 240,416 L 224,416" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_selection(advisor_no) -&gt; teacher(teacher_no)</title></path>
-  <path d="M 1608,1080 L 1456,1080 L 1456,600 L 720,600 L 720,504 L 272,504 L 272,440 L 248,440 L 248,424 L 224,424" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_change(from_advisor_no) -&gt; teacher(teacher_no)</title></path>
-  <path d="M 1608,1120 L 1464,1120 L 1464,608 L 696,608 L 696,512 L 248,512 L 248,432 L 240,432 L 240,424 L 224,424" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_change(to_advisor_no) -&gt; teacher(teacher_no)</title></path>
-  <path d="M 1776,416 L 1752,416 L 1752,696 L 720,696 L 720,872 L 256,872 L 256,928 L 240,928 L 240,960 L 224,960" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade_review_request(student_no) -&gt; student(student_no)</title></path>
+  <path d="M 1776,416 L 1752,416 L 1752,720 L 720,720 L 720,904 L 344,904 L 344,960 L 312,960" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>grade_review_request(student_no) -&gt; student(student_no)</title></path>
+  <path d="M 1608,1080 L 1448,1080 L 1448,608 L 720,608 L 720,504 L 272,504 L 272,440 L 248,440 L 248,424 L 224,424" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_change(from_advisor_no) -&gt; teacher(teacher_no)</title></path>
+  <path d="M 1608,1120 L 1456,1120 L 1456,616 L 736,616 L 736,520 L 248,520 L 248,432 L 240,432 L 240,424 L 224,424" stroke="#374151" stroke-width="1.0" stroke-opacity="0.78" stroke-dasharray="4.5,3"><title>graduation_change(to_advisor_no) -&gt; teacher(teacher_no)</title></path>
   <path d="M 120,728 L 120,704 L 32,704 L 32,456 L 104,456 L 104,440" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>invigilation(teacher_no) -&gt; teacher(teacher_no)</title></path>
   <path d="M 768,256 L 688,256 L 688,96 L 672,96" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>section_class(class_no) -&gt; admin_class(class_no)</title></path>
   <path d="M 664,768 L 760,768 L 760,744 L 1104,744 L 1104,808 L 1120,808" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>deferral_req(enrollment_id) -&gt; enrollment(enrollment_id)</title></path>
   <path d="M 664,640 L 1096,640 L 1096,792 L 1120,792" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>exam_candidate(enrollment_id) -&gt; enrollment(enrollment_id)</title></path>
   <path d="M 1216,256 L 1200,256 L 1200,280 L 1192,280 L 1192,344 L 728,344 L 728,328 L 256,328 L 256,352 L 240,352 L 240,384 L 224,384" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>section_teacher(teacher_no) -&gt; teacher(teacher_no)</title></path>
-  <path d="M 328,1128 L 328,1032" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>account_operation_log(actor_id) -&gt; user_account(account_id)</title></path>
-  <path d="M 384,1128 L 384,1032" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>account_operation_log(target_account_id) -&gt; user_account(account_id)</title></path>
+  <path d="M 528,1116 L 528,1032" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>operation_log(actor_id) -&gt; user_account(account_id)</title></path>
   <path d="M 1256,960 L 1256,896 L 1216,896 L 1216,884" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>enroll_log(enrollment_id) -&gt; enrollment(enrollment_id)</title></path>
   <path d="M 1608,528 L 1608,448 L 1640,448 L 1640,432" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>grade_change_request(grade_id) -&gt; grade(grade_id)</title></path>
   <path d="M 488,96 L 464,96 L 464,88 L 448,88" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>admin_class(major_code) -&gt; major(major_code)</title></path>
-  <path d="M 488,976 L 464,976 L 464,984 L 448,984" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>api_session(account_id) -&gt; user_account(account_id)</title></path>
   <path d="M 264,96 L 240,96 L 240,88 L 224,88" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>major(department_code) -&gt; department(department_code)</title></path>
-  <path d="M 264,976 L 240,976 L 240,992 L 224,992" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>user_account(student_no) -&gt; student(student_no)</title></path>
   <path d="M 1776,600 L 1736,600 L 1736,576 L 1720,576" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>grade_change_log(request_id) -&gt; grade_change_request(request_id)</title></path>
   <path d="M 1776,376 L 1720,376" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>grade_review_request(grade_id) -&gt; grade(grade_id)</title></path>
   <path d="M 1776,896 L 1736,896 L 1736,880 L 1720,880" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>graduation_selection(topic_id) -&gt; graduation_topic(topic_id)</title></path>
@@ -110,12 +107,13 @@
   <path d="M 1744,1032 L 1744,944 L 1640,944 L 1640,920" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>graduation_change(to_topic_id) -&gt; graduation_topic(topic_id)</title></path>
   <path d="M 1096,520 L 1056,520 L 1056,496 L 1040,496" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>schedule_adjustment(schedule_id) -&gt; course_schedule(schedule_id)</title></path>
   <path d="M 1256,1128 L 1256,1080 L 1408,1080 L 1408,896 L 1296,896 L 1296,884" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>exempt_application(enrollment_id) -&gt; enrollment(enrollment_id)</title></path>
+  <path d="M 392,976 L 328,976 L 328,992 L 312,992" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>user_account(student_no) -&gt; student(student_no)</title></path>
   <path d="M 1120,824 L 1064,824 L 1064,792 L 1048,792" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>enrollment(round_id) -&gt; selection_round(round_id)</title></path>
   <path d="M 904,400 L 904,328 L 1056,328 L 1056,312" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>course_schedule(section_id,term_code) -&gt; teaching_section(section_id,term_code)</title></path>
   <path d="M 1176,256 L 1200,256 L 1200,104 L 1216,104" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>teaching_section(course_code) -&gt; course(course_code)</title></path>
-  <path d="M 488,1168 L 464,1168 L 464,1000 L 448,1000" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>operation_log(actor_id) -&gt; user_account(account_id)</title></path>
   <path d="M 488,256 L 464,256 L 464,288 L 240,288 L 240,248 L 224,248" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>classroom(campus_code) -&gt; campus(campus_code)</title></path>
   <path d="M 1776,560 L 1736,560 L 1736,400 L 1720,400" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>grade_change_log(grade_id) -&gt; grade(grade_id)</title></path>
+  <path d="M 312,1152 L 376,1152 L 376,1000 L 392,1000" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>api_session(account_id) -&gt; user_account(account_id)</title></path>
   <path d="M 1120,856 L 1064,856 L 1064,1024 L 1048,1024" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>enrollment(retake_app_id) -&gt; retake_application(application_id)</title></path>
   <path d="M 1120,1000 L 1072,1000 L 1072,808 L 1048,808" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>enroll_log(round_id) -&gt; selection_round(round_id)</title></path>
   <path d="M 1040,456 L 1080,456 L 1080,328 L 1200,328 L 1200,272 L 1216,272" stroke="#374151" stroke-width="1.0" stroke-opacity="0.95" stroke-dasharray="4.5,3"><title>course_schedule(section_id,teacher_no) -&gt; section_teacher(section_id,teacher_no)</title></path>
@@ -126,7 +124,6 @@
   <path d="M 952,256 L 992,256" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>section_class(section_id) -&gt; teaching_section(section_id)</title></path>
   <path d="M 1216,248 L 1192,248 L 1192,280 L 1176,280" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>section_teacher(section_id) -&gt; teaching_section(section_id)</title></path>
   <path d="M 392,640 L 328,640 L 328,656 L 312,656" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>exam_candidate(exam_id) -&gt; exam(exam_id)</title></path>
-  <path d="M 224,1152 L 248,1152 L 248,1000 L 264,1000" stroke="#111827" stroke-width="1.2" stroke-opacity="0.95"><title>exam_account_credential(account_id) -&gt; user_account(account_id)</title></path>
 </g>
 <g id="tables">
   <g id="tbl-department" filter="url(#card-shadow)">
@@ -580,78 +577,54 @@
     <path d="M1120,1227 L1392,1227 L1392,1229 Q1392,1232 1389,1232 L1123,1232 Q1120,1232 1120,1229 Z" fill="#c9a33c" stroke="#7f7f7f" stroke-width="0.7"/>
   </g>
   <g id="tbl-student" filter="url(#card-shadow)">
-    <rect x="40" y="944" width="184" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
-    <path d="M40,948 Q40,944 44,944 L220,944 Q224,944 224,948 L224,966 L40,966 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
-    <text x="48" y="959" class="tbl-name">student</text>
-    <polygon points="212,953 218,953 215,958" fill="#2b2b2b" opacity="0.65"/>
-    <g transform="translate(46.0,973.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
-    <text x="60" y="982" class="col-name">student_no <tspan class="col-type">CHAR(10)</tspan></text>
-    <polygon points="50.5,990.7 54.0,994.0 50.5,997.3 47.0,994.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
-    <text x="60" y="998" class="col-name">class_no <tspan class="col-type">CHAR(10)</tspan></text>
-    <line x1="41" y1="1010" x2="223" y2="1010" stroke="#b2b2b2" stroke-width="0.7"/>
-    <path d="M40,1011 L224,1011 L224,1013 Q224,1016 221,1016 L43,1016 Q40,1016 40,1013 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
+    <rect x="48" y="944" width="264" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M48,948 Q48,944 52,944 L308,944 Q312,944 312,948 L312,966 L48,966 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="56" y="959" class="tbl-name">student</text>
+    <polygon points="300,953 306,953 303,958" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(54.0,973.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="68" y="982" class="col-name">student_no <tspan class="col-type">CHAR(10)</tspan></text>
+    <polygon points="58.5,990.7 62.0,994.0 58.5,997.3 55.0,994.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="68" y="998" class="col-name">class_no <tspan class="col-type">CHAR(10)</tspan></text>
+    <line x1="49" y1="1010" x2="311" y2="1010" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M48,1011 L312,1011 L312,1013 Q312,1016 309,1016 L51,1016 Q48,1016 48,1013 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
   </g>
   <g id="tbl-user_account" filter="url(#card-shadow)">
-    <rect x="264" y="944" width="184" height="88" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
-    <path d="M264,948 Q264,944 268,944 L444,944 Q448,944 448,948 L448,966 L264,966 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
-    <text x="272" y="959" class="tbl-name">user_account</text>
-    <polygon points="436,953 442,953 439,958" fill="#2b2b2b" opacity="0.65"/>
-    <g transform="translate(270.0,973.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
-    <text x="284" y="982" class="col-name">account_id <tspan class="col-type">BIGINT</tspan></text>
-    <polygon points="274.5,990.7 278.0,994.0 274.5,997.3 271.0,994.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
-    <text x="284" y="998" class="col-name">student_no <tspan class="col-type">CHAR(10)</tspan></text>
-    <polygon points="274.5,1006.7 278.0,1010.0 274.5,1013.3 271.0,1010.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
-    <text x="284" y="1014" class="col-name">teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
-    <line x1="265" y1="1026" x2="447" y2="1026" stroke="#b2b2b2" stroke-width="0.7"/>
-    <path d="M264,1027 L448,1027 L448,1029 Q448,1032 445,1032 L267,1032 Q264,1032 264,1029 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
+    <rect x="392" y="944" width="272" height="88" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M392,948 Q392,944 396,944 L660,944 Q664,944 664,948 L664,966 L392,966 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="400" y="959" class="tbl-name">user_account</text>
+    <polygon points="652,953 658,953 655,958" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(398.0,973.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="412" y="982" class="col-name">account_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="402.5,990.7 406.0,994.0 402.5,997.3 399.0,994.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="412" y="998" class="col-name">student_no <tspan class="col-type">CHAR(10)</tspan></text>
+    <polygon points="402.5,1006.7 406.0,1010.0 402.5,1013.3 399.0,1010.0" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="412" y="1014" class="col-name">teacher_no <tspan class="col-type">VARCHAR(20)</tspan></text>
+    <line x1="393" y1="1026" x2="663" y2="1026" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M392,1027 L664,1027 L664,1029 Q664,1032 661,1032 L395,1032 Q392,1032 392,1029 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
   </g>
   <g id="tbl-api_session" filter="url(#card-shadow)">
-    <rect x="488" y="944" width="184" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
-    <path d="M488,948 Q488,944 492,944 L668,944 Q672,944 672,948 L672,966 L488,966 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
-    <text x="496" y="959" class="tbl-name">api_session</text>
-    <polygon points="660,953 666,953 663,958" fill="#2b2b2b" opacity="0.65"/>
-    <g transform="translate(494.0,973.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
-    <text x="508" y="982" class="col-name">token_hash <tspan class="col-type">BINARY(32)</tspan></text>
-    <polygon points="498.5,990.7 502.0,994.0 498.5,997.3 495.0,994.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
-    <text x="508" y="998" class="col-name">account_id <tspan class="col-type">BIGINT</tspan></text>
-    <line x1="489" y1="1010" x2="671" y2="1010" stroke="#b2b2b2" stroke-width="0.7"/>
-    <path d="M488,1011 L672,1011 L672,1013 Q672,1016 669,1016 L491,1016 Q488,1016 488,1013 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
-  </g>
-  <g id="tbl-exam_account_credential" filter="url(#card-shadow)">
-    <rect x="40" y="1128" width="184" height="56" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
-    <path d="M40,1132 Q40,1128 44,1128 L220,1128 Q224,1128 224,1132 L224,1150 L40,1150 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
-    <text x="48" y="1143" class="tbl-name">exam_account_credential</text>
-    <polygon points="212,1137 218,1137 215,1142" fill="#2b2b2b" opacity="0.65"/>
-    <g transform="translate(46.0,1157.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
-    <text x="60" y="1166" class="col-name">account_id <tspan class="col-type">BIGINT</tspan></text>
-    <line x1="41" y1="1178" x2="223" y2="1178" stroke="#b2b2b2" stroke-width="0.7"/>
-    <path d="M40,1179 L224,1179 L224,1181 Q224,1184 221,1184 L43,1184 Q40,1184 40,1181 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
-  </g>
-  <g id="tbl-account_operation_log" filter="url(#card-shadow)">
-    <rect x="264" y="1128" width="184" height="88" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
-    <path d="M264,1132 Q264,1128 268,1128 L444,1128 Q448,1128 448,1132 L448,1150 L264,1150 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
-    <text x="272" y="1143" class="tbl-name">account_operation_log</text>
-    <polygon points="436,1137 442,1137 439,1142" fill="#2b2b2b" opacity="0.65"/>
-    <g transform="translate(270.0,1157.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
-    <text x="284" y="1166" class="col-name">log_id <tspan class="col-type">BIGINT</tspan></text>
-    <polygon points="274.5,1174.7 278.0,1178.0 274.5,1181.3 271.0,1178.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
-    <text x="284" y="1182" class="col-name">actor_id <tspan class="col-type">BIGINT</tspan></text>
-    <polygon points="274.5,1190.7 278.0,1194.0 274.5,1197.3 271.0,1194.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
-    <text x="284" y="1198" class="col-name">target_account_id <tspan class="col-type">BIGINT</tspan></text>
-    <line x1="265" y1="1210" x2="447" y2="1210" stroke="#b2b2b2" stroke-width="0.7"/>
-    <path d="M264,1211 L448,1211 L448,1213 Q448,1216 445,1216 L267,1216 Q264,1216 264,1213 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
+    <rect x="48" y="1116" width="264" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M48,1120 Q48,1116 52,1116 L308,1116 Q312,1116 312,1120 L312,1138 L48,1138 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="56" y="1131" class="tbl-name">api_session</text>
+    <polygon points="300,1125 306,1125 303,1130" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(54.0,1145.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="68" y="1154" class="col-name">token_hash <tspan class="col-type">BINARY(32)</tspan></text>
+    <polygon points="58.5,1162.7 62.0,1166.0 58.5,1169.3 55.0,1166.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="68" y="1170" class="col-name">account_id <tspan class="col-type">BIGINT</tspan></text>
+    <line x1="49" y1="1182" x2="311" y2="1182" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M48,1183 L312,1183 L312,1185 Q312,1188 309,1188 L51,1188 Q48,1188 48,1185 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
   </g>
   <g id="tbl-operation_log" filter="url(#card-shadow)">
-    <rect x="488" y="1128" width="184" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
-    <path d="M488,1132 Q488,1128 492,1128 L668,1128 Q672,1128 672,1132 L672,1150 L488,1150 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
-    <text x="496" y="1143" class="tbl-name">operation_log</text>
-    <polygon points="660,1137 666,1137 663,1142" fill="#2b2b2b" opacity="0.65"/>
-    <g transform="translate(494.0,1157.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
-    <text x="508" y="1166" class="col-name">log_id <tspan class="col-type">BIGINT</tspan></text>
-    <polygon points="498.5,1174.7 502.0,1178.0 498.5,1181.3 495.0,1178.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
-    <text x="508" y="1182" class="col-name">actor_id <tspan class="col-type">BIGINT</tspan></text>
-    <line x1="489" y1="1194" x2="671" y2="1194" stroke="#b2b2b2" stroke-width="0.7"/>
-    <path d="M488,1195 L672,1195 L672,1197 Q672,1200 669,1200 L491,1200 Q488,1200 488,1197 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
+    <rect x="392" y="1116" width="272" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+    <path d="M392,1120 Q392,1116 396,1116 L660,1116 Q664,1116 664,1120 L664,1138 L392,1138 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.8"/>
+    <text x="400" y="1131" class="tbl-name">operation_log</text>
+    <polygon points="652,1125 658,1125 655,1130" fill="#2b2b2b" opacity="0.65"/>
+    <g transform="translate(398.0,1145.5)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+    <text x="412" y="1154" class="col-name">log_id <tspan class="col-type">BIGINT</tspan></text>
+    <polygon points="402.5,1162.7 406.0,1166.0 402.5,1169.3 399.0,1166.0" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+    <text x="412" y="1170" class="col-name">actor_id <tspan class="col-type">BIGINT</tspan></text>
+    <line x1="393" y1="1182" x2="663" y2="1182" stroke="#b2b2b2" stroke-width="0.7"/>
+    <path d="M392,1183 L664,1183 L664,1185 Q664,1188 661,1188 L395,1188 Q392,1188 392,1185 Z" fill="#6fae91" stroke="#7f7f7f" stroke-width="0.7"/>
   </g>
   <g id="tbl-graduation_topic" filter="url(#card-shadow)">
     <rect x="1496" y="848" width="224" height="72" rx="4" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
@@ -723,12 +696,10 @@
   <text x="688.0" y="397.0" text-anchor="start" class="card-lbl">0..1</text>
   <text x="1092.0" y="461.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="676.0" y="418.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="772.0" y="1005.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="316.0" y="997.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1580.0" y="443.0" text-anchor="start" class="card-lbl">0..*</text>
   <text x="1300.0" y="760.0" text-anchor="start" class="card-lbl">1</text>
-  <text x="332.0" y="940.0" text-anchor="start" class="card-lbl">0..1</text>
-  <text x="164.0" y="451.0" text-anchor="start" class="card-lbl">0..1</text>
-  <text x="772.0" y="1005.0" text-anchor="end" class="card-lbl">0..*</text>
-  <text x="228.0" y="997.0" text-anchor="start" class="card-lbl">1</text>
   <text x="988.0" y="277.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="452.0" y="397.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1092.0" y="421.0" text-anchor="end" class="card-lbl">0..*</text>
@@ -737,6 +708,8 @@
   <text x="556.0" y="299.0" text-anchor="start" class="card-lbl">1</text>
   <text x="772.0" y="797.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="452.0" y="418.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="492.0" y="940.0" text-anchor="start" class="card-lbl">0..1</text>
+  <text x="164.0" y="451.0" text-anchor="start" class="card-lbl">0..1</text>
   <text x="1212.0" y="77.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="228.0" y="93.0" text-anchor="start" class="card-lbl">1</text>
   <text x="852.0" y="956.0" text-anchor="start" class="card-lbl">0..*</text>
@@ -746,15 +719,15 @@
   <text x="1092.0" y="501.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="228.0" y="410.0" text-anchor="start" class="card-lbl">0..1</text>
   <text x="1116.0" y="837.0" text-anchor="end" class="card-lbl">0..*</text>
-  <text x="228.0" y="965.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="316.0" y="965.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="180.0" y="940.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="580.0" y="147.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1772.0" y="157.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="1396.0" y="821.0" text-anchor="start" class="card-lbl">1</text>
   <text x="916.0" y="956.0" text-anchor="start" class="card-lbl">0..*</text>
   <text x="1284.0" y="147.0" text-anchor="start" class="card-lbl">1</text>
   <text x="980.0" y="956.0" text-anchor="start" class="card-lbl">0..*</text>
   <text x="1340.0" y="147.0" text-anchor="start" class="card-lbl">0..1</text>
-  <text x="132.0" y="940.0" text-anchor="start" class="card-lbl">0..*</text>
-  <text x="580.0" y="147.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1492.0" y="381.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="240.0" y="381.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1492.0" y="109.0" text-anchor="end" class="card-lbl">0..*</text>
@@ -765,16 +738,16 @@
   <text x="1212.0" y="117.0" text-anchor="end" class="card-lbl">1</text>
   <text x="1772.0" y="397.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="1772.0" y="917.0" text-anchor="end" class="card-lbl">1</text>
-  <text x="228.0" y="986.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="316.0" y="986.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1772.0" y="573.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="1492.0" y="877.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="228.0" y="426.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1772.0" y="877.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="240.0" y="426.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="1772.0" y="413.0" text-anchor="end" class="card-lbl">0..*</text>
+  <text x="328.0" y="957.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1604.0" y="1077.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="1604.0" y="1117.0" text-anchor="end" class="card-lbl">0..*</text>
-  <text x="1772.0" y="413.0" text-anchor="end" class="card-lbl">0..*</text>
-  <text x="240.0" y="957.0" text-anchor="start" class="card-lbl">1</text>
   <text x="124.0" y="724.0" text-anchor="start" class="card-lbl">1..*</text>
   <text x="108.0" y="451.0" text-anchor="start" class="card-lbl">1</text>
   <text x="764.0" y="253.0" text-anchor="end" class="card-lbl">1..*</text>
@@ -784,21 +757,15 @@
   <text x="668.0" y="637.0" text-anchor="start" class="card-lbl">1..*</text>
   <text x="1116.0" y="789.0" text-anchor="end" class="card-lbl">1</text>
   <text x="1212.0" y="253.0" text-anchor="end" class="card-lbl">1..*</text>
-  <text x="332.0" y="1124.0" text-anchor="start" class="card-lbl">0..*</text>
-  <text x="332.0" y="1043.0" text-anchor="start" class="card-lbl">1</text>
-  <text x="388.0" y="1124.0" text-anchor="start" class="card-lbl">0..*</text>
-  <text x="388.0" y="1043.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="532.0" y="1112.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="532.0" y="1043.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1260.0" y="956.0" text-anchor="start" class="card-lbl">0..*</text>
   <text x="1220.0" y="895.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1612.0" y="524.0" text-anchor="start" class="card-lbl">0..*</text>
   <text x="1644.0" y="443.0" text-anchor="start" class="card-lbl">1</text>
   <text x="484.0" y="93.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="452.0" y="85.0" text-anchor="start" class="card-lbl">1</text>
-  <text x="484.0" y="973.0" text-anchor="end" class="card-lbl">0..*</text>
-  <text x="452.0" y="981.0" text-anchor="start" class="card-lbl">1</text>
   <text x="260.0" y="93.0" text-anchor="end" class="card-lbl">0..*</text>
-  <text x="260.0" y="973.0" text-anchor="end" class="card-lbl">0..1</text>
-  <text x="240.0" y="989.0" text-anchor="start" class="card-lbl">0..1</text>
   <text x="1772.0" y="597.0" text-anchor="end" class="card-lbl">1</text>
   <text x="1724.0" y="573.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1772.0" y="373.0" text-anchor="end" class="card-lbl">0..*</text>
@@ -819,18 +786,20 @@
   <text x="1044.0" y="493.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1260.0" y="1124.0" text-anchor="start" class="card-lbl">0..*</text>
   <text x="1300.0" y="895.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="388.0" y="973.0" text-anchor="end" class="card-lbl">0..1</text>
+  <text x="328.0" y="989.0" text-anchor="start" class="card-lbl">0..1</text>
   <text x="1116.0" y="821.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="1052.0" y="789.0" text-anchor="start" class="card-lbl">0..1</text>
   <text x="908.0" y="396.0" text-anchor="start" class="card-lbl">0..*</text>
   <text x="1060.0" y="323.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1180.0" y="266.0" text-anchor="start" class="card-lbl">0..*</text>
   <text x="1212.0" y="101.0" text-anchor="end" class="card-lbl">1</text>
-  <text x="484.0" y="1165.0" text-anchor="end" class="card-lbl">0..*</text>
-  <text x="452.0" y="997.0" text-anchor="start" class="card-lbl">1</text>
   <text x="484.0" y="253.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="228.0" y="245.0" text-anchor="start" class="card-lbl">1</text>
   <text x="1772.0" y="557.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="1724.0" y="397.0" text-anchor="start" class="card-lbl">1</text>
+  <text x="316.0" y="1149.0" text-anchor="start" class="card-lbl">0..*</text>
+  <text x="388.0" y="997.0" text-anchor="end" class="card-lbl">1</text>
   <text x="1116.0" y="853.0" text-anchor="end" class="card-lbl">0..*</text>
   <text x="1052.0" y="1021.0" text-anchor="start" class="card-lbl">0..1</text>
   <text x="1116.0" y="997.0" text-anchor="end" class="card-lbl">0..*</text>
@@ -850,12 +819,10 @@
   <text x="1180.0" y="277.0" text-anchor="start" class="card-lbl">1</text>
   <text x="388.0" y="637.0" text-anchor="end" class="card-lbl">1..*</text>
   <text x="316.0" y="653.0" text-anchor="start" class="card-lbl">1</text>
-  <text x="228.0" y="1149.0" text-anchor="start" class="card-lbl">1</text>
-  <text x="260.0" y="1010.0" text-anchor="end" class="card-lbl">1</text>
 </g>
 <g id="legend" transform="translate(24,1300)">
   <rect x="0" y="0" width="1992" height="26" rx="4" fill="#f8fafc" stroke="#d1d5db" stroke-width="1"/>
-  <text x="14" y="17" class="legend-txt" font-weight="700">教务系统 v2 全模块整合 EER 图（41 张基表 · 86 条外键 · 16 张视图未绘）</text>
+  <text x="14" y="17" class="legend-txt" font-weight="700">教务系统 v2 全模块整合 EER 图（39 张基表 · 83 条外键 · 16 张视图未绘）</text>
   <line x1="540" y1="13" x2="566" y2="13" stroke="#111827" stroke-width="1.4"/>
   <text x="572" y="17" class="legend-txt">实线：标识关系（外键构成主键）</text>
   <line x1="766" y1="13" x2="792" y2="13" stroke="#374151" stroke-width="1.2" stroke-dasharray="4.5,3"/>

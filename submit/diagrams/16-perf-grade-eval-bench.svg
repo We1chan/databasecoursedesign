@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="520" viewBox="0 0 1180 520">
+<defs>
+  <style>
+    .title   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 18px; font-weight: 700; fill: #18212d; }
+    .sub     { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 12px; fill: #5a6577; }
+    .h2      { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 13.5px; font-weight: 700; fill: #1f2937; }
+    .lbl     { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11.5px; fill: #1f2937; }
+    .lbl-b   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11.5px; font-weight: 700; fill: #111827; }
+    .small   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 10px; fill: #4b5563; }
+    .mono    { font-family: "Liberation Mono", Consolas, monospace; font-size: 10.5px; fill: #1f2937; }
+    .mono-b  { font-family: "Liberation Mono", Consolas, monospace; font-size: 11px; font-weight: 700; fill: #111827; }
+    .mono-m  { font-family: "Liberation Mono", Consolas, monospace; font-size: 9.5px; fill: #5a6577; }
+    .stereo  { font-family: "Liberation Sans", "Microsoft YaHei", sans-serif; font-size: 9.5px; font-style: italic; fill: #4b5563; }
+  </style>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151"/>
+  </marker>
+  <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#4b5563" stroke-width="1.5"/>
+  </marker>
+  <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#1d4f91"/>
+  </marker>
+  <marker id="diamond-fill" viewBox="0 0 12 10" refX="0" refY="5" markerWidth="9" markerHeight="8" orient="auto">
+    <path d="M 0 5 L 6 1 L 12 5 L 6 9 z" fill="#374151"/>
+  </marker>
+  <marker id="diamond-open" viewBox="0 0 12 10" refX="0" refY="5" markerWidth="9" markerHeight="8" orient="auto">
+    <path d="M 0 5 L 6 1 L 12 5 L 6 9 z" fill="#ffffff" stroke="#374151" stroke-width="1.2"/>
+  </marker>
+  <filter id="shadow" x="-3%" y="-3%" width="106%" height="110%">
+    <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.08"/>
+  </filter>
+  
+</defs>
+<rect x="0" y="0" width="1180" height="520" fill="#ffffff"/>
+<text x="590.0" y="34" text-anchor="middle" class="title">成绩与评教模块 · 万级规模 EXPLAIN ANALYZE 查询优化对比（MySQL 8.0.46）</text>
+<text x="590.0" y="54" text-anchor="middle" class="sub">仿真规模：12,000 选课/成绩/评教 vs 48,000 传统指标拆表 · 重复测试 20 次中位耗时 · 结果集 100% 一致</text>
+<rect x="405" y="70" width="16" height="12" rx="2" fill="#c46b6b"/>
+<text x="427" y="80" class="small">优化前中位耗时 (ms)</text>
+<rect x="575" y="70" width="16" height="12" rx="2" fill="#4e9fb0"/>
+<text x="597" y="80" class="small">优化后中位耗时 (ms)</text>
+<rect x="745" y="70" width="60" height="16" rx="8" fill="#fef3c7" stroke="#d97706"/>
+<text x="775" y="81" text-anchor="middle" class="small" font-weight="700" fill="#92400e">提速倍数</text>
+<line x1="310.0" y1="104" x2="310.0" y2="452" stroke="#e5e7eb" stroke-width="1"/>
+<text x="310.0" y="468" text-anchor="middle" class="mono-m">0.0 ms</text>
+<line x1="487.5" y1="104" x2="487.5" y2="452" stroke="#e5e7eb" stroke-width="1"/>
+<text x="487.5" y="468" text-anchor="middle" class="mono-m">15.9 ms</text>
+<line x1="665.0" y1="104" x2="665.0" y2="452" stroke="#e5e7eb" stroke-width="1"/>
+<text x="665.0" y="468" text-anchor="middle" class="mono-m">31.7 ms</text>
+<line x1="842.5" y1="104" x2="842.5" y2="452" stroke="#e5e7eb" stroke-width="1"/>
+<text x="842.5" y="468" text-anchor="middle" class="mono-m">47.6 ms</text>
+<line x1="1020.0" y1="104" x2="1020.0" y2="452" stroke="#e5e7eb" stroke-width="1"/>
+<text x="1020.0" y="468" text-anchor="middle" class="mono-m">63.4 ms</text>
+<rect x="28" y="108" width="1124" height="102" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+<text x="44" y="144" class="lbl-b">实验 1 · 全校教师评教汇总</text>
+<text x="44" y="162" class="small">48,000行指标拆表 JOIN vs 合表+覆盖索引</text>
+<text x="44" y="182" class="mono-m" fill="#1d4f91">扫描行数：60,000 → 12,000</text>
+<rect x="310" y="128" width="435.9" height="24" rx="3" fill="#c46b6b" opacity="0.88"/>
+<text x="753.9" y="144" class="mono-b" fill="#991b1b">38.950 ms</text>
+<rect x="310" y="162" width="32.7" height="24" rx="3" fill="#4e9fb0"/>
+<text x="350.7" y="178" class="mono-b" fill="#155e75">2.920 ms</text>
+<rect x="1062" y="142" width="76" height="30" rx="15" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+<text x="1100" y="162" text-anchor="middle" class="h2" fill="#92400e">13.3x</text>
+<rect x="28" y="226" width="1124" height="102" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+<text x="44" y="262" class="lbl-b">实验 2 · 先评教后查成绩闸门</text>
+<text x="44" y="280" class="small">无二级索引全扫 vs v_student_grade+uq_eval_once</text>
+<text x="44" y="300" class="mono-m" fill="#1d4f91">扫描行数：108,136 → 96</text>
+<rect x="310" y="246" width="633.9" height="24" rx="3" fill="#c46b6b" opacity="0.88"/>
+<text x="951.9" y="262" class="mono-b" fill="#991b1b">56.650 ms</text>
+<rect x="310" y="280" width="6.0" height="24" rx="3" fill="#4e9fb0"/>
+<text x="324.0" y="296" class="mono-b" fill="#155e75">0.340 ms</text>
+<rect x="1062" y="260" width="76" height="30" rx="15" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+<text x="1100" y="280" text-anchor="middle" class="h2" fill="#92400e">166.9x</text>
+<rect x="28" y="344" width="1124" height="102" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+<text x="44" y="380" class="lbl-b">实验 3 · 单教学班正考分段统计</text>
+<text x="44" y="398" class="small">无二级索引全扫 vs 选课+成绩复合索引</text>
+<text x="44" y="418" class="mono-m" fill="#1d4f91">扫描行数：12,000 → 400</text>
+<rect x="310" y="364" width="135.4" height="24" rx="3" fill="#c46b6b" opacity="0.88"/>
+<text x="453.4" y="380" class="mono-b" fill="#991b1b">12.100 ms</text>
+<rect x="310" y="398" width="6.0" height="24" rx="3" fill="#4e9fb0"/>
+<text x="324.0" y="414" class="mono-b" fill="#155e75">0.471 ms</text>
+<rect x="1062" y="378" width="76" height="30" rx="15" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+<text x="1100" y="398" text-anchor="middle" class="h2" fill="#92400e">25.7x</text>
+</svg>

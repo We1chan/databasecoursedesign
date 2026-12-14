@@ -53,8 +53,8 @@ def test_admin_opens_and_locks_shared_student_account(client):
     assert data(client("new-student").get(THESIS)) is None
     admin_id = data(admin.get(AUTH + "/me"))["account_id"]
     with transaction() as db:
-        db.execute("""SELECT actor_id,action_code FROM account_operation_log
-                      WHERE target_account_id=%s ORDER BY log_id""", (account_id,))
+        db.execute("""SELECT actor_id,action_code FROM operation_log
+                      WHERE target_kind='user_account' AND target_ref=%s ORDER BY log_id""", (str(account_id),))
         assert [(row["actor_id"], row["action_code"]) for row in db.fetchall()] == [
             (admin_id, "CREATE_STUDENT_ACCOUNT"),
             (admin_id, "LOCK_STUDENT_ACCOUNT"),
@@ -92,6 +92,6 @@ def test_logout_and_password_change_revoke_sessions(client):
     assert client().post(AUTH + "/login", json={"login_name": "S1", "password": PASSWORD}).status_code == 401
     account_id = data(client("S1", password).get(AUTH + "/me"))["account_id"]
     with transaction() as db:
-        db.execute("""SELECT action_code,target_account_id FROM account_operation_log
-                      WHERE actor_id=%s ORDER BY log_id""", (account_id,))
-        assert db.fetchone() == {"action_code": "CHANGE_PASSWORD", "target_account_id": account_id}
+        db.execute("""SELECT action_code,target_ref FROM operation_log
+                      WHERE actor_id=%s AND target_kind='user_account' ORDER BY log_id""", (account_id,))
+        assert db.fetchone() == {"action_code": "CHANGE_PASSWORD", "target_ref": str(account_id)}

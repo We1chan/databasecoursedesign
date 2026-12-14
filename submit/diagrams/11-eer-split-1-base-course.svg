@@ -1,0 +1,432 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1620" height="820" viewBox="0 0 1620 820">
+<defs>
+  <style>
+    .title   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 18px; font-weight: 700; fill: #18212d; }
+    .sub     { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 12px; fill: #5a6577; }
+    .h2      { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 13.5px; font-weight: 700; fill: #1f2937; }
+    .lbl     { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11.5px; fill: #1f2937; }
+    .lbl-b   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 11.5px; font-weight: 700; fill: #111827; }
+    .small   { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Liberation Sans", sans-serif; font-size: 10px; fill: #4b5563; }
+    .mono    { font-family: "Liberation Mono", Consolas, monospace; font-size: 10.5px; fill: #1f2937; }
+    .mono-b  { font-family: "Liberation Mono", Consolas, monospace; font-size: 11px; font-weight: 700; fill: #111827; }
+    .mono-m  { font-family: "Liberation Mono", Consolas, monospace; font-size: 9.5px; fill: #5a6577; }
+    .stereo  { font-family: "Liberation Sans", "Microsoft YaHei", sans-serif; font-size: 9.5px; font-style: italic; fill: #4b5563; }
+  </style>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#374151"/>
+  </marker>
+  <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#4b5563" stroke-width="1.5"/>
+  </marker>
+  <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#1d4f91"/>
+  </marker>
+  <marker id="diamond-fill" viewBox="0 0 12 10" refX="0" refY="5" markerWidth="9" markerHeight="8" orient="auto">
+    <path d="M 0 5 L 6 1 L 12 5 L 6 9 z" fill="#374151"/>
+  </marker>
+  <marker id="diamond-open" viewBox="0 0 12 10" refX="0" refY="5" markerWidth="9" markerHeight="8" orient="auto">
+    <path d="M 0 5 L 6 1 L 12 5 L 6 9 z" fill="#ffffff" stroke="#374151" stroke-width="1.2"/>
+  </marker>
+  <filter id="shadow" x="-3%" y="-3%" width="106%" height="110%">
+    <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.08"/>
+  </filter>
+  
+</defs>
+<rect x="0" y="0" width="1620" height="820" fill="#ffffff"/>
+<text x="810.0" y="34" text-anchor="middle" class="title">拆分物理 EER 图①：基础数据与课程排课模块（17 张基表）</text>
+<text x="810.0" y="54" text-anchor="middle" class="sub">涵盖院系/专业/行政班/校区午休/教室/教师/学期/节次，以及培养方案、课程库、教学班、排课与调停课</text>
+<g fill="none" stroke-linejoin="round">
+  <path d="M 284.0,129.0 L 259.0,129.0 L 259.0,112.0 L 244.0,112.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="276.0" y="125.0" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="252.0" y="108.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 544.0,129.0 L 519.0,129.0 L 519.0,129.0 L 504.0,129.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="536.0" y="125.0" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="512.0" y="125.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 284.0,306.5 L 259.0,306.5 L 259.0,298.0 L 244.0,298.0" stroke="#111827" stroke-width="1.4"/>
+  <text x="276.0" y="302.5" text-anchor="end" class="mono-m" fill="#1f2937">1</text>
+  <text x="252.0" y="294.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 544.0,349.0 L 389.0,349.0 L 389.0,298.0 L 244.0,298.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="536.0" y="345.0" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="252.0" y="294.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 134.0,486.0 L 134.0,312.0 L 134.0,312.0 L 134.0,148.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="140.0" y="482.0" text-anchor="start" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="140.0" y="160.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 830.0,146.0 L 662.0,146.0 L 662.0,129.0 L 504.0,129.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="822.0" y="142.0" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="512.0" y="125.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1100.0,137.5 L 1073.0,137.5 L 1073.0,146.0 L 1056.0,146.0" stroke="#111827" stroke-width="1.4"/>
+  <text x="1092.0" y="133.5" text-anchor="end" class="mono-m" fill="#1f2937">1..*</text>
+  <text x="1064.0" y="142.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1326.0,137.5 L 1343.0,137.5 L 1343.0,180.0 L 1370.0,180.0" stroke="#111827" stroke-width="1.4"/>
+  <text x="1334.0" y="133.5" text-anchor="start" class="mono-m" fill="#1f2937">1..*</text>
+  <text x="1362.0" y="176.0" text-anchor="end" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1370.0,180.0 L 802.0,180.0 L 802.0,112.0 L 244.0,112.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="1362.0" y="176.0" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="252.0" y="108.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1056.0,314.5 L 1073.0,314.5 L 1073.0,374.0 L 1100.0,374.0" stroke="#111827" stroke-width="1.4"/>
+  <text x="1064.0" y="310.5" text-anchor="start" class="mono-m" fill="#1f2937">1..*</text>
+  <text x="1092.0" y="370.0" text-anchor="end" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 830.0,314.5 L 792.0,314.5 L 792.0,129.0 L 764.0,129.0" stroke="#111827" stroke-width="1.4"/>
+  <text x="822.0" y="310.5" text-anchor="end" class="mono-m" fill="#1f2937">1..*</text>
+  <text x="772.0" y="125.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1100.0,374.0 L 797.0,374.0 L 797.0,573.0 L 504.0,573.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="1092.0" y="370.0" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="512.0" y="569.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1326.0,374.0 L 1343.0,374.0 L 1343.0,180.0 L 1370.0,180.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="1334.0" y="370.0" text-anchor="start" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="1362.0" y="176.0" text-anchor="end" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1370.0,323.0 L 1343.0,323.0 L 1343.0,374.0 L 1326.0,374.0" stroke="#111827" stroke-width="1.4"/>
+  <text x="1362.0" y="319.0" text-anchor="end" class="mono-m" fill="#1f2937">1..*</text>
+  <text x="1334.0" y="370.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1370.0,323.0 L 802.0,323.0 L 802.0,547.5 L 244.0,547.5" stroke="#111827" stroke-width="1.4"/>
+  <text x="1362.0" y="319.0" text-anchor="end" class="mono-m" fill="#1f2937">1..*</text>
+  <text x="252.0" y="543.5" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1007.5,510.0 L 1007.5,489.0 L 1213.0,489.0 L 1213.0,478.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="1013.5" y="506.0" text-anchor="start" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="1219.0" y="490.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1185.0,622.5 L 1272.5,622.5 L 1272.5,323.0 L 1370.0,323.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="1193.0" y="618.5" text-anchor="start" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="1362.0" y="319.0" text-anchor="end" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 830.0,622.5 L 792.0,622.5 L 792.0,349.0 L 764.0,349.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="822.0" y="618.5" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="772.0" y="345.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 830.0,622.5 L 792.0,622.5 L 792.0,539.0 L 764.0,539.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="822.0" y="618.5" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="772.0" y="535.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 830.0,628.5 L 802.0,628.5 L 802.0,545.0 L 764.0,545.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="822.0" y="624.5" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="772.0" y="541.0" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1235.0,622.5 L 1205.0,622.5 L 1205.0,622.5 L 1185.0,622.5" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="1227.0" y="618.5" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="1193.0" y="618.5" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1235.0,622.5 L 734.5,622.5 L 734.5,547.5 L 244.0,547.5" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="1227.0" y="618.5" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="252.0" y="543.5" text-anchor="start" class="mono-m" fill="#1f2937">1</text>
+  <path d="M 1235.0,622.5 L 994.5,622.5 L 994.5,349.0 L 764.0,349.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="1227.0" y="618.5" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="772.0" y="345.0" text-anchor="start" class="mono-m" fill="#1f2937">0..1</text>
+  <path d="M 1235.0,622.5 L 994.5,622.5 L 994.5,539.0 L 764.0,539.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="1227.0" y="618.5" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="772.0" y="535.0" text-anchor="start" class="mono-m" fill="#1f2937">0..1</text>
+  <path d="M 1235.0,628.5 L 1004.5,628.5 L 1004.5,545.0 L 764.0,545.0" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="1227.0" y="624.5" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="772.0" y="541.0" text-anchor="start" class="mono-m" fill="#1f2937">0..1</text>
+  <path d="M 1235.0,628.5 L 744.5,628.5 L 744.5,553.5 L 244.0,553.5" stroke="#374151" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="1227.0" y="624.5" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="252.0" y="549.5" text-anchor="start" class="mono-m" fill="#1f2937">0..1</text>
+  <path d="M 1235.0,622.5 L 994.5,622.5 L 994.5,703.5 L 764.0,703.5" stroke="#64748b" stroke-width="1.15" stroke-dasharray="5,3"/>
+  <text x="1227.0" y="618.5" text-anchor="end" class="mono-m" fill="#1f2937">0..*</text>
+  <text x="772.0" y="699.5" text-anchor="start" class="mono-m" fill="#1f2937">0..1</text>
+</g>
+<g filter="url(#shadow)">
+  <rect x="24" y="76" width="220" height="72" rx="5" fill="#ffffff" stroke="#7e9bc8" stroke-width="1.3"/>
+  <path d="M24,81 Q24,76 29,76 L239,76 Q244,76 244,81 L244,100 L24,100 Z" fill="#7e9bc8" stroke="#7e9bc8" stroke-width="0.9"/>
+  <text x="33" y="92" class="mono-b" fill="#111827">department</text>
+  <g transform="translate(30.0,108.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="45" y="117" class="mono">department_code <tspan class="mono-m">VARCHAR(10)</tspan></text>
+  <circle cx="34" cy="130" r="2.2" fill="#94a3b8"/>
+  <text x="45" y="134" class="mono">department_name <tspan class="mono-m">VARCHAR(100)</tspan></text>
+  <rect x="24" y="144" width="220" height="4" rx="2" fill="#7e9bc8"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="284" y="76" width="220" height="106" rx="5" fill="#ffffff" stroke="#7e9bc8" stroke-width="1.3"/>
+  <path d="M284,81 Q284,76 289,76 L499,76 Q504,76 504,81 L504,100 L284,100 Z" fill="#7e9bc8" stroke="#7e9bc8" stroke-width="0.9"/>
+  <text x="293" y="92" class="mono-b" fill="#111827">major</text>
+  <g transform="translate(290.0,108.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="305" y="117" class="mono">major_code <tspan class="mono-m">VARCHAR(16)</tspan></text>
+  <polygon points="294.5,126.2 298.0,129.5 294.5,132.8 291.0,129.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="305" y="134" class="mono">department_code <tspan class="mono-m">VARCHAR(10)</tspan></text>
+  <circle cx="294" cy="147" r="2.2" fill="#94a3b8"/>
+  <text x="305" y="151" class="mono">major_name <tspan class="mono-m">VARCHAR(100)</tspan></text>
+  <circle cx="294" cy="164" r="2.2" fill="#94a3b8"/>
+  <text x="305" y="168" class="mono">study_years <tspan class="mono-m">TINYINT</tspan></text>
+  <rect x="284" y="178" width="220" height="4" rx="2" fill="#7e9bc8"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="544" y="76" width="220" height="106" rx="5" fill="#ffffff" stroke="#7e9bc8" stroke-width="1.3"/>
+  <path d="M544,81 Q544,76 549,76 L759,76 Q764,76 764,81 L764,100 L544,100 Z" fill="#7e9bc8" stroke="#7e9bc8" stroke-width="0.9"/>
+  <text x="553" y="92" class="mono-b" fill="#111827">admin_class</text>
+  <g transform="translate(550.0,108.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="565" y="117" class="mono">class_no <tspan class="mono-m">CHAR(10)</tspan></text>
+  <polygon points="554.5,126.2 558.0,129.5 554.5,132.8 551.0,129.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="565" y="134" class="mono">major_code <tspan class="mono-m">VARCHAR(16)</tspan></text>
+  <circle cx="554" cy="147" r="2.2" fill="#94a3b8"/>
+  <text x="565" y="151" class="mono">entry_year <tspan class="mono-m">SMALLINT</tspan></text>
+  <circle cx="554" cy="164" r="2.2" fill="#94a3b8"/>
+  <text x="565" y="168" class="mono">class_name <tspan class="mono-m">VARCHAR(100)</tspan></text>
+  <rect x="544" y="178" width="220" height="4" rx="2" fill="#7e9bc8"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="24" y="262" width="220" height="72" rx="5" fill="#ffffff" stroke="#7e9bc8" stroke-width="1.3"/>
+  <path d="M24,267 Q24,262 29,262 L239,262 Q244,262 244,267 L244,286 L24,286 Z" fill="#7e9bc8" stroke="#7e9bc8" stroke-width="0.9"/>
+  <text x="33" y="278" class="mono-b" fill="#111827">campus</text>
+  <g transform="translate(30.0,294.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="45" y="303" class="mono">campus_code <tspan class="mono-m">VARCHAR(10)</tspan></text>
+  <circle cx="34" cy="316" r="2.2" fill="#94a3b8"/>
+  <text x="45" y="320" class="mono">campus_name <tspan class="mono-m">VARCHAR(60)</tspan></text>
+  <rect x="24" y="330" width="220" height="4" rx="2" fill="#7e9bc8"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="284" y="262" width="220" height="89" rx="5" fill="#ffffff" stroke="#7e9bc8" stroke-width="1.3"/>
+  <path d="M284,267 Q284,262 289,262 L499,262 Q504,262 504,267 L504,286 L284,286 Z" fill="#7e9bc8" stroke="#7e9bc8" stroke-width="0.9"/>
+  <text x="293" y="278" class="mono-b" fill="#111827">timetable_break</text>
+  <g transform="translate(290.0,294.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="305" y="303" class="mono">campus_code <tspan class="mono-m">VARCHAR(10)</tspan></text>
+  <circle cx="294" cy="316" r="2.2" fill="#94a3b8"/>
+  <text x="305" y="320" class="mono">morning_end <tspan class="mono-m">TIME</tspan></text>
+  <circle cx="294" cy="333" r="2.2" fill="#94a3b8"/>
+  <text x="305" y="337" class="mono">afternoon_start <tspan class="mono-m">TIME</tspan></text>
+  <rect x="284" y="347" width="220" height="4" rx="2" fill="#7e9bc8"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="544" y="262" width="220" height="174" rx="5" fill="#ffffff" stroke="#7e9bc8" stroke-width="1.3"/>
+  <path d="M544,267 Q544,262 549,262 L759,262 Q764,262 764,267 L764,286 L544,286 Z" fill="#7e9bc8" stroke="#7e9bc8" stroke-width="0.9"/>
+  <text x="553" y="278" class="mono-b" fill="#111827">classroom</text>
+  <g transform="translate(550.0,294.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="565" y="303" class="mono">room_code <tspan class="mono-m">VARCHAR(24)</tspan></text>
+  <polygon points="554.5,312.2 558.0,315.5 554.5,318.8 551.0,315.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="565" y="320" class="mono">campus_code <tspan class="mono-m">VARCHAR(10)</tspan></text>
+  <circle cx="554" cy="333" r="2.2" fill="#94a3b8"/>
+  <text x="565" y="337" class="mono">building <tspan class="mono-m">VARCHAR(60)</tspan></text>
+  <circle cx="554" cy="350" r="2.2" fill="#94a3b8"/>
+  <text x="565" y="354" class="mono">room_name <tspan class="mono-m">VARCHAR(40)</tspan></text>
+  <circle cx="554" cy="367" r="2.2" fill="#94a3b8"/>
+  <text x="565" y="371" class="mono">seat_count <tspan class="mono-m">SMALLINT</tspan></text>
+  <circle cx="554" cy="384" r="2.2" fill="#94a3b8"/>
+  <text x="565" y="388" class="mono">exam_capacity <tspan class="mono-m">SMALLINT</tspan></text>
+  <circle cx="554" cy="401" r="2.2" fill="#94a3b8"/>
+  <text x="565" y="405" class="mono">room_type <tspan class="mono-m">ENUM(...)</tspan></text>
+  <circle cx="554" cy="418" r="2.2" fill="#94a3b8"/>
+  <text x="565" y="422" class="mono">is_active <tspan class="mono-m">TINYINT(1)</tspan></text>
+  <rect x="544" y="432" width="220" height="4" rx="2" fill="#7e9bc8"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="24" y="486" width="220" height="123" rx="5" fill="#ffffff" stroke="#7e9bc8" stroke-width="1.3"/>
+  <path d="M24,491 Q24,486 29,486 L239,486 Q244,486 244,491 L244,510 L24,510 Z" fill="#7e9bc8" stroke="#7e9bc8" stroke-width="0.9"/>
+  <text x="33" y="502" class="mono-b" fill="#111827">teacher</text>
+  <g transform="translate(30.0,518.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="45" y="527" class="mono">teacher_no <tspan class="mono-m">VARCHAR(20)</tspan></text>
+  <polygon points="34.5,536.2 38.0,539.5 34.5,542.8 31.0,539.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="45" y="544" class="mono">department_code <tspan class="mono-m">VARCHAR(10)</tspan></text>
+  <circle cx="34" cy="557" r="2.2" fill="#94a3b8"/>
+  <text x="45" y="561" class="mono">teacher_name <tspan class="mono-m">VARCHAR(50)</tspan></text>
+  <circle cx="34" cy="574" r="2.2" fill="#94a3b8"/>
+  <text x="45" y="578" class="mono">job_title <tspan class="mono-m">VARCHAR(40)</tspan></text>
+  <circle cx="34" cy="591" r="2.2" fill="#94a3b8"/>
+  <text x="45" y="595" class="mono">is_active <tspan class="mono-m">TINYINT(1)</tspan></text>
+  <rect x="24" y="605" width="220" height="4" rx="2" fill="#7e9bc8"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="284" y="486" width="220" height="174" rx="5" fill="#ffffff" stroke="#7e9bc8" stroke-width="1.3"/>
+  <path d="M284,491 Q284,486 289,486 L499,486 Q504,486 504,491 L504,510 L284,510 Z" fill="#7e9bc8" stroke="#7e9bc8" stroke-width="0.9"/>
+  <text x="293" y="502" class="mono-b" fill="#111827">term</text>
+  <g transform="translate(290.0,518.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="305" y="527" class="mono">term_code <tspan class="mono-m">CHAR(11)</tspan></text>
+  <circle cx="294" cy="540" r="2.2" fill="#94a3b8"/>
+  <text x="305" y="544" class="mono">term_name <tspan class="mono-m">VARCHAR(60)</tspan></text>
+  <circle cx="294" cy="557" r="2.2" fill="#94a3b8"/>
+  <text x="305" y="561" class="mono">start_date <tspan class="mono-m">DATE</tspan></text>
+  <circle cx="294" cy="574" r="2.2" fill="#94a3b8"/>
+  <text x="305" y="578" class="mono">week_count <tspan class="mono-m">TINYINT</tspan></text>
+  <circle cx="294" cy="591" r="2.2" fill="#94a3b8"/>
+  <text x="305" y="595" class="mono">is_current <tspan class="mono-m">TINYINT(1)</tspan></text>
+  <circle cx="294" cy="608" r="2.2" fill="#94a3b8"/>
+  <text x="305" y="612" class="mono">current_guard <tspan class="mono-m">TINYINT</tspan></text>
+  <circle cx="294" cy="625" r="2.2" fill="#94a3b8"/>
+  <text x="305" y="629" class="mono">normal_teaching_ends_on <tspan class="mono-m">DATE</tspan></text>
+  <circle cx="294" cy="642" r="2.2" fill="#94a3b8"/>
+  <text x="305" y="646" class="mono">final_grade_correction_closes_at <tspan class="mono-m">DAT…</tspan></text>
+  <rect x="284" y="656" width="220" height="4" rx="2" fill="#7e9bc8"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="544" y="486" width="220" height="106" rx="5" fill="#ffffff" stroke="#7e9bc8" stroke-width="1.3"/>
+  <path d="M544,491 Q544,486 549,486 L759,486 Q764,486 764,491 L764,510 L544,510 Z" fill="#7e9bc8" stroke="#7e9bc8" stroke-width="0.9"/>
+  <text x="553" y="502" class="mono-b" fill="#111827">period_time</text>
+  <g transform="translate(550.0,518.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="565" y="527" class="mono">period_no <tspan class="mono-m">TINYINT</tspan></text>
+  <circle cx="554" cy="540" r="2.2" fill="#94a3b8"/>
+  <text x="565" y="544" class="mono">start_time <tspan class="mono-m">TIME</tspan></text>
+  <circle cx="554" cy="557" r="2.2" fill="#94a3b8"/>
+  <text x="565" y="561" class="mono">end_time <tspan class="mono-m">TIME</tspan></text>
+  <circle cx="554" cy="574" r="2.2" fill="#94a3b8"/>
+  <text x="565" y="578" class="mono">day_part <tspan class="mono-m">ENUM(...)</tspan></text>
+  <rect x="544" y="588" width="220" height="4" rx="2" fill="#7e9bc8"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="544" y="676" width="220" height="55" rx="5" fill="#f8fafc" stroke="#6fae91" stroke-width="1.3" stroke-dasharray="4,3"/>
+  <path d="M544,681 Q544,676 549,676 L759,676 Q764,676 764,681 L764,700 L544,700 Z" fill="#edf6f1" stroke="#6fae91" stroke-width="0.9"/>
+  <text x="553" y="692" class="mono-b" fill="#334155">user_account [外部锚点]</text>
+  <g transform="translate(550.0,708.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="565" y="717" class="mono">account_id <tspan class="mono-m">BIGINT</tspan></text>
+  <rect x="544" y="727" width="220" height="4" rx="2" fill="#6fae91"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="830" y="76" width="226" height="140" rx="5" fill="#ffffff" stroke="#d08a4e" stroke-width="1.3"/>
+  <path d="M830,81 Q830,76 835,76 L1051,76 Q1056,76 1056,81 L1056,100 L830,100 Z" fill="#d08a4e" stroke="#d08a4e" stroke-width="0.9"/>
+  <text x="839" y="92" class="mono-b" fill="#111827">program</text>
+  <g transform="translate(836.0,108.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="851" y="117" class="mono">program_id <tspan class="mono-m">BIGINT</tspan></text>
+  <polygon points="840.5,126.2 844.0,129.5 840.5,132.8 837.0,129.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="851" y="134" class="mono">major_code <tspan class="mono-m">VARCHAR(16)</tspan></text>
+  <circle cx="840" cy="147" r="2.2" fill="#94a3b8"/>
+  <text x="851" y="151" class="mono">entry_year <tspan class="mono-m">SMALLINT</tspan></text>
+  <circle cx="840" cy="164" r="2.2" fill="#94a3b8"/>
+  <text x="851" y="168" class="mono">program_name <tspan class="mono-m">VARCHAR(120)</tspan></text>
+  <circle cx="840" cy="181" r="2.2" fill="#94a3b8"/>
+  <text x="851" y="185" class="mono">required_total_credits <tspan class="mono-m">DECIMAL(5…</tspan></text>
+  <circle cx="840" cy="198" r="2.2" fill="#94a3b8"/>
+  <text x="851" y="202" class="mono">status <tspan class="mono-m">ENUM(...)</tspan></text>
+  <rect x="830" y="212" width="226" height="4" rx="2" fill="#d08a4e"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="1100" y="76" width="226" height="123" rx="5" fill="#ffffff" stroke="#d08a4e" stroke-width="1.3"/>
+  <path d="M1100,81 Q1100,76 1105,76 L1321,76 Q1326,76 1326,81 L1326,100 L1100,100 Z" fill="#d08a4e" stroke="#d08a4e" stroke-width="0.9"/>
+  <text x="1109" y="92" class="mono-b" fill="#111827">program_course</text>
+  <g transform="translate(1106.0,108.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="1121" y="117" class="mono">program_id <tspan class="mono-m">BIGINT</tspan></text>
+  <g transform="translate(1106.0,125.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="1121" y="134" class="mono">course_code <tspan class="mono-m">VARCHAR(20)</tspan></text>
+  <circle cx="1110" cy="147" r="2.2" fill="#94a3b8"/>
+  <text x="1121" y="151" class="mono">course_attr <tspan class="mono-m">ENUM(...)</tspan></text>
+  <circle cx="1110" cy="164" r="2.2" fill="#94a3b8"/>
+  <text x="1121" y="168" class="mono">suggested_term <tspan class="mono-m">TINYINT</tspan></text>
+  <circle cx="1110" cy="181" r="2.2" fill="#94a3b8"/>
+  <text x="1121" y="185" class="mono">course_group <tspan class="mono-m">VARCHAR(60)</tspan></text>
+  <rect x="1100" y="195" width="226" height="4" rx="2" fill="#d08a4e"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="1370" y="76" width="226" height="208" rx="5" fill="#ffffff" stroke="#d08a4e" stroke-width="1.3"/>
+  <path d="M1370,81 Q1370,76 1375,76 L1591,76 Q1596,76 1596,81 L1596,100 L1370,100 Z" fill="#d08a4e" stroke="#d08a4e" stroke-width="0.9"/>
+  <text x="1379" y="92" class="mono-b" fill="#111827">course</text>
+  <g transform="translate(1376.0,108.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="1391" y="117" class="mono">course_code <tspan class="mono-m">VARCHAR(20)</tspan></text>
+  <polygon points="1380.5,126.2 1384.0,129.5 1380.5,132.8 1377.0,129.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="1391" y="134" class="mono">department_code <tspan class="mono-m">VARCHAR(10)</tspan></text>
+  <circle cx="1380" cy="147" r="2.2" fill="#94a3b8"/>
+  <text x="1391" y="151" class="mono">course_name <tspan class="mono-m">VARCHAR(120)</tspan></text>
+  <circle cx="1380" cy="164" r="2.2" fill="#94a3b8"/>
+  <text x="1391" y="168" class="mono">credits <tspan class="mono-m">DECIMAL(4,2)</tspan></text>
+  <circle cx="1380" cy="181" r="2.2" fill="#94a3b8"/>
+  <text x="1391" y="185" class="mono">lecture_hours <tspan class="mono-m">SMALLINT</tspan></text>
+  <circle cx="1380" cy="198" r="2.2" fill="#94a3b8"/>
+  <text x="1391" y="202" class="mono">lab_hours <tspan class="mono-m">SMALLINT</tspan></text>
+  <circle cx="1380" cy="215" r="2.2" fill="#94a3b8"/>
+  <text x="1391" y="219" class="mono">total_hours <tspan class="mono-m">SMALLINT</tspan></text>
+  <circle cx="1380" cy="232" r="2.2" fill="#94a3b8"/>
+  <text x="1391" y="236" class="mono">assessment_type <tspan class="mono-m">ENUM(...)</tspan></text>
+  <circle cx="1380" cy="249" r="2.2" fill="#94a3b8"/>
+  <text x="1391" y="253" class="mono">course_category <tspan class="mono-m">VARCHAR(40)</tspan></text>
+  <circle cx="1380" cy="266" r="2.2" fill="#94a3b8"/>
+  <text x="1391" y="270" class="mono">is_active <tspan class="mono-m">TINYINT(1)</tspan></text>
+  <rect x="1370" y="280" width="226" height="4" rx="2" fill="#d08a4e"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="830" y="270" width="226" height="89" rx="5" fill="#ffffff" stroke="#d08a4e" stroke-width="1.3"/>
+  <path d="M830,275 Q830,270 835,270 L1051,270 Q1056,270 1056,275 L1056,294 L830,294 Z" fill="#d08a4e" stroke="#d08a4e" stroke-width="0.9"/>
+  <text x="839" y="286" class="mono-b" fill="#111827">section_class</text>
+  <g transform="translate(836.0,302.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="851" y="311" class="mono">section_id <tspan class="mono-m">BIGINT</tspan></text>
+  <g transform="translate(836.0,319.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="851" y="328" class="mono">class_no <tspan class="mono-m">CHAR(10)</tspan></text>
+  <circle cx="840" cy="341" r="2.2" fill="#94a3b8"/>
+  <text x="851" y="345" class="mono">bind_type <tspan class="mono-m">ENUM(...)</tspan></text>
+  <rect x="830" y="355" width="226" height="4" rx="2" fill="#d08a4e"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="1100" y="270" width="226" height="208" rx="5" fill="#ffffff" stroke="#d08a4e" stroke-width="1.3"/>
+  <path d="M1100,275 Q1100,270 1105,270 L1321,270 Q1326,270 1326,275 L1326,294 L1100,294 Z" fill="#d08a4e" stroke="#d08a4e" stroke-width="0.9"/>
+  <text x="1109" y="286" class="mono-b" fill="#111827">teaching_section</text>
+  <g transform="translate(1106.0,302.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="1121" y="311" class="mono">section_id <tspan class="mono-m">BIGINT</tspan></text>
+  <polygon points="1110.5,320.2 1114.0,323.5 1110.5,326.8 1107.0,323.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="1121" y="328" class="mono">term_code <tspan class="mono-m">CHAR(11)</tspan></text>
+  <polygon points="1110.5,337.2 1114.0,340.5 1110.5,343.8 1107.0,340.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="1121" y="345" class="mono">course_code <tspan class="mono-m">VARCHAR(20)</tspan></text>
+  <circle cx="1110" cy="358" r="2.2" fill="#94a3b8"/>
+  <text x="1121" y="362" class="mono">section_no <tspan class="mono-m">VARCHAR(10)</tspan></text>
+  <circle cx="1110" cy="375" r="2.2" fill="#94a3b8"/>
+  <text x="1121" y="379" class="mono">offering_kind <tspan class="mono-m">ENUM(...)</tspan></text>
+  <circle cx="1110" cy="392" r="2.2" fill="#94a3b8"/>
+  <text x="1121" y="396" class="mono">planned_capacity <tspan class="mono-m">SMALLINT</tspan></text>
+  <circle cx="1110" cy="409" r="2.2" fill="#94a3b8"/>
+  <text x="1121" y="413" class="mono">effective_capacity <tspan class="mono-m">SMALLINT</tspan></text>
+  <circle cx="1110" cy="426" r="2.2" fill="#94a3b8"/>
+  <text x="1121" y="430" class="mono">min_enrollment <tspan class="mono-m">SMALLINT</tspan></text>
+  <circle cx="1110" cy="443" r="2.2" fill="#94a3b8"/>
+  <text x="1121" y="447" class="mono">enrolled_count <tspan class="mono-m">SMALLINT</tspan></text>
+  <circle cx="1110" cy="460" r="2.2" fill="#94a3b8"/>
+  <text x="1121" y="464" class="mono">status <tspan class="mono-m">ENUM(...)</tspan></text>
+  <rect x="1100" y="474" width="226" height="4" rx="2" fill="#d08a4e"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="1370" y="270" width="226" height="106" rx="5" fill="#ffffff" stroke="#d08a4e" stroke-width="1.3"/>
+  <path d="M1370,275 Q1370,270 1375,270 L1591,270 Q1596,270 1596,275 L1596,294 L1370,294 Z" fill="#d08a4e" stroke="#d08a4e" stroke-width="0.9"/>
+  <text x="1379" y="286" class="mono-b" fill="#111827">section_teacher</text>
+  <g transform="translate(1376.0,302.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="1391" y="311" class="mono">section_id <tspan class="mono-m">BIGINT</tspan></text>
+  <g transform="translate(1376.0,319.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d96b27" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d96b27" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="1391" y="328" class="mono">teacher_no <tspan class="mono-m">VARCHAR(20)</tspan></text>
+  <circle cx="1380" cy="341" r="2.2" fill="#94a3b8"/>
+  <text x="1391" y="345" class="mono">role <tspan class="mono-m">ENUM(...)</tspan></text>
+  <circle cx="1380" cy="358" r="2.2" fill="#94a3b8"/>
+  <text x="1391" y="362" class="mono">can_enter_score <tspan class="mono-m">TINYINT(1)</tspan></text>
+  <rect x="1370" y="372" width="226" height="4" rx="2" fill="#d08a4e"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="830" y="510" width="355" height="225" rx="5" fill="#ffffff" stroke="#d08a4e" stroke-width="1.3"/>
+  <path d="M830,515 Q830,510 835,510 L1180,510 Q1185,510 1185,515 L1185,534 L830,534 Z" fill="#d08a4e" stroke="#d08a4e" stroke-width="0.9"/>
+  <text x="839" y="526" class="mono-b" fill="#111827">course_schedule</text>
+  <g transform="translate(836.0,542.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="851" y="551" class="mono">schedule_id <tspan class="mono-m">BIGINT</tspan></text>
+  <polygon points="840.5,560.2 844.0,563.5 840.5,566.8 837.0,563.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="851" y="568" class="mono">section_id <tspan class="mono-m">BIGINT</tspan></text>
+  <polygon points="840.5,577.2 844.0,580.5 840.5,583.8 837.0,580.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="851" y="585" class="mono">term_code <tspan class="mono-m">CHAR(11)</tspan></text>
+  <polygon points="840.5,594.2 844.0,597.5 840.5,600.8 837.0,597.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="851" y="602" class="mono">teacher_no <tspan class="mono-m">VARCHAR(20)</tspan></text>
+  <polygon points="840.5,611.2 844.0,614.5 840.5,617.8 837.0,614.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="851" y="619" class="mono">room_code <tspan class="mono-m">VARCHAR(24)</tspan></text>
+  <polygon points="840.5,628.2 844.0,631.5 840.5,634.8 837.0,631.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="851" y="636" class="mono">start_period <tspan class="mono-m">TINYINT</tspan></text>
+  <polygon points="840.5,645.2 844.0,648.5 840.5,651.8 837.0,648.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="851" y="653" class="mono">end_period <tspan class="mono-m">TINYINT</tspan></text>
+  <circle cx="840" cy="666" r="2.2" fill="#94a3b8"/>
+  <text x="851" y="670" class="mono">segment_type <tspan class="mono-m">ENUM(...)</tspan></text>
+  <circle cx="840" cy="683" r="2.2" fill="#94a3b8"/>
+  <text x="851" y="687" class="mono">required_room_type <tspan class="mono-m">ENUM(...)</tspan></text>
+  <circle cx="840" cy="700" r="2.2" fill="#94a3b8"/>
+  <text x="851" y="704" class="mono">day_of_week <tspan class="mono-m">TINYINT</tspan></text>
+  <text x="844" y="721" class="small" fill="#64748b">...（共 13 列）</text>
+  <rect x="830" y="731" width="355" height="4" rx="2" fill="#d08a4e"/>
+</g>
+<g filter="url(#shadow)">
+  <rect x="1235" y="510" width="360" height="225" rx="5" fill="#ffffff" stroke="#d08a4e" stroke-width="1.3"/>
+  <path d="M1235,515 Q1235,510 1240,510 L1590,510 Q1595,510 1595,515 L1595,534 L1235,534 Z" fill="#d08a4e" stroke="#d08a4e" stroke-width="0.9"/>
+  <text x="1244" y="526" class="mono-b" fill="#111827">schedule_adjustment</text>
+  <g transform="translate(1241.0,542.0)"><circle cx="3.2" cy="4.2" r="2.3" fill="none" stroke="#d4a017" stroke-width="1.35"/><path d="M5.4,4.2 L10.2,4.2 M8.2,4.2 L8.2,6.2 M9.8,4.2 L9.8,6.2" fill="none" stroke="#d4a017" stroke-width="1.3" stroke-linecap="round"/></g>
+  <text x="1256" y="551" class="mono">adjustment_id <tspan class="mono-m">BIGINT</tspan></text>
+  <polygon points="1245.5,560.2 1249.0,563.5 1245.5,566.8 1242.0,563.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="1256" y="568" class="mono">schedule_id <tspan class="mono-m">BIGINT</tspan></text>
+  <polygon points="1245.5,577.2 1249.0,580.5 1245.5,583.8 1242.0,580.5" fill="#d46a6a" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="1256" y="585" class="mono">applicant_teacher_no <tspan class="mono-m">VARCHAR(20)</tspan></text>
+  <polygon points="1245.5,594.2 1249.0,597.5 1245.5,600.8 1242.0,597.5" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="1256" y="602" class="mono">new_room_code <tspan class="mono-m">VARCHAR(24)</tspan></text>
+  <polygon points="1245.5,611.2 1249.0,614.5 1245.5,617.8 1242.0,614.5" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="1256" y="619" class="mono">new_start_period <tspan class="mono-m">TINYINT</tspan></text>
+  <polygon points="1245.5,628.2 1249.0,631.5 1245.5,634.8 1242.0,631.5" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="1256" y="636" class="mono">new_end_period <tspan class="mono-m">TINYINT</tspan></text>
+  <polygon points="1245.5,645.2 1249.0,648.5 1245.5,651.8 1242.0,648.5" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="1256" y="653" class="mono">new_teacher_no <tspan class="mono-m">VARCHAR(20)</tspan></text>
+  <polygon points="1245.5,662.2 1249.0,665.5 1245.5,668.8 1242.0,665.5" fill="#ffffff" stroke="#c45c5c" stroke-width="1.05"/>
+  <text x="1256" y="670" class="mono">reviewer_id <tspan class="mono-m">BIGINT</tspan></text>
+  <circle cx="1245" cy="683" r="2.2" fill="#94a3b8"/>
+  <text x="1256" y="687" class="mono">change_type <tspan class="mono-m">ENUM(...)</tspan></text>
+  <circle cx="1245" cy="700" r="2.2" fill="#94a3b8"/>
+  <text x="1256" y="704" class="mono">affected_week_mask <tspan class="mono-m">INT</tspan></text>
+  <text x="1249" y="721" class="small" fill="#64748b">...（共 18 列）</text>
+  <rect x="1235" y="731" width="360" height="4" rx="2" fill="#d08a4e"/>
+</g>
+<rect x="24" y="784" width="1572" height="26" rx="4" fill="#f8fafc" stroke="#d1d5db"/>
+<text x="38" y="801" class="small">核心约束：course_schedule 通过复合外键 (section_id, term_code) 与 (section_id, teacher_no) 防止跨班/跨学期漂移，并以 30 位 week_mask 消除周次拆表。</text>
+</svg>

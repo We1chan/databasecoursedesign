@@ -1,6 +1,6 @@
 # 教务系统后端与 v2 数据库（账号 / 毕业设计 / 考试）
 
-按[仓库部署顺序](../README.md#2-按顺序导入全量正式数据库)建好 v2 数据库。`backend/main.py` 统一挂载账号管理、毕业设计与考试模块路由，共用 `backend/auth.py` 会话认证机制（兼容 `user_account.password_hash` 与 `exam_account_credential` 双凭据来源）。
+按[仓库部署顺序](../README.md#2-按顺序导入全量正式数据库)建好 v2 数据库。`backend/main.py` 统一挂载账号管理、毕业设计与考试模块路由，共用 `backend/auth.py` 会话认证机制（统一使用 `user_account.password_hash`、`api_session` 与全系统 `operation_log`）。
 
 ## 一、启动与开户
 
