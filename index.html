@@ -1046,29 +1046,33 @@ s.pk{background:var(--ink);color:#fff}s.fk{box-shadow:inset 0 0 0 2px var(--ink)
   </div></div>
 </section>
 
-<section class="fr m5" data-c="4" data-r="1" data-fx="redis" data-notes="<b>孙珂豪 · 意向、选题与变更</b><br>毕设有课题、正式选题和变更申请三张表。学生可以向不同老师提交意向，意向在 Redis 中有效七天。老师确认后，系统才把正式选题写入 MySQL。每种材料只保留当前版本，所以选题表里直接存路径。<br>看选题 101。已通过和已驳回的申请，生成列都是 NULL，唯一索引允许多个 NULL。待审时生成列等于选题编号 101。再提交一条待审申请就会重复，数据库会拒绝。审批结束后，这一列又变成 NULL，学生就能再次申请。">
-  <div class="blk"><div class="who">孙珂豪 · 账号与毕设</div><h2 class="rv wipe">老师确认后，<br>意向才变成<br>正式选题</h2>
-    <div class="aside"><div class="t">毕设模块三张表</div><div class="say">课题 · 选题 · 变更申请</div><div class="t" style="margin-top:14px">每种材料只保留当前版本<br>选题表记录文件路径</div></div></div>
+<section class="fr m5" data-c="4" data-r="1" data-fx="thesisChange" data-notes="<b>孙珂豪 · 一条选题，多次变更</b><br>毕设有三张表。课题表记录谁出了什么题。学生意向在 Redis 暂存七天，教师确认后才写入正式选题。选题表记录学生现在选了什么题、由谁指导。出题人和导师分开存，学生只换导师时，原课题和材料都能保留。<br>看选题 101。学生可以先后申请多次变更，但同一时间只能有一条待审。前两条已经处理完，生成列都是 NULL，MySQL 的唯一索引允许多个 NULL。第三条待审，生成列取选题编号 101。第四次提交又会生成 101，唯一索引就会拦住这次写入。等第三条处理完，生成列变回 NULL，就能再次申请。<br>这里限制的是同一选题的待审申请。下一页再看，两位老师同时确认时，怎样保证一个学生只有一条正式选题。">
+  <div class="blk"><div class="who">孙珂豪 · 账号与毕设</div><h2 class="rv wipe">可以多次换题，<br>怎样保证只有<br>一条申请待审？</h2>
+    <div class="aside"><div class="t">毕业设计 · 三张表</div><div class="say">课题 · 选题 · 变更申请</div><div class="t" style="margin-top:14px">选题表记录当前结果<br>变更申请表保留审批历史</div></div></div>
   <div class="pic"><div class="in">
-    <div class="board rv" style="--d:.2s;left:0;top:0;width:540px;height:440px"><h4>Redis<small>选题意向 · 7 天后过期</small></h4></div>
-    <div class="sticky" data-n="1" style="--r:-3deg;left:30px;top:100px">学生甲 → 课题 A<i>TTL</i><svg class="ttl" viewBox="0 0 28 28"><circle class="a" cx="14" cy="14" r="10"/><circle class="b" cx="14" cy="14" r="10" pathLength="1"/></svg></div>
-    <div class="sticky" data-n="2" style="--r:2deg;left:30px;top:210px">学生乙 → 课题 B<i>TTL</i><svg class="ttl" viewBox="0 0 28 28"><circle class="a" cx="14" cy="14" r="10"/><circle class="b" cx="14" cy="14" r="10" pathLength="1"/></svg></div>
-    <div class="sticky" data-n="3" style="--r:-1deg;left:30px;top:320px">学生丙 → 课题 A<i>TTL</i><svg class="ttl" viewBox="0 0 28 28"><circle class="a" cx="14" cy="14" r="10"/><circle class="b" cx="14" cy="14" r="10" pathLength="1"/></svg></div>
-    <div class="reply" data-p="1" style="left:260px;top:126px;color:var(--ok)">老师确认 → 写进 MySQL</div>
-    <div class="reply" data-p="2" style="left:260px;top:236px;color:var(--red)">老师拒绝 → 删掉</div>
-    <div class="reply" data-p="3" style="left:260px;top:346px;color:var(--red)">过期没处理 → 自动消失</div>
-    <div class="tb main rv right" style="--d:.4s;left:600px;top:0;width:560px"><div class="th"><b>选题</b><i>graduation_selection · MySQL</i></div>
-      <div class="r"><s class="uq">UQ</s>student_no<em>每人最多一条</em></div><div class="r"><s class="fk">FK</s>topic_id · advisor_no</div>
-      <div class="r hl">task_doc · proposal<em>任务书 · 开题</em></div><div class="r hl">midterm_check · thesis<em>中期 · 论文</em></div>
-      <div class="r" data-nr style="font-weight:700;transition:opacity .4s">学生甲 · 课题 A<em style="color:var(--ok);font-weight:800">已确认</em></div></div>
-    <div class="tb rv" style="--d:23.3s;left:0;top:500px;width:560px"><div class="th"><b>变更申请</b><i>graduation_change</i></div>
-      <div class="r"><s class="fk">FK</s>selection_id<em>换题 / 换导师</em></div><div class="r">state<em>待审 / 通过 / 驳回 / 关闭</em></div>
+    <div class="tb rv left" style="--d:.2s;left:0;top:0;width:540px"><div class="th"><b>课题</b><i>graduation_topic</i></div>
+      <div class="r hl"><s class="pk">PK</s>topic_id<em>课题编号</em></div>
+      <div class="r"><s class="fk">FK</s>teacher_no<em>出题教师</em></div>
+      <div class="r">title<em>课题名称</em></div>
+      <div class="r">description<em>课题说明</em></div></div>
+    <div class="tb main rv right" style="--d:.6s;left:600px;top:0;width:560px"><div class="th"><b>正式选题</b><i>graduation_selection</i></div>
+      <div class="r"><s class="pk">PK</s>selection_id<em>选题编号</em></div>
+      <div class="r"><s class="uq">UQ</s><s class="fk">FK</s>student_no<em>每人最多一条</em></div>
+      <div class="r hl"><s class="fk">FK</s>topic_id<em>所选课题</em></div>
+      <div class="r"><s class="fk">FK</s>advisor_no<em>现任导师</em></div></div>
+    <div class="rv ab pop" style="--d:1s;left:0;top:272px;width:1160px;padding:20px 24px;border:2.5px solid var(--ink);border-radius:14px;font-size:25px;line-height:1.65">
+      <b class="pill m">选题 101</b>　学生甲选了王老师出的课题 A。只换导师时，哪些信息会变？
+      <div style="margin-top:10px"><b>现任导师</b>　王老师 → 李老师　　　<b>保持不变</b>　选题编号、课题、材料路径</div></div>
+    <div class="tb rv left" style="--d:1.6s;left:0;top:466px;width:560px"><div class="th"><b>变更申请</b><i>graduation_change</i></div>
+      <div class="r"><s class="pk">PK</s>change_id<em>每次申请单独编号</em></div>
+      <div class="r"><s class="fk">FK</s>selection_id<em>关联同一条选题</em></div>
+      <div class="r">state<em>待审 / 通过 / 驳回 / 关闭</em></div>
       <div class="r hl"><s class="gen">GEN</s><s class="uq">UQ</s>pending_selection_id<em>待审时取选题编号</em></div></div>
-    <div class="rv left ab" style="--d:23.3s;left:0;top:740px;width:570px;font-size:24px;line-height:1.6"><b>为什么历史记录能共存？</b><br>审批结束后，生成列变为 NULL。<br>唯一索引允许多条记录的值为 NULL。</div>
-    <div class="ab rv" style="--d:23.3s;left:620px;top:490px;font-size:23px;font-weight:800">选题 101<span style="margin-left:127px">生成列</span></div>
-    <div class="pend ok" data-q="3" style="left:620px;top:540px;display:grid;grid-template-columns:204px 1fr auto;gap:12px"><span>01　已通过</span><b>NULL</b><em>保留</em><span>02　已驳回</span><b>NULL</b><em>保留</em></div>
-    <div class="pend ok" data-q="1" style="left:620px;top:668px"><span style="width:202px">03　待审</span><b>101</b><em>允许</em></div>
-    <div class="pend no" data-q="2" style="left:620px;top:753px"><span style="width:202px">04　待审</span><b>101</b><em>唯一索引拒绝</em></div>
+    <div class="rv left ab" style="--d:2s;left:0;top:746px;width:570px;font-size:24px;line-height:1.6"><b>为什么能保留多条历史记录？</b><br>审批结束后，生成列变为 NULL。<br>MySQL 的唯一索引允许多个 NULL。</div>
+    <div class="ab rv" style="--d:2s;left:620px;top:477px;font-size:23px;font-weight:800">选题 101<span style="margin-left:127px">生成列</span></div>
+    <div class="pend ok" data-q="1" style="left:620px;top:530px;display:grid;grid-template-columns:204px 1fr auto;gap:12px"><span>01　已通过</span><b>NULL</b><em>保留</em><span>02　已驳回</span><b>NULL</b><em>保留</em></div>
+    <div class="pend ok" data-q="2" style="left:620px;top:660px"><span style="width:202px">03　待审</span><b>101</b><em>写入成功</em></div>
+    <div class="pend no" data-q="3" style="left:620px;top:748px"><span style="width:202px">04　尝试提交</span><b>101</b><em>唯一索引拒绝</em></div>
     <div class="seal" data-qs style="left:680px;top:839px;font-size:22px">只能一条待审</div>
   </div></div>
 </section>
@@ -2272,26 +2276,15 @@ FX.keys = {
   }
 };
 
-FX.redis = {
-  build(el) { $$(el, '.sticky').forEach((s, i) => { const g = document.createElement('div'); g.className = 'ghost'; g.style.left = s.style.left; g.style.top = s.style.top; s.before(g); rvAt(s, 5.4 + i * .4, 'drop'); }); },
+FX.thesisChange = {
   reset(el) {
-    $$(el, '.sticky').forEach(s => { s.classList.remove('crumple', 'fade', 'exp'); s.style.transform = ''; s.style.opacity = ''; });
-    $$(el, '.reply').forEach(r => r.classList.remove('on'));
-    $(el, '[data-nr]').style.opacity = 0;
     $$(el, '.pend').forEach(p => p.classList.remove('on'));
   },
   run(el, at) {
-    const st = n => $(el, `.sticky[data-n="${n}"]`), rp = n => $(el, `.reply[data-p="${n}"]`);
-    at(9.4, () => rp(1).classList.add('on'));
-    at(10.0, () => { const s = st(1); s.style.transform = 'translate(720px,52px) rotate(0deg) scale(.55)'; });
-    at(10.9, () => { st(1).style.opacity = 0; $(el, '[data-nr]').style.opacity = 1; });
-    at(11.8, () => { rp(2).classList.add('on'); st(2).classList.add('crumple'); });
-    at(12.4, () => st(3).classList.add('exp'));
-    at(15.4, () => { st(3).classList.add('fade'); rp(3).classList.add('on'); }, 1.6);
-    at(27.4, () => $(el, '.pend[data-q="1"]').classList.add('on'));
-    at(28.4, () => $(el, '.pend[data-q="2"]').classList.add('on'));
-    at(29.0, () => stamp($(el, '[data-qs]')));
-    at(34.9, () => $(el, '.pend[data-q="3"]').classList.add('on'));
+    at(2.6, () => $(el, '.pend[data-q="1"]').classList.add('on'));
+    at(3.6, () => $(el, '.pend[data-q="2"]').classList.add('on'), 1);
+    at(4.6, () => $(el, '.pend[data-q="3"]').classList.add('on'), 1);
+    at(5.2, () => stamp($(el, '[data-qs]')));
   }
 };
 
