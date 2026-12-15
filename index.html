@@ -618,6 +618,55 @@ s.pk{background:var(--ink);color:#fff}s.fk{box-shadow:inset 0 0 0 2px var(--ink)
 .dcap b{background:var(--ink);color:#fff;font:800 21px/54px var(--sans);padding:0 18px;white-space:nowrap}
 .dcap span{font:700 22px/54px var(--sans);padding:0 20px;white-space:nowrap}
 
+/* ---------- Selection · 韦祺振 ---------- */
+/* E-R → five tables */
+.fr[data-fx="selER"] .tb:not(.main) .r{font-size:17px}
+.fr[data-fx="selER"] .tb:not(.main) .r em{font-size:16px}
+.fr[data-fx="selER"] .tb:not(.main) .th i{font-size:15px}
+.sxmid{transform:scale(.2);opacity:0;transition:transform .8s var(--spring),opacity .4s}
+.sxmid.on{transform:none;opacity:1}
+/* two layers: entry × rule matrix */
+.sxh{display:grid;grid-template-columns:300px repeat(3,1fr);height:100px}
+.sxe{margin:0 8px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;padding:12px 16px;display:flex;flex-direction:column;justify-content:center;box-shadow:5px 5px 0 #e0a800}
+.sxe b{font-size:26px;font-weight:900}
+.sxe i{font:15px var(--mono);font-style:normal;color:var(--ink3);margin-top:4px;white-space:nowrap}
+.sxl{display:flex;align-items:baseline;gap:14px;height:40px;padding:4px 0 0 16px}
+.sxl b{font-size:24px;font-weight:900}
+.sxl span{font-size:19px;color:var(--ink2)}
+.sxl.l2{margin-top:12px}
+.sxr{display:grid;grid-template-columns:300px repeat(3,1fr);align-items:center;height:42px;border-top:1px solid #eceef3}
+.sxr>span{font-size:21px;padding-left:16px;white-space:nowrap}
+.sxr>i{font-style:normal;text-align:center;font-size:18px;line-height:1}
+.sxr>i b{display:inline-block;padding:5px 14px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700}
+.sxr>i.sp b{background:#fff;color:var(--ink2);border:2px dashed var(--ink3);font-weight:500;padding:3px 12px}
+.sxr>i.no{color:var(--ink3);font-size:22px}
+.sxr>i.dot::before{content:"";display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--ink)}
+.sxband{border:2.5px solid var(--ink);border-radius:14px;background:#fff;overflow:hidden;transition:background .5s,box-shadow .4s var(--ease)}
+.sxband.lit{background:color-mix(in srgb,var(--m) 26%,#fff);box-shadow:8px 8px 0 #e0a800}
+.sxband .sxr{border-top:1px solid rgba(17,19,24,.1);margin-left:-2.5px}
+.sxband .sxr:first-child{border-top:0}
+.sxr.log>i b{font:600 15px var(--mono);background:#fff;color:var(--ink);border:2px solid var(--ink);padding:4px 10px}
+/* check-then-insert vs conditional UPDATE */
+.sxp{border:2.5px solid var(--ink);border-radius:16px;background:#fff;overflow:hidden}
+.sxph{padding:16px 22px;border-bottom:2.5px solid var(--ink);background:var(--soft)}
+.sxp.ok .sxph{background:var(--m)}
+.sxph b{display:block;font-size:28px;font-weight:900}
+.sxph i{display:block;font:16px var(--mono);font-style:normal;color:var(--ink2);margin-top:2px}
+.sxln{position:absolute;left:0;top:100px;width:100%;height:410px}
+.sxln span{position:absolute;top:8px;width:250px;text-align:center;font-size:19px;color:var(--ink3)}
+.sxln span:first-child{left:20px}.sxln span:last-child{left:290px}
+.sxln::after{content:"";position:absolute;left:279px;top:10px;bottom:0;border-left:2px dashed var(--line)}
+.sxst{position:absolute;width:250px;border:2.5px solid var(--ink);border-radius:10px;background:#fff;padding:8px 14px;font:18px/1.45 var(--mono);opacity:0;transform:translateY(16px);transition:opacity .35s,transform .45s var(--ease),border-color .3s,color .3s,background .3s}
+.sxst small{display:block;font:16px/1.4 var(--sans);color:var(--ink2)}
+.sxst.on{opacity:1;transform:none}
+.sxst.wait{border-style:dashed}
+.sxst.no.on,.sxst.bad.on{border-color:var(--red);color:var(--red);background:#fff5f5}
+.sxst.no small,.sxst.bad small{color:var(--red)}
+.sxct{position:absolute;left:22px;top:522px;display:flex;align-items:baseline;gap:10px;font-size:24px;color:var(--ink2)}
+.sxct .odo{font:600 70px/1 var(--num);color:var(--ink);transition:color .3s}
+.sxct.over .odo{color:var(--red)}
+.code .cm{color:var(--ink3)}
+
 </style></head>
 <body><div id="stage"><div id="world">
 <div id="furn">
@@ -720,80 +769,118 @@ s.pk{background:var(--ink);color:#fff}s.fk{box-shadow:inset 0 0 0 2px var(--ink)
 </section>
 
 <!-- 选课 · 韦祺振 -->
-<section class="fr m2" data-c="1" data-r="0" data-fx="morph" data-notes="<b>韦祺振 · E-R</b><br>我负责选课模块。选课是在教学班排好之后，学生和教学班之间的多对多联系。这个联系有自己的属性：哪一轮选的、在读还是已退、是否免听，所以把它落成一张选课记录表，一行就是一个学生选一个教学班，学号加教学班建唯一约束。">
-  <div class="blk"><div class="who">韦祺振 · 选课</div><h2 class="rv wipe">多对多联系有自己的属性，就落成一张表</h2>
-    <div class="aside"><div class="say rv" style="--d:19.1s">一行 = 一个学生<br>选一个教学班</div><div class="t rv" style="--d:22.8s;margin-top:14px">学号 + 教学班建唯一约束</div></div></div>
+<section class="fr m2" data-c="1" data-r="0" data-fx="selER" data-notes="<b>韦祺振 · E-R 与五张表</b><br>我负责选课。E-R 图上，选课是学生和教学班之间的多对多联系，它自己带属性：哪一轮选的、在读还是已退、是否免听，所以落成选课记录表，学号加教学班唯一。围绕它还有四张表：轮次管时间窗和学分上限，日志记每一次选退，免听、重修补修是两类申请。考试、成绩、评教都引用选课记录，所以它不能删，退课只改状态。">
+  <div class="blk"><div class="who">韦祺振 · 选课</div><h2 class="rv wipe">联系带属性，<br>落成选课记录表</h2>
+    <div class="aside"><div class="t rv" style="--d:9.8s">考生分配、成绩、评教都引用它</div><div class="say rv" style="--d:10s">所以不能删，<br>退课只改状态</div></div></div>
   <div class="pic"><div class="in">
     <svg class="er ab" style="left:0;top:0" width="1160" height="936" viewBox="0 0 1160 936">
-      <path class="rl mn dr" pathLength="1" d="M260 430H900" style="--d:.8s"/>
-      <g class="mlabel" data-ma><text class="rn mn" x="580" y="418" style="font-size:30px">选课</text><text class="mu" x="272" y="468">0..*</text><text class="mu" x="838" y="468">0..*</text></g>
-      <g class="mlabel off" data-mb><text class="mu" x="272" y="468">1</text><text class="mu" x="372" y="468">0..*</text><text class="mu" x="742" y="468">0..*</text><text class="mu" x="876" y="468">1</text></g>
+      <path class="rl mn dr" pathLength="1" d="M310 470H850" style="--d:.8s"/>
+      <g class="mlabel" data-ma><text class="rn mn" x="580" y="458" style="font-size:30px">选课</text><text class="mu" x="322" y="508">0..*</text><text class="mu" x="793" y="508">0..*</text></g>
+      <g class="mlabel off" data-mb><text class="mu" x="320" y="508">1</text><text class="mu" x="350" y="508">0..*</text><text class="mu" x="765" y="508">0..*</text><text class="mu" x="830" y="508">1</text></g>
+      <path class="rl mn dr" pathLength="1" d="M310 126C362 126 348 360 400 360" style="--d:6.1s"/>
+      <path class="rl mn dr" pathLength="1" d="M310 806C362 806 348 600 400 600" style="--d:6.4s"/>
+      <path class="rl mn dr" pathLength="1" d="M850 136C798 136 812 360 760 360" style="--d:6.7s"/>
+      <path class="rl mn dr" pathLength="1" d="M850 816C798 816 812 600 760 600" style="--d:7s"/>
+      <g class="rv fade" style="--d:7.3s">
+        <text class="mu" x="316" y="112">0..1</text><text class="mu" x="350" y="348">0..*</text>
+        <text class="mu" x="384" y="590">1</text><text class="mu" x="316" y="792">0..*</text>
+        <text class="mu" x="766" y="348">1</text><text class="mu" x="800" y="122">0..*</text>
+        <text class="mu" x="766" y="590">0..*</text><text class="mu" x="800" y="802">0..1</text>
+      </g>
+      <path class="rl dr" pathLength="1" d="M580 668V724M566 710l14 14 14-14" style="--d:8.6s"/>
     </svg>
-    <div class="e6 rv drop" style="--d:.2s;left:0;top:360px;width:260px"><b>学生</b><i>student</i></div>
-    <div class="e6 rv drop" style="--d:.4s;left:900px;top:360px;width:260px"><b>教学班</b><i>teaching_section</i></div>
-    <div class="tag" data-t="0" style="left:300px;top:240px">哪一轮选的</div>
-    <div class="tag" data-t="1" style="left:500px;top:190px">在读还是已退</div>
-    <div class="tag" data-t="2" style="left:720px;top:240px">是否免听</div>
-    <div class="e6 mid" data-mid style="left:420px;top:320px;width:320px"><b>选课记录</b><i>enrollment</i><div class="cols">round_id · state<br>is_exempt</div></div>
-    <div class="seal ink" data-uq style="left:300px;top:640px;font-size:28px">UNIQUE (student_no, section_id)<small>同一个学生、同一个教学班只能有一行</small></div>
-  </div></div>
-</section>
-
-<section class="fr m2" data-c="1" data-r="1" data-fx="del" data-notes="<b>韦祺振 · 五张表</b><br>围绕它还有四张表：选课轮次表记正选、退补选的时间窗和学分上限；选课日志和选课记录一对多，每次选、退都留痕；免听申请也是一对多，同一条选课最多一条待审；重修补修申请记缴费和审批，选课时要凭它。后面的考试、成绩、评教都引用选课记录，所以它不能删，退课只改状态。">
-  <div class="blk"><div class="who">韦祺振 · 选课</div><h2 class="rv wipe">五张表围着选课记录转</h2>
-    <div class="aside"><div class="t">考试、成绩、评教都引用它</div><div class="say">所以不能删，<br>退课只改状态</div></div></div>
-  <div class="pic"><div class="in">
-    <svg class="er ab" style="left:0;top:0" width="1160" height="620" viewBox="0 0 1160 620">
-      <path class="rl mn dr" pathLength="1" d="M330 77C365 77 360 230 395 230" style="--d:1s"/>
-      <path class="rl mn dr" pathLength="1" d="M330 457C365 457 360 380 395 380" style="--d:1.2s"/>
-      <path class="rl mn dr" pathLength="1" d="M830 77C795 77 800 230 765 230" style="--d:1.4s"/>
-      <path class="rl mn dr" pathLength="1" d="M830 457C795 457 800 380 765 380" style="--d:1.6s"/>
-      <g class="rv fade" style="--d:1.6s"><text class="rn mn" x="362" y="140">1 : N</text><text class="rn mn" x="362" y="440">1 : N</text><text class="rn mn" x="798" y="140">1 : N</text><text class="rn mn" x="995" y="560">选课时凭它</text></g>
-    </svg>
-    <div class="tb main rv pop" style="--d:.2s;left:395px;top:170px;width:370px"><div class="th"><b>选课记录</b><i>enrollment</i></div>
-      <div class="r"><s class="pk">PK</s>enrollment_id</div><div class="r"><s class="fk">FK</s>student_no · section_id</div><div class="r"><s class="fk">FK</s>round_id</div>
-      <div class="r hl">state<em>在读 / 已退 / 结课</em></div><div class="r">is_exempt<em>免听</em></div><div class="r"><s class="uq">UQ</s>学号 + 教学班</div></div>
-    <div class="tb rv left" style="--d:.5s;left:0;top:0;width:330px"><div class="th"><b>选课轮次</b><i>selection_round</i></div>
+    <div class="e6 rv drop" style="--d:.2s;left:0;top:420px;width:310px"><b>学生</b><i>student</i></div>
+    <div class="e6 rv drop" style="--d:.4s;left:850px;top:420px;width:310px"><b>教学班</b><i>teaching_section</i></div>
+    <div class="tag hid" data-t="0" style="left:356px;top:372px">哪一轮选的</div>
+    <div class="tag hid" data-t="1" style="left:500px;top:316px">在读还是已退</div>
+    <div class="tag hid" data-t="2" style="left:676px;top:372px">是否免听</div>
+    <div class="tb main sxmid" data-mid style="left:400px;top:280px;width:360px"><div class="th"><b>选课记录</b><i>enrollment</i></div>
+      <div class="r"><s class="pk">PK</s>enrollment_id</div>
+      <div class="r"><s class="fk">FK</s>student_no<em>→ 学生</em></div>
+      <div class="r"><s class="fk">FK</s>section_id<em>→ 教学班</em></div>
+      <div class="r"><s class="fk">FK</s>round_id<em>→ 轮次</em></div>
+      <div class="r hl">state<em>在读 / 已退 / 结课</em></div>
+      <div class="r">is_exempt<em>免听</em></div>
+      <div class="r"><s class="fk">FK</s>retake_app_id<em>→ 重修申请</em></div>
+      <div class="r hl"><s class="uq">UQ</s>学号 + 教学班<em>一人一班一行</em></div></div>
+    <div class="tb rv left" style="--d:6s;left:0;top:40px;width:310px"><div class="th"><b>选课轮次</b><i>selection_round</i></div>
       <div class="r">round_kind<em>正选 / 退补选</em></div><div class="r">starts_at · ends_at<em>时间窗</em></div><div class="r">credit_limit<em>学分上限</em></div></div>
-    <div class="tb rv left" style="--d:.7s;left:0;top:380px;width:330px"><div class="th"><b>选课日志</b><i>enroll_log</i></div>
+    <div class="tb rv left" style="--d:6.3s;left:0;top:720px;width:310px"><div class="th"><b>选课日志</b><i>enroll_log</i></div>
       <div class="r"><s class="fk">FK</s>enrollment_id</div><div class="r">action_type<em>选 / 退 / 调整</em></div><div class="r">old → new<em>每次都留痕</em></div></div>
-    <div class="tb rv right" style="--d:.9s;left:830px;top:0;width:330px"><div class="th"><b>免听申请</b><i>exempt_application</i></div>
+    <div class="tb rv right" style="--d:6.6s;left:850px;top:40px;width:310px"><div class="th"><b>免听申请</b><i>exempt_application</i></div>
       <div class="r"><s class="fk">FK</s>enrollment_id</div><div class="r">status<em>审批</em></div><div class="r"><s class="gen">GEN</s><s class="uq">UQ</s>待审最多一条</div></div>
-    <div class="tb rv right" style="--d:1.1s;left:830px;top:380px;width:330px"><div class="th"><b>重修补修申请</b><i>retake_application</i></div>
-      <div class="r">payment_state<em>缴费</em></div><div class="r">status<em>审批</em></div><div class="r">course · term<em>哪门课</em></div></div>
-    <div class="ab rv" style="--d:23.2s;left:0;top:640px;display:flex;gap:12px;align-items:center"><span class="pill">考生分配</span><span class="pill">成绩</span><span class="pill">评教</span><span class="cap">都引用 enrollment_id</span></div>
-    <div class="code ab rv" data-sq1 style="--d:26.8s;left:0;top:720px;width:720px"><span class="k">DELETE FROM</span> enrollment <span class="k">WHERE</span> …</div>
-    <div class="code ab rv" data-sq2 style="--d:29.3s;left:0;top:820px;width:720px"><span class="k">UPDATE</span> enrollment <span class="k">SET</span> state = 'DROPPED'</div>
-    <div class="seal" data-sd style="left:560px;top:704px">不能删</div>
-    <div class="note" data-su style="left:760px;top:832px">✓ <b>退课只改状态</b></div>
+    <div class="tb rv right" style="--d:6.9s;left:850px;top:720px;width:310px"><div class="th"><b>重修补修申请</b><i>retake_application</i></div>
+      <div class="r"><s class="fk">FK</s>学号 · 课程 · 学期</div><div class="r">payment_state<em>缴费</em></div><div class="r"><s class="gen">GEN</s><s class="uq">UQ</s>有效申请一条</div></div>
+    <div class="lbl ab rv" style="--d:8.8s;left:400px;top:736px;width:360px;text-align:center">下游都引用 enrollment_id</div>
+    <div class="ab" style="left:400px;top:776px;width:360px;display:flex;gap:12px;justify-content:center">
+      <span class="pill rv pop" style="--d:9s">考生分配</span><span class="pill rv pop" style="--d:9.15s">成绩</span><span class="pill rv pop" style="--d:9.3s">评教</span></div>
+    <div class="seal" data-del style="left:478px;top:848px">不能删<small>退课只改 state</small></div>
   </div></div>
 </section>
 
-<section class="fr m2" data-c="1" data-r="2" data-fx="pipe" data-notes="<b>韦祺振 · 规则落层</b><br>选课规则写在选课记录表的触发器里。插入前查学籍、重复选课和时间冲突，时间冲突就用刚才讲的周次位图按位与；插入后用一条条件更新占座：已选人数小于上限才加一，更新不到就报“名额已满”，整笔回滚。所以不管走存储过程还是直接写表，规则都一样。">
-  <div class="blk"><div class="who">韦祺振 · 选课</div><h2 class="rv wipe">选课规则写在触发器里，怎么写入都一样</h2>
-    <div class="aside"><div class="t">《软件体系结构》已选人数</div><div class="big"><span class="odo" data-odo="5" data-cnt>5</span><small>/ 5</small></div></div></div>
-  <div class="pic"><div class="in" data-pipe>
-    <div class="ent8 rv left" style="--d:.3s;left:0;top:0">CALL sp_select_course(…)<small>走存储过程</small></div>
-    <div class="ent8 rv left" style="--d:.45s;left:0;top:150px">INSERT INTO enrollment …<small>直接写表</small></div>
-    <svg class="ab" style="left:330px;top:0" width="100" height="240" viewBox="0 0 100 240"><path class="rl dr" pathLength="1" d="M0 45C50 45 50 120 100 120M0 195C50 195 50 120 100 120" style="--d:.6s"/></svg>
-    <div class="track rv fade" style="--d:.7s;left:430px;top:117px;width:730px"></div>
-    <div class="lbl ab rv" style="--d:.8s;left:470px;top:0">插入前 BEFORE INSERT</div>
-    <div class="gate rv pop" style="--d:.9s;left:480px;top:50px"><div class="post"><div class="arm"></div></div><span>学籍状态</span></div>
-    <div class="gate rv pop" style="--d:1s;left:700px;top:50px"><div class="post"><div class="arm"></div></div><span>没选过同一门</span></div>
-    <div class="gate rv pop" style="--d:1.1s;left:920px;top:50px"><div class="post"><div class="arm"></div></div><span>时间冲突<br>位图按位与</span></div>
-    <svg class="ab" style="left:0;top:0" width="1160" height="420" viewBox="0 0 1160 420"><path class="rl dr" pathLength="1" d="M1150 123V300H600V384" style="--d:1.2s"/><path class="rl" d="M586 368l14 16 14-16" style="stroke-width:3"/></svg>
-    <div class="ab rv" style="--d:1.3s;left:0;top:360px;width:760px"><div class="lbl" style="margin-bottom:8px">插入后 AFTER INSERT · 条件更新占座</div>
-      <div class="code"><span class="k">UPDATE</span> teaching_section<br>&nbsp;&nbsp;&nbsp;<span class="k">SET</span> enrolled_count = enrolled_count + 1<br>&nbsp;<span class="k">WHERE</span> section_id = ?<br>&nbsp;&nbsp;&nbsp;<span class="k">AND</span> <span class="h" data-cond>enrolled_count &lt; effective_capacity</span>;</div></div>
-    <div class="res ab" data-ok style="left:800px;top:400px;width:360px">影响 1 行 → 占座、写日志</div>
-    <div class="res bad ab" data-bad style="left:800px;top:510px;width:360px">影响 0 行 → 整笔回滚</div>
-    <div class="cap ab rv" style="--d:22.8s;left:0;top:690px;width:760px">不管走存储过程还是直接写表，<b>规则都一样</b></div>
-    <div class="tk" data-k1 style="left:0;top:0">S05</div>
-    <div class="tk" data-k2 style="left:0;top:0">S06</div>
-    <div class="seal" data-full style="left:840px;top:615px">名额已满<small>ERROR 1644 · ROLLBACK</small></div>
+<section class="fr m2" data-c="1" data-r="1" data-fx="selLayer" data-notes="<b>韦祺振 · 规则分两层</b><br>规则放在哪一层，是我们的第一个重点。存储过程只管各自入口的规则：学生要本人账号、在时间窗内、在选课范围内、不超学分；教务要写明事由。学籍、重复选课、时间冲突、名额这些谁都不能违反的，写进选课记录表的触发器。所以教务能特批跨班补选，但撞课照样被拒；在 Workbench 里直接 INSERT 也一样拦，日志照样记下。">
+  <div class="blk"><div class="who">韦祺振 · 选课</div><h2 class="rv wipe" style="font-size:56px">规则分两层，<br>触发器谁写都拦</h2>
+    <div class="aside"><div class="t">选课日志也由触发器写</div><div class="say">直接写库也留痕，<br>记为 DIRECT_SQL</div></div></div>
+  <div class="pic"><div class="in">
+    <div class="sxh ab" style="left:0;top:0;width:1160px">
+      <div class="lbl" style="align-self:end;padding:0 0 12px 16px">写入入口 →</div>
+      <div class="sxe rv drop" style="--d:.2s"><b>学生选课</b><i>sp_select_course</i></div>
+      <div class="sxe rv drop" style="--d:.35s"><b>教务调整</b><i>sp_admin_adjust_selection</i></div>
+      <div class="sxe rv drop" style="--d:.5s"><b>直接写表</b><i>INSERT INTO enrollment</i></div>
+    </div>
+    <div class="ab" style="left:0;top:116px;width:1160px">
+      <div class="sxl rv fade" style="--d:1s"><b>存储过程</b><span>各管各的入口</span></div>
+      <div class="sxr rv" style="--d:1.2s"><span>操作人身份</span><i><b>本人账号</b></i><i><b>管理员</b></i><i class="no">—</i></div>
+      <div class="sxr rv" style="--d:1.35s"><span>选课时间窗</span><i class="dot"></i><i class="sp"><b>特批放行</b></i><i class="no">—</i></div>
+      <div class="sxr rv" style="--d:1.5s"><span>选课范围（行政班）</span><i class="dot"></i><i class="sp"><b>特批放行</b></i><i class="no">—</i></div>
+      <div class="sxr rv" style="--d:1.65s"><span>学分上限</span><i class="dot"></i><i class="sp"><b>特批放行</b></i><i class="no">—</i></div>
+      <div class="sxr rv" style="--d:1.8s"><span>写明事由</span><i class="no">—</i><i class="dot"></i><i class="no">—</i></div>
+      <div class="sxl l2 rv fade" style="--d:2.6s"><b>触发器</b><span>建在选课记录表上 · 谁写都要过</span></div>
+      <div class="sxband rv" data-band style="--d:2.7s">
+        <div class="sxr rv" style="--d:2.9s"><span>学籍在读</span><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+        <div class="sxr rv" style="--d:3.05s"><span>同一门课只选一个班</span><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+        <div class="sxr rv" style="--d:3.2s"><span>上课时间不冲突</span><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+        <div class="sxr rv" style="--d:3.35s"><span>名额：条件 UPDATE 占座</span><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+        <div class="sxr rv" style="--d:3.5s"><span>必修不能退 · 记录不能删</span><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+        <div class="sxr log rv" style="--d:3.65s"><span>写选课日志</span><i><b>SELECT</b></i><i><b>ADJUST + 事由</b></i><i><b>DIRECT_SQL</b></i></div>
+      </div>
+    </div>
+    <div class="rc" style="left:0;top:704px;width:1160px"><div class="slot"></div><div class="pp" style="font-size:15.5px;line-height:1.55;padding:20px 26px 18px">
+<div class="l cmd">bash 答辩/现场测试.sh selection</div><div class="l ps">[PASS #11] 教务调整：空动作、无事由直接拒绝；补选照样查时间冲突和名额；跨班补选写日志</div><div class="l er">  -> … | ERROR 1644 (45000) at line 1: 选课失败：与已选 《软件工程理论》01 课堂 上课时间冲突（周1 第 6-7 节） | …</div><div class="l ps">[PASS #16] 直接写库与状态机：INSERT 占名额留痕且可正常退选；满员/直插结课/退选改结课/删改记录均被拦；…</div><div class="l dm">  -> 大数据 2->3->2 | 轨迹 DIRECT_SQL:- > DROP:64 | …</div><div class="l er">     ERROR 1644 (45000) at line 1: 选课失败：《数值计算与分析》01 课堂 名额已满（已选 2 / 上限 2，…） | …</div>
+    </div></div>
   </div></div>
 </section>
 
-<section class="fr m2" data-c="1" data-r="3" data-fx="race" data-notes="<b>韦祺振 · 测试</b><br>测试一共 17 项，每一项下面是数据库原样返回的报错，比如时间冲突、名额已满。并发那一项：20 个会话同时抢 5 个名额，正好 5 个成功，已选人数和记录数都是 5，没有超卖。最后一项逐班核对，全库已选人数和选课记录完全一致。">
+<section class="fr m2" data-c="1" data-r="2" data-fx="selRace" data-notes="<b>韦祺振 · 并发占座</b><br>第二个重点是并发。常见写法是先查人数再插入，两个会话同时查到还剩一个名额，都插进去就超卖了。我们把判断和占座合成一条带条件的 UPDATE：已选人数小于上限才加一，影响零行就报名额已满，整笔回滚。已选人数是有意保留的冗余，由触发器维护。">
+  <div class="blk"><div class="who">韦祺振 · 选课</div><h2 class="rv wipe">判断和占座，<br>合成一条语句</h2>
+    <div class="aside"><div class="t">已选人数 enrolled_count</div><div class="say">有意保留的冗余，<br>由触发器维护</div><div class="t" style="margin-top:14px">第 17 项逐班核对：0 个班不一致</div></div></div>
+  <div class="pic"><div class="in">
+    <div class="sxp ab rv" data-pa style="--d:.2s;left:0;top:0;width:560px;height:612px">
+      <div class="sxph"><b>常见写法 · 先查再插</b><i>SELECT COUNT(*) → INSERT</i></div>
+      <div class="sxln"><span>会话 A</span><span>会话 B</span></div>
+      <div class="sxst" style="left:20px;top:150px">SELECT COUNT(*)<small>读到 4，还剩 1 个</small></div>
+      <div class="sxst" style="left:290px;top:240px">SELECT COUNT(*)<small>也读到 4，还剩 1 个</small></div>
+      <div class="sxst" style="left:20px;top:330px">INSERT 选课记录<small>选上</small></div>
+      <div class="sxst" style="left:290px;top:420px">INSERT 选课记录<small>也选上</small></div>
+      <div class="sxct" data-ct1><span>已选</span><span class="odo" data-c1>6</span><span>/ 5</span></div>
+      <div class="seal" data-ov style="left:320px;top:512px">超卖</div>
+    </div>
+    <div class="sxp ok ab rv" data-pb style="--d:.35s;left:600px;top:0;width:560px;height:612px">
+      <div class="sxph"><b>我们 · 条件 UPDATE</b><i>判断和占座在同一条语句里</i></div>
+      <div class="sxln"><span>会话 A</span><span>会话 B</span></div>
+      <div class="sxst" style="left:20px;top:150px">UPDATE … 已选 &lt; 5<small>影响 1 行：4 → 5</small></div>
+      <div class="sxst wait" style="left:290px;top:240px">同一行被 A 锁住<small>排队等待</small></div>
+      <div class="sxst" style="left:20px;top:330px">COMMIT<small>释放行锁</small></div>
+      <div class="sxst no" style="left:290px;top:420px">读到最新的 5<small>影响 0 行 → 名额已满</small></div>
+      <div class="sxct" data-ct2><span>已选</span><span class="odo" data-c2>5</span><span>/ 5</span></div>
+      <div class="seal ink" data-nv style="left:300px;top:500px">不超卖<small>B 整笔回滚</small></div>
+    </div>
+    <div class="code ab rv" style="--d:9s;left:0;top:648px;width:1160px"><span class="k">UPDATE</span> teaching_section<br>&nbsp;&nbsp;&nbsp;<span class="k">SET</span> <span class="h" data-h2>enrolled_count = enrolled_count + 1</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="cm">-- 占座</span><br>&nbsp;<span class="k">WHERE</span> section_id = ?<br>&nbsp;&nbsp;&nbsp;<span class="k">AND</span> <span class="h" data-h1>enrolled_count &lt; effective_capacity</span>;&nbsp;&nbsp;&nbsp;<span class="cm">-- 判断：没满才成立</span></div>
+    <div class="cap ab rv" style="--d:9.6s;left:0;top:852px;width:1160px">影响 0 行 → 报“名额已满”，<b>整笔回滚</b>：选课记录和日志都不留</div>
+  </div></div>
+</section>
+
+<section class="fr m2" data-c="1" data-r="3" data-fx="race" data-notes="<b>韦祺振 · 测试</b><br>测试 17 项，覆盖了老师上次提到的时间窗外、超容量、重复选课。并发这一项，20 个会话同时抢 5 个名额，正好 5 个成功；最后逐班核对，全库已选人数和选课记录零不一致。">
   <div class="blk"><div class="who">韦祺振 · 选课</div><h2 class="rv wipe">20 个会话抢 5 个名额，正好 5 个成功</h2>
     <div class="aside"><div class="t">选课验收</div><div class="big"><span class="odo" data-odo="17">17</span><small>/ 17</small></div></div></div>
   <div class="pic"><div class="in">
@@ -801,8 +888,8 @@ s.pk{background:var(--ink);color:#fff}s.fk{box-shadow:inset 0 0 0 2px var(--ink)
     <div class="lbl ab" style="left:520px;top:6px">《软件体系结构》上限 5</div>
     <div class="cnt ab rv" style="--d:.4s;left:820px;top:0;width:340px;flex-direction:column">
       <div><span class="odo" data-rc="a">5</span><span>选上</span></div><div><span class="odo" data-rc="b">5</span><span>已选人数</span></div><div><span class="odo" data-rc="c">5</span><span>选课记录</span></div></div>
-    <div class="rc" style="left:0;top:470px;width:1160px"><div class="slot"></div><div class="pp" style="font-size:17px">
-<div class="l cmd">bash 答辩/现场测试.sh selection</div><div class="l ps">[PASS #08] 时间冲突：《数值计算与分析》02 周一 6-7 节与必修《软件工程理论》01 周一 6-8 节撞车</div><div class="l er">  -> ERROR 1644 (45000) at line 1: 选课失败：与已选 《软件工程理论》01 课堂 上课时间冲突（周1 第 6-7 节）</div><div class="l ps">[PASS #09] 名额已满：计划 2 人、教室 GEN101 45 座，木桶上限 2，第 3 人被拒</div><div class="l er">  -> ERROR 1644 (45000) at line 1: 选课失败：《数值计算与分析》01 课堂 名额已满（已选 2 / 上限 2，上限取计划 2 与最小教室 45 座的较小值）</div><div class="l ps">[PASS #10] 并发抢课：20 个会话同时选《软件体系结构》（上限 5），恰好 5 人选上，其余均报名额已满</div><div class="l dm">  -> 成功 5 | 已选人数 5 | 选课记录 5</div><div class="l ps">[PASS #17] 全库已选人数与选课记录逐班一致、每条记录都有日志；名额、学生选课结果、教师名单视图可查</div><div class="l dm">  -> 不一致班级 0 | 无日志记录 0 | …</div><div class="l fn">全部 17 项选课验收通过（MySQL 8.0.45）</div>
+    <div class="rc" style="left:0;top:466px;width:1160px"><div class="slot"></div><div class="pp" style="font-size:15px;line-height:1.55;padding:20px 26px 18px">
+<div class="l cmd">bash 答辩/现场测试.sh selection</div><div class="l ps">[PASS #03] 正选开放前一晚选课被拒；用同学账号替别人选课被拒</div><div class="l er">  -> ERROR 1644 (45000) at line 1: 选课失败：当前不在选课时间内（正选：08-24 09:00 至 08-28 18:00） | …</div><div class="l ps">[PASS #07] 重复选课：已选《数值计算与分析》01，再选 02 被拒</div><div class="l er">  -> ERROR 1644 (45000) at line 1: 选课失败：本学期已选 《数值计算与分析》01 课堂，同一门课不能再选其他教学班</div><div class="l ps">[PASS #09] 名额已满：计划 2 人、教室 GEN101 45 座，木桶上限 2，第 3 人被拒</div><div class="l er">  -> ERROR 1644 (45000) at line 1: 选课失败：《数值计算与分析》01 课堂 名额已满（已选 2 / 上限 2，上限取计划 2 与最小教室 45 座的较小值）</div><div class="l ps">[PASS #10] 并发抢课：20 个会话同时选《软件体系结构》（上限 5），恰好 5 人选上，其余均报名额已满</div><div class="l dm">  -> 成功 5 | 已选人数 5 | 选课记录 5</div><div class="l ps">[PASS #17] 全库已选人数与选课记录逐班一致、每条记录都有日志；名额、学生选课结果、教师名单视图可查</div><div class="l dm">  -> 不一致班级 0 | 无日志记录 0 | …</div><div class="l fn">全部 17 项选课验收通过（MySQL 8.0.45）</div>
     </div></div>
   </div></div>
 </section>
@@ -2032,7 +2119,8 @@ FX.rcpt = {
   }
 };
 
-FX.morph = {
+/* 选课 · 韦祺振 — E-R 联系收成选课记录表，四张表围上来 */
+FX.selER = {
   reset(el) {
     $$(el, '.tag').forEach(t => { t.classList.add('hid'); t.classList.remove('in'); t.style.transform = ''; });
     $(el, '[data-mid]').classList.remove('on');
@@ -2040,63 +2128,53 @@ FX.morph = {
   },
   run(el, at) {
     const tags = $$(el, '.tag'), mid = $(el, '[data-mid]');
-    [11.3, 12.7, 14.4].forEach((t, i) => at(t, () => tags[i].classList.remove('hid')));
-    at(15.8, () => {
+    [2.0, 2.5, 3.0].forEach((t, i) => at(t, () => tags[i].classList.remove('hid'), i ? 0 : .6));
+    at(4.0, () => {
       const cx = mid.offsetLeft + mid.offsetWidth / 2, cy = mid.offsetTop + mid.offsetHeight / 2;
       tags.forEach(t => { t.style.transform = `translate(${cx - t.offsetLeft - t.offsetWidth / 2}px,${cy - t.offsetTop - t.offsetHeight / 2}px) scale(.5)`; t.classList.add('in'); });
-    });
-    at(16.3, () => { mid.classList.add('on'); $(el, '[data-ma]').classList.add('off'); });
-    at(16.8, () => $(el, '[data-mb]').classList.remove('off'));
-    at(23.0, () => stamp($(el, '[data-uq]')));
+    }, .9);
+    at(4.5, () => { mid.classList.add('on'); $(el, '[data-ma]').classList.add('off'); });
+    at(5.0, () => $(el, '[data-mb]').classList.remove('off'), .6);
+    at(9.6, () => stamp($(el, '[data-del]')), .6);
   }
 };
 
-FX.del = {
-  reset(el) { hot(el); },
-  run(el, at) {
-    const T = $$(el, '.tb');
-    at(28.3, () => { stamp($(el, '[data-sd]')); shake($(el, '[data-sq1]')); });
-    at(29.8, () => $(el, '[data-su]').classList.add('on'));
-  }
-};
-
-FX.pipe = {
+/* 选课 · 规则分两层：入口 × 规则矩阵，触发器一层整条点亮 */
+FX.selLayer = {
   reset(el) {
-    const p = $(el, '[data-pipe]');
-    $$(p, '.gate').forEach(g => g.classList.remove('open'));
-    $$(p, '.tk').forEach(k => { k.classList.remove('torn'); k.style.opacity = 0; });
-    $(p, '[data-k1]').style.transform = 'translate(205px,10px)';
-    $(p, '[data-k2]').style.transform = 'translate(205px,160px)';
-    $(p, '[data-cond]').classList.remove('on');
-    $$(p, '.res').forEach(r => r.classList.remove('on'));
-    hot(p);
-    odo($(el, '[data-cnt]'), 4);
+    $(el, '[data-band]').classList.remove('lit');
+    lines(el).forEach(l => { l.classList.add('off'); l.classList.remove('flash'); });
   },
   run(el, at) {
-    const p = $(el, '[data-pipe]'), G = $$(p, '.gate'), k1 = $(p, '[data-k1]'), k2 = $(p, '[data-k2]');
-    const pos = (k, x) => k.style.transform = `translate(${x}px,59px)`;
-    const open = i => G[i].classList.add('open');
-    // ticket 1 — through CALL
-    at(3.4, () => k1.style.opacity = 1);
-    at(3.9, () => pos(k1, 300));
-    at(4.4, () => pos(k1, 420)); at(4.9, () => open(0));
-    at(5.4, () => pos(k1, 640)); at(6.1, () => open(1));
-    at(6.6, () => pos(k1, 860)); at(8.6, () => open(2));
-    at(9.1, () => pos(k1, 1040));
-    at(12.9, () => $(p, '[data-cond]').classList.add('on'));
-    at(16.0, () => { $(p, '[data-ok]').classList.add('on'); odo($(el, '[data-cnt]'), 5); });
-    at(16.9, () => { k1.style.opacity = 0; G.forEach(g => g.classList.remove('open')); });
-    // ticket 2 — through INSERT
-    at(17.0, () => k2.style.opacity = 1);
-    at(17.3, () => pos(k2, 420)); at(17.6, () => open(0));
-    at(17.8, () => pos(k2, 640)); at(18.1, () => open(1));
-    at(18.3, () => pos(k2, 860)); at(18.6, () => open(2));
-    at(18.8, () => pos(k2, 1040));
-    at(19.1, () => G.forEach(g => g.classList.remove('open')));
-    at(19.3, () => { const c = $(p, '[data-cond]'); c.classList.remove('on'); reflow(c); c.classList.add('on'); });
-    at(19.6, () => $(p, '[data-bad]').classList.add('on'));
-    at(20.0, () => stamp($(p, '[data-full]')));
-    at(21.6, () => { k2.style.setProperty('--at', k2.style.transform); k2.classList.add('torn'); });
+    const ls = lines(el);
+    at(4.2, () => $(el, '[data-band]').classList.add('lit'), .6);
+    ls.forEach((l, i) => at(4.6 + i * .15, () => l.classList.remove('off')));
+    at(5.6, () => ls.filter(l => l.classList.contains('er')).forEach(l => l.classList.add('flash')), .5);
+  }
+};
+
+/* 选课 · 先查再插 vs 条件 UPDATE：两个会话交错 */
+FX.selRace = {
+  reset(el) {
+    $$(el, '.sxst').forEach(s => s.classList.remove('on', 'bad'));
+    $(el, '[data-ct1]').classList.remove('over');
+    odo($(el, '[data-c1]'), 4); odo($(el, '[data-c2]'), 4);
+    $$(el, '.code .h').forEach(h => h.classList.remove('on'));
+  },
+  run(el, at) {
+    const A = $$(el, '[data-pa] .sxst'), B = $$(el, '[data-pb] .sxst'), c1 = $(el, '[data-c1]'), c2 = $(el, '[data-c2]');
+    at(1.0, () => A[0].classList.add('on'), .6);
+    at(1.8, () => A[1].classList.add('on'), .9);
+    at(2.6, () => { A[2].classList.add('on'); odo(c1, 5); }, .9);
+    at(3.4, () => { A[3].classList.add('on', 'bad'); odo(c1, 6); $(el, '[data-ct1]').classList.add('over'); }, .9);
+    at(4.0, () => stamp($(el, '[data-ov]')), .7);
+    at(5.0, () => { B[0].classList.add('on'); odo(c2, 5); }, 1.0);
+    at(5.8, () => B[1].classList.add('on'), .9);
+    at(6.6, () => B[2].classList.add('on'), .9);
+    at(7.4, inst => { B[3].classList.add('on'); inst || shake(B[3]); }, .9);
+    at(8.0, () => stamp($(el, '[data-nv]')), .7);
+    at(9.3, () => $(el, '[data-h1]').classList.add('on'), .5);
+    at(9.5, () => $(el, '[data-h2]').classList.add('on'));
   }
 };
 
@@ -2115,24 +2193,28 @@ FX.race = {
     tk.forEach((t, i) => { const [x, y] = this.home(i); t.style.transform = `translate(${x}px,${y}px)`; t.classList.remove('no', 'dim'); });
     $$(el, '[data-race] .desk').forEach(d => d.classList.remove('full'));
     $$(el, '[data-rc]').forEach(o => odo(o, 0));
-    lines(el).forEach(l => l.classList.add('off'));
+    lines(el).forEach(l => { l.classList.add('off'); l.classList.remove('flash'); });
     odo($(el, '.aside .odo'), 0);
   },
   run(el, at) {
     const tk = $$(el, '[data-race] .tk'), dk = $$(el, '[data-race] .desk'), ls = lines(el);
-    [[.5, [0]], [6.0, [1, 2]], [7.7, [3, 4]], [8.8, [5]], [13.0, [6]], [19.1, [7]], [20.4, [8]], [24.1, [9]]]
-      .forEach(([t, ix]) => ix.forEach((i, k) => at(t + k * .35, () => ls[i].classList.remove('off'))));
-    at(9.0, () => tk.forEach((t, i) => { const j = (i * 37) % 20; t.style.transform = `translate(${400 + (j % 3) * 18}px,${60 + (i % 10) * 34}px)`; }));
-    at(10.1, () => tk.forEach((t, i) => {
+    // receipt: cmd, #03, #07, #09 first; the race plays; then #10, #17 and the total
+    [[.5, [0]], [1.4, [1, 2]], [2.3, [3, 4]], [3.2, [5, 6]]]
+      .forEach(([t, ix]) => ix.forEach((i, k) => at(t + k * .2, () => ls[i].classList.remove('off'))));
+    at(3.9, () => ls.filter(l => l.classList.contains('er')).forEach(l => l.classList.add('flash')));
+    at(5.0, () => tk.forEach((t, i) => { const j = (i * 37) % 20; t.style.transform = `translate(${400 + (j % 3) * 18}px,${60 + (i % 10) * 34}px)`; }), .6);
+    at(6.1, () => tk.forEach((t, i) => {
       const w = this.WIN.indexOf(i);
       if (w >= 0) { t.style.transform = `translate(${602}px,${76 + w * 70}px)`; }
       else { const [x, y] = this.home(i); t.style.transform = `translate(${x}px,${y}px)`; t.classList.add('no'); }
-    }), .9);
-    at(10.9, () => { dk.forEach(d => d.classList.add('full')); tk.forEach((t, i) => this.WIN.includes(i) || t.classList.add('dim')); });
-    at(13.0, () => odo($(el, '[data-rc="a"]'), 5));
-    at(13.8, () => odo($(el, '[data-rc="b"]'), 5));
-    at(14.6, () => odo($(el, '[data-rc="c"]'), 5));
-    at(24.3, () => odo($(el, '.aside .odo'), 17));
+    }), 1.1);
+    at(6.9, () => { dk.forEach(d => d.classList.add('full')); tk.forEach((t, i) => this.WIN.includes(i) || t.classList.add('dim')); }, 1.0);
+    at(7.5, () => odo($(el, '[data-rc="a"]'), 5));
+    at(7.8, () => odo($(el, '[data-rc="b"]'), 5));
+    at(8.1, () => odo($(el, '[data-rc="c"]'), 5));
+    [[8.8, [7, 8]], [9.6, [9, 10]], [10.4, [11]]]
+      .forEach(([t, ix]) => ix.forEach((i, k) => at(t + k * .2, () => ls[i].classList.remove('off'))));
+    at(10.6, () => odo($(el, '.aside .odo'), 17));
   }
 };
 
@@ -2184,25 +2266,25 @@ FX.d64 = {
   run(el, at) {
     const area = $(el, '[data-arena]'), requests = $$(el, '.d64');
     // Keep the example separate from the single-account test. Positions illustrate totals only.
-    at(6, () => {
+    at(2.5, () => {
       area.classList.add('testing');
       $(el, '[data-batch-tag]').textContent = '并发实测';
       $(el, '[data-batch-title]').textContent = '64 个排考请求';
       $(el, '[data-batch-caption]').textContent = '每个请求对应一条不同的选课记录';
-    }, 9.5);
-    at(12, () => $(el, '[data-lock]').classList.add('on'), 6);
-    at(14, () => area.classList.add('checking'), 2.5);
-    at(15, () => {
+    }, 2.6);
+    at(4.5, () => $(el, '[data-lock]').classList.add('on'), 2);
+    at(5.5, () => area.classList.add('checking'), 1.2);
+    at(6.5, () => {
       requests[0].classList.add('ok');
       $(el, '.seat.last').classList.add('full');
       $(el, '[data-seat-label]').textContent = '本次分配';
       $(el, '.room-state').textContent = '考场已满';
-    }, 2.5);
-    at(18, () => {
+    }, 1.2);
+    at(7.5, () => {
       requests.slice(1).forEach(d => d.classList.add('no'));
       $(el, '[data-lock]').classList.remove('on');
-    }, 3);
-    at(20.2, () => area.classList.remove('checking'), 3);
+    }, 1.4);
+    at(8.5, () => area.classList.remove('checking'), 1.2);
   }
 };
 
